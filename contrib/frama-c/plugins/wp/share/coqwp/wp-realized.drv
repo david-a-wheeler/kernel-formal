@@ -1,0 +1,18 @@
+(**************************************************************************)
+(*                                                                        *)
+(*  SPDX-License-Identifier LGPL-2.1                                      *)
+(*  Copyright (C)                                                         *)
+(*  CEA (Commissariat à l'énergie atomique et aux énergies alternatives)  *)
+(*                                                                        *)
+(**************************************************************************)
+
+(* Why3 driver extension: WP's Qed, Cint, and Cbits theories are realized
+   in Rocq/Coq by Qed.v, Cint.v, and Cbits.v in this directory. With it,
+   Rocq goals that WP generates Require these modules, so the operations
+   (e.g., Cbits.lor) have real definitions, instead of being declared as
+   abstract Parameters with WP's axioms. Used both to merge WP's current
+   statements into the files ("why3 realize -D coq-realize -D <this>") and
+   when proving (see README.md). *)
+theory frama_c_wp.qed.Qed meta "realized_theory" "frama_c_wp.qed.Qed", "Qed" end
+theory frama_c_wp.cint.Cint meta "realized_theory" "frama_c_wp.cint.Cint", "Cint" end
+theory frama_c_wp.cbits.Cbits meta "realized_theory" "frama_c_wp.cbits.Cbits", "Cbits" end
