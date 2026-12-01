@@ -1,0 +1,15 @@
+stubbed proj_su_sint (Cint.v:654) :: Error: The variable two_power_abs_is_positive was not found in the current environment. 
+stubbed lxor_1 (Cbits.v:230) :: Error:  (in proof lxor_1): Attempt to save an incomplete proof (there are remaining open goals). 
+stubbed lxor_1bis (Cbits.v:241) :: Error:  (in proof lxor_1bis): Attempt to save an incomplete proof (there are remaining open goals). 
+stubbed lsl_add (Cbits.v:294) :: Error: In environment 
+stubbed lsr_add (Cbits.v:339) :: Error: In environment 
+stubbed lsl_lsr_add (Cbits.v:368) :: Error: In environment 
+stubbed lnot_extraction_bool (Cbits.v:498) :: Error: In environment x, i : int 
+stubbed lsl1_extraction_bool (Cbits.v:725) :: Error: The reference Qed.eqb1 was not found in the current environment.  
+stubbed lsl1_extraction (Cbits.v:744) :: Error: The reference Qed.eqb1 was not found in the current environment.  
+stubbed is_sint_lnot (Cbits.v:1485) :: Error: The reference is_sint_lnot was not found in the current environment.  
+stubbed is_sint8_lnot (Cbits.v:1510) :: Error: In environment x : int 
+stubbed is_sint_lsl1_inf (Cbits.v:1595) :: Error: The reference Cint.id_sint was not found in the current environment.  
+stubbed is_sint16_lnot (Cbits.v:1663) :: Error: In environment x : int 
+stubbed is_sint32_lnot (Cbits.v:1764) :: Error: In environment 
+stubbed is_sint64_lnot (Cbits.v:1865) :: Error: In environment 

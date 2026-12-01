@@ -197,7 +197,10 @@ assume them, which can make goals look proved when they aren't.
   `coqc` (via WP's `-wp-interactive=batch`).
 - No `Admitted`, `admit`, or new `Axiom` in the AI's proofs; `Print
   Assumptions` on each Rocq proof shows only the expected base axioms
-  (e.g., functional extensionality, and WP's own library axioms).
+  (e.g., functional extensionality, and WP's own library axioms). Check
+  this with `rocq/tools/check-assumptions.sh SESSION`, not just WP's
+  report: **WP's batch mode counts a proof ending in `Admitted.` as
+  proved** (tested), and it can't see unproved lemmas in our realization.
 - The code still passes `check-unmodified.sh`.
 - A negative test: plant a bug in a copy and confirm the proof fails, as we
   did for `memchr`.
@@ -310,7 +313,7 @@ Renamed `,install.sh` to `install.sh`, since it's no longer temporary.
 **Can current SMT solvers prove `hex2bin`'s bitwise packing?** VerKer
 rewrote `(hi << 4) | lo` as `hi * 16 + lo` because provers stalled. That
 expression is still in Linux 7.3.7 (`lib/hexdump.c:76`). We tested the core
-fact in isolation (`proofs/hex2bin/,bitor.c`: `int pack(int hi, int lo)
+fact in isolation (`proofs/hex2bin/bitor-test.c`: `int pack(int hi, int lo)
 { return (hi << 4) | lo; }` with `0 <= hi, lo < 16` and `ensures \result
 == hi * 16 + lo`), 10 s timeout:
 
@@ -364,7 +367,7 @@ xor, which neither experiment uses).
   the same); two `Map` lemmas re-proved because Why3's `Map.set` is now a
   definition; `#[global]` on hints (the old default); several tactics that
   became redundant because Coq 8.20's automation closes goals sooner
-  (wrapped in `all: try (...)`, logged in `rocq/wpcoq/,port-log.txt`); and
+  (wrapped in `all: try (...)`, logged in `rocq/wpcoq/port-log.txt`); and
   one proof (`lxor_0`) that cited an unrelated lemma and now uses case
   analysis. Result: all of them compile; no `Admitted`; `Print Assumptions`
   on key lemmas (`lor_addition`, `land_extraction`, `lsl_extraction_sup`)
@@ -454,7 +457,7 @@ per the WP manual the machine-integer model still uses unbounded
 mathematical integers; it only inserts modular wraparound (e.g.,
 `to_uint32(...)`) where C allows overflow, plus range facts. It isn't a
 bit-vector model, so `|` and `<<` stay uninterpreted functions. Confirmed on
-the isolated packing test (`proofs/hex2bin/,bitor.c`), 10 s timeout, all
+the isolated packing test (`proofs/hex2bin/bitor-test.c`), 10 s timeout, all
 three provers: `Typed+int` and `Typed+nat` both leave the postcondition and
 the `hi << 4` overflow check unproved (4 of 6 goals), same as before. The
 manual and `-wp-help` mention bit-vectors only for `z3-nobv`, which concerns
@@ -488,3 +491,97 @@ bit-vector *encoding*. A Why3 driver mapping WP's `lor`/`lsl`/etc. onto
 `bv.mlw` looks feasible since Why3 has the pieces, but conversions need
 range guards to stay sound. Worth asking the Frama-C community whether
 someone has done this before we build it.
+
+### 2026-11-30 (later): plan to finish the Rocq path
+
+Reviewed before starting. Changes from the first version: check the wiring
+before writing 81 proofs; add a toy goal that should only prove through the
+real definitions; watch for contamination.
+
+1. **Wiring with stubs** (time-box about 2 hours). Stub the 81 open
+   statements with `Admitted` so the port compiles; configure a Coq prover
+   variant (via `-wp-why3-extra-config` or the project `.why3.conf`) that
+   uses `wp-realized.drv` and a Rocq load path to `rocq/wpcoq`; run
+   `toolcheck.c` through `-wp-interactive=update` and confirm the generated
+   `.v` imports our `Cbits` instead of declaring `Parameter`s; prove `flip`
+   and a goal that needs bit extensionality (which I believe the abstract
+   axioms can't give), check them with `-wp-interactive=batch`, and confirm a
+   wrong proof is rejected. If the wiring can't work, stop and report.
+2. **Prove the 81 statements** (Qed 6, Cint 26, Cbits 49). First prove the
+   port's `land`/`lor`/`lxor` equal Rocq's `Z.land`/`Z.lor`/`Z.lxor`, so the
+   standard library's lemmas apply. Change proof scripts only, never
+   statements.
+3. **Record the trust base:** no `Admitted` left; `Print Assumptions` on
+   representative lemmas and the toy goals; list what's still trusted. The
+   realization is tied to WP 33.0's statements, so a Frama-C upgrade means
+   redoing the merge.
+4. **Optional cross-check:** test some `Cbits` axioms at 64 bits with Z3 or
+   CVC5. Not a proof of the axioms as stated (they're over unbounded
+   integers), but cheap.
+
+**Contamination:** WP's library already has lemmas like `lor_addition`
+(`land x y = 0` implies `lor x y = x + y`), which is most of `hex2bin`'s
+packing step. I think using it in experiment A is fair (it's WP's public
+library), but it means some of A's work happens during tool preparation.
+We won't add library lemmas just because experiment A needs them, and we
+won't touch experiment A or B code or specs during this work.
+
+**Prep log** (separate from the experiments' logs). Started 21:42 EST.
+
+**Step 1 result: the wiring works** (21:42 to 21:51 by the clock, one
+session; I didn't track attempts separately for the build plumbing, but the
+dead ends are below).
+
+- `rocq/wpreal/` is the realization: Why3's merge output plus the old
+  port's proofs. `rocq/tools/build-realization.sh` rebuilds it from
+  `rocq/wpcoq-merge` and `rocq/wpcoq`, except for the 15 failing-proof
+  stubs, which `rocq/tools/stub-at.py` added one at a time (listed in
+  `rocq/wpreal/stub-log.txt`). Step 2 replaces all stubs anyway, after
+  which `rocq/wpreal/` is the source of truth, not the script.
+- **Dead end:** Why3's merge turned lemmas that are no longer WP statements
+  into "Unused content" comments, keeping only their proofs. Other proofs
+  (and one `Ltac`) still use them, so my first loop "stubbed" many proofs
+  that weren't actually broken. I reverted and wrote
+  `rocq/tools/restore-helpers.py`, which copies each such lemma (statement
+  and proof) from the old port to just before its first use. 27 restored;
+  they're ordinary proved lemmas, so they add no assumptions. It also
+  renames `Cint.land` etc. to the `Cbits` versions in proof scripts (WP 33.0
+  moved the bit operations from `Cint` to `Cbits`).
+- WP 33.0 added `to_uint128` and `to_sint128`; Why3 left them undefined, so
+  I defined them like the 64-bit ones (`to_range` with 2^128 and 2^127).
+  These are definitions WP's statements then constrain, not assumptions.
+- WP 33.0 now defines `lnot x` as `-x - 1` directly, so some old proofs no
+  longer fit.
+- Stubs (marked `(* STUB ... *)`, ending in `Admitted.`): 73 empty proofs
+  from the merge, plus 15 old proofs that fail on the new statements (4 of
+  them restored helpers). Step 2 must prove all 88. `stub-log.txt` in
+  `rocq/wpreal/` lists the 15 with their errors.
+- `rocq/wp-coq-realized.conf` is a Why3 extra config (`[prover_modifiers]`
+  for Coq) adding `-R rocq/wpreal ""` and our driver. Use it with
+  `-wp-why3-extra-config rocq/wp-coq-realized.conf`. With it, the `flip`
+  goal file shrinks from 976 lines (238 `Parameter`s and `Axiom`s) to 26
+  lines that `Require` our `Qed`, `Cint`, and `Cbits`.
+- **`flip` proved through WP** (`-wp-interactive=batch`, Coq 8.20.1,
+  221 ms): since `0 <= x <= 255`, check all 256 cases by computation
+  (`vm_compute`, 2 ms). `Print Assumptions` says "Closed under the global
+  context": no axioms at all. This is the "needs real definitions" goal.
+- **Negative checks**, each on a copy of the session:
+  - Same proof, wrong spec (`254 - x`): WP updates the statement, keeps
+    the script, and Rocq rejects it. Failed, as it should.
+  - Same proof without our config (abstract axioms): fails. After removing
+    the `Cint.`/`Cbits.` qualifiers so the test is fair, computation gets
+    stuck on `match to_uint32 (lxor 255 0)`, since `lxor` is a
+    `Parameter`. So the proof really depends on the realization.
+  - Proof ending in `Admitted.`: **WP reports it proved.**
+    `check-assumptions.sh` lists `wp_goal` as an axiom.
+  - Proof that uses a stubbed realization lemma (`Cbits.Comm1`): WP reports
+    it proved; `check-assumptions.sh` lists `Cbits.Comm1`.
+- Practical notes for writing proofs in WP's generated files (tool
+  knowledge, fine to give the AI before an experiment): the file doesn't
+  import `lia`, so write `Coq.micromega.Lia.lia`; `List` resolves to Why3's
+  `list` library, so use `Coq.Lists.List.forallb` etc.; only the text
+  between `Proof.` and `Qed.` is kept across regenerations.
+- Open question: WP's `-wp-why3-config` defaults to `$HOME/.why3.conf`, and
+  it detects provers from `$PATH`. I haven't confirmed whether WP honors our
+  `WHY3CONFIG` (and thus our Alt-Ergo version fix). Worth checking before
+  the baseline runs.

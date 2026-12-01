@@ -1,0 +1,10 @@
+Zbits.v:1085: wrapped: discriminate H0
+Zbits.v:1097: wrapped: discriminate H0
+Zbits.v: land_sign-style bullets -> all: try (see comment)
+Zbits.v:1402: wrapped: discriminate H2
+Zbits.v: lxor_0 proof: orb_false_r -> case analysis
+Zbits.v: lsl_distrib_r Ltac: goal-selector -> intros; trivial
+Zbits.v: zbits Hint Rewrite -> #[global] (old default locality)
+all files: Hint without locality -> #[global] Hint
+Cbits.v:605: wrapped: intros
+Cbits.v:606: wrapped: reflexivity
