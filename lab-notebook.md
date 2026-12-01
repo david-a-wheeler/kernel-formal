@@ -1221,3 +1221,82 @@ Two gaps closed:
   leaves a statement contract's `requires` unproved, but banning it is
   cheap.) Tested with a planted `admit`, statement `requires`, and
   `axiom`; all are caught.
+
+### 2026-12-01: loose ends, open items, and status
+
+**VerKer's `hex2bin` workaround is no longer needed.** Earlier (see "Can
+current SMT solvers prove `hex2bin`'s bitwise packing?") we found that
+no SMT solver or WP tactic proves `(hi << 4) | lo == hi * 16 + lo`, which
+is why VerKer changed the kernel code to `hi * 16 + lo`. We've now proved
+the kernel's *original* bitwise code, unchanged: the bit fact is the
+`nibbles` lemma, proved in Rocq through our realization of WP's bit
+theories by computing all 256 cases. So an AI-written interactive proof
+(plus the realization) removed the need for a code change, as the plan
+hoped.
+
+**Rocq stubs and `-wp-auto`.** WP tries Coq only on goals that reach it;
+with `-wp-auto`, WP's tactics take a goal the solvers fail on before Coq
+does, so `-wp-interactive update` created no Rocq stubs for those goals.
+Workaround: create stubs for specific goals with `-wp-prover coq
+-wp-interactive update -wp-prop NAME` (or `-wp-fct`/`-wp-bhv`). In the
+final runs, goals with a Rocq script were checked by Coq as expected.
+
+**How far are the tools from processing kernel source directly?** (David
+asked; we decided not to test it now.) My assessment, mostly from
+memory, not tested here:
+
+- Preprocessing is the easy part: Kbuild can produce a preprocessed file
+  (e.g., `make lib/hexdump.i`) with the kernel's real flags and config,
+  or Frama-C can use a compilation database; ACSL comments need cpp's
+  `-C` (or Frama-C doing the preprocessing). Specs can live in headers,
+  as ours do; only loop annotations must be in the code.
+- GCC extensions: Frama-C handles most of what the kernel uses; expect
+  some breakage at the edges (newer attributes and builtins).
+- Silently wrong semantics are the bigger worry: I believe Frama-C ignores
+  `__attribute__((cleanup))` (used by `guard()`, `scoped_guard()`, and
+  `__free()`), and the kernel isn't ISO C (`-fno-strict-overflow`,
+  `-fno-strict-aliasing`).
+- WP's memory model: `container_of`, `void *`/`char *` reinterpretation,
+  unions, and type punning are common; I think this, not `asm`, is the
+  biggest barrier.
+- `asm`: needs a contract per helper (atomics, barriers, per-cpu); or use
+  `asm-generic` versions where they exist, trusting they match.
+- Concurrency (`READ_ONCE`, locks, RCU) is outside WP's sequential model,
+  except as trusted contracts.
+- Every callee needs a contract; contracts for core kernel APIs would be
+  a large, reusable investment.
+- Prior work: ISP RAS (VerKer, above) did this for library functions.
+
+**Open review items** (from the review checklist): Frama-C's default
+target machine is x86_64 (`char` signed), while the kernel builds with
+`-funsigned-char` and we also care about arm64; the specs handle both
+`char` signednesses and `long` is 64 bits on both, but passing
+`-machdep` explicitly would record the target instead of defaulting.
+WP's log also says some RTE guards are skipped (alignment, calls through
+function pointers); neither applies to these functions. Our
+realization's definitions of the bit operations haven't been reviewed by
+anyone but the AI.
+
+**Status of verification.** The last full `make fresh-check` passed at
+commit bc72e66. Later commits changed checks and scripts (not proofs):
+the unused-lemma archive, `proof-times.py`, `check-unmodified.sh`'s
+stricter stripping, and `check_acsl_trust`. After those, `make memchr
+toolcheck` passed and the new checks were tested directly on hex2bin and
+int_sqrt's files, but hex2bin and int_sqrt weren't rerun in full. David
+decided that's enough for now.
+
+**Possible next steps** (none started):
+
+- More functions, including some picked without regard to difficulty,
+  to see how often this works; and a repeat of the experiment in a fresh
+  AI session (specs and tools only, no notebook or proofs) to check
+  repeatability, starting with the decomposition approach.
+- An expert estimate (or published comparison) of the human time these
+  proofs would take, for cost or speed claims.
+- Reproducibility: generous timeouts for reruns, step limits
+  (`-wp-steps`), saved tactic scripts (`tip` prover, `-wp-script`) or
+  `@strategy` annotations, and an explicit `-machdep`.
+- Try processing kernel source directly (`make lib/hexdump.i`).
+- Upstream: update the realization for WP 34 before offering it; David
+  decides whether to post the two issue drafts (in the outbox): the
+  realization offer, and WP counting `Admitted` proofs as proved.
