@@ -681,3 +681,51 @@ What changed:
   `qed.mlw`, adds `cdiv.mlw`, and changes `cbits.mlw` (drops
   `bit_testb`/`bit_test_def`, adds 10 mask axioms). The `coqwp` sources are
   identical in 33.0 and 34.0~beta.
+
+### 2026-11-30 (later): the realization is complete (step 2 done)
+
+All 88 stubs are proved; no statement in `Qed.v`, `Cint.v`, or `Cbits.v` is
+`Admitted`. `Print Assumptions` on all 257 lemmas (255 reachable; two
+tactic examples in `Cint.v` can't be referenced) shows only
+`functional_extensionality_dep`, `sig_forall_dec` (Coq's reals), and three
+`Zbits` `Parameter`s (`lsl_undef`, `lsr_undef`, `zbit_test_undef`) that name
+unspecified results of out-of-range operations and make no claims. `make
+all` passes (the `flip` proof now goes through a stub-free realization),
+and `make upstream-check` passes with 9 patches.
+
+How the 88 got proved (prep work, not an experiment; 22:17 to 23:04 by the
+clock, including the restructure's tail and an out-of-memory crash):
+
+- **73 by a deterministic tool, `rocq/tools/autoprove.py`,** with no
+  per-proof AI work. It tries a fixed portfolio of tactic templates on
+  every stub (one discovery build, with each candidate guarded by a
+  timeout), then writes each winner as a plain `Qed` proof (no timeout) and
+  rebuilds. Run 1 proved 37 (conversions via unfolding plus
+  `Z.div_mod_to_equations; lia`, which handles `mod` by constants; `Assoc`/
+  `Comm` via `Zbits`; Qed's boolean `'def` lemmas by case analysis). Run 2,
+  after I added templates for the range closures (via `Zbits`' range
+  lemmas) and `lnot` conversions, proved 36 more. Log:
+  `rocq/autoprove-log.txt`.
+- **15 by hand** (me): Qed's `zlt'def`/`zleq'def` and `to_bool'def`; six
+  `lxor`/shift-composition lemmas; and six old proofs adapted to renamed
+  lemmas (`Qed.eqb1` is now half of `eqb'def`, `Cint.id_sint` is now
+  `id_to_range`) or to `lnot` now being `-x - 1`. `proj_su_sint` just needed
+  its helpers moved before it.
+- **Out-of-memory crash:** the first run-2 attempt exhausted the VM's
+  memory and killed the session. I believe the culprit was a `vm_compute`
+  candidate (it can build huge unary numbers, e.g., `Z.abs_nat` of a 64-bit
+  value); it never proved anything and made discovery take 850 s instead
+  of 7 s, so I removed it. The runner now has a memory watchdog (kills any
+  `coqc` over 1.2 GB, then drops the running candidate; tested with a
+  100 MB limit) and restores the source files on any exit. `ulimit -v`
+  doesn't work (OCaml 5 reserves address space up front), and the sandbox
+  blocks `systemd-run`.
+- Bugs found and fixed in our tooling along the way: `restore-helpers.py`
+  could place a helper after a later-restored lemma that uses it (now it
+  moves such helpers until stable); and the stub regexes missed a `Proof.`
+  followed by a space.
+
+Economics note: the deterministic runner did 83% of the stubs. I wrote
+about a dozen tactic templates instead of 73 proofs, which I think is the
+cheaper split for library work like this. This doesn't affect experiments
+A and B, which remain AI-written proofs without the runner.
