@@ -40,6 +40,7 @@ Definition Zfc := nat -> bool.
 	   
 (** ** Tacticals *)
 
+Require Import Lia.
 Require Import ZArith.
 Require Import FunctionalExtensionality.
 Require Import Qedlib.
@@ -60,7 +61,7 @@ Ltac case_eqb H e :=
 
 (** Find arithmetic contradiction. *)
 Ltac arithContradiction :=
-  cut False; [contradiction; try omega|];auto with arith.
+  cut False; [contradiction; try lia|];auto with arith.
 
 (** Cases [Inf:i<j], [EQ:i=j] and [Sup:i>j]. *)
 Ltac nat_compare Inf EQ Sup i j :=
@@ -118,20 +119,20 @@ Remark two_power_nat_increase: forall n m,
   n <= m -> (two_power_nat n <= two_power_nat m)%Z.
 Proof.
   intros.
-  rewrite ((le_plus_minus n m) H).
+  replace m with (n + (m - n))%nat by lia.
   rewrite two_power_nat_plus.
   generalize (two_power_nat_is_positive (m - n)).
   pose (K:=(two_power_nat (m - n))); fold K; intro.  
   generalize (two_power_nat_is_positive n); intro.
   rewrite <- (Z.mul_1_r (two_power_nat n)) at 1.
-  apply Zmult_le_compat_l; omega.
+  apply Zmult_le_compat_l; lia.
 Qed.
 						    
 Remark two_power_nat_increase_strict: forall n m,
   n < m -> (two_power_nat n < two_power_nat m)%Z.
 Proof.
   intros.
-  rewrite (le_plus_minus (n+1) m) by omega.
+  replace m with ((n+1) + (m - (n+1)))%nat by lia.
   rewrite two_power_nat_plus.
   generalize (two_power_nat_is_positive (m - (n+1))).
   pose (K:=(two_power_nat (m - (n+1)))); fold K; intro.  
@@ -141,7 +142,7 @@ Proof.
   rewrite <- (Z.mul_1_r (two_power_nat n)) at 1.
   replace (two_power_nat n * 2 * K)%Z with (two_power_nat n * (2 * K))%Z
     by ring.
-  apply Zmult_gt_0_lt_compat_l; omega.
+  apply Zmult_gt_0_lt_compat_l; lia.
 Qed.
 						    
 (** {@trailing:} *)
@@ -229,12 +230,12 @@ Proof.
   generalize (last_null_or_flip f m b).
   intros [ Last_null | Last_flip ].
   (** Last is Null *)
-  + fold j in Last_null. rewrite Last_null in Leq. omega.
+  + fold j in Last_null. rewrite Last_null in Leq. lia.
   (** Last if a flip *)
   + destruct Last_flip as [ k [ kj flip ] ].
     fold j in kj. 
     absurd (f k = b); auto.
-    apply Range; omega.
+    apply Range; lia.
 Qed.
 
 (** {@positive:} *)
@@ -258,8 +259,8 @@ Fixpoint xHpos (p:positive): nat :=
 Remark xHpos_incr : 
   forall p a: positive, xHpos p <= xHpos (p + a).
 Proof.
- induction p; intros; simpl; case a; intros; simpl; try omega;
- apply le_n_S;
+ induction p; intros; simpl; case a; intros; simpl; try lia;
+ apply ->Nat.succ_le_mono;
  try rewrite Pplus_one_succ_r;
  try (rewrite Pplus_carry_spec; rewrite Pplus_one_succ_r;rewrite<- Pplus_assoc);
  try solve [apply (IHp p0) | apply (IHp 1%positive)|apply (IHp (p0+1%positive)%positive)].
@@ -330,7 +331,7 @@ Proof.
   induction n; intros i j; simpl; auto.
   unfold P_shift at 1.
   case_eqb BIT (f (i+j)); f_equal; 
-    (replace (S(i+j)) with (i + S j) by omega);
+    (replace (S(i+j)) with (i + S j) by lia);
     apply IHn.
 Qed.
 
@@ -350,7 +351,7 @@ Remark NEXT_I: forall (n: nat) (p: positive),
   P_recomp n (P_decomp p~1) 1 = P_recomp n (P_decomp p) 0.
 Proof.
   intros.
-  replace 1 with (1+0) by omega.
+  replace 1 with (1+0) by lia.
   rewrite P_recomp_shift.
   rewrite P_decomp_shift1.
   auto.
@@ -361,7 +362,7 @@ Remark NEXT_O: forall (n: nat) (p: positive),
   P_recomp n (P_decomp p~0) 1 = P_recomp n (P_decomp p) 0.
 Proof.
   intros.
-  replace 1 with (1+0) by omega.
+  replace 1 with (1+0) by lia.
   rewrite P_recomp_shift.
   rewrite P_decomp_shift0.
   auto.
@@ -386,13 +387,13 @@ Lemma P_decomp_recomp: forall (f: Zfc) (n i k: nat),
   k < n -> P_decomp (P_recomp n f i) k = f (i+k).
 Proof.
   intros f n.
-  induction n. intros. apply False_ind. omega.
+  induction n. intros. apply False_ind. lia.
   intros i k Limit.
   simpl. destruct k.
-  case_eqb Fi (f i); simpl; rewrite <- Fi; f_equal; omega.
+  case_eqb Fi (f i); simpl; rewrite <- Fi; f_equal; lia.
   destruct (f i); simpl.
-  rewrite IHn. f_equal. omega. omega.
-  rewrite IHn. f_equal. omega. omega.
+  rewrite IHn. f_equal. lia. lia.
+  rewrite IHn. f_equal. lia. lia.
 Qed.
 
 (** Last bits of positive. *)
@@ -427,7 +428,7 @@ Definition NxHpos (n:N): nat :=
 Remark NxHpos_incr: forall x a: N, NxHpos x <= NxHpos (x + a).
 Proof.
   destruct x; destruct a; simpl; try (by compute).
-  cut (xHpos p <= xHpos (p + p0)). omega.
+  cut (xHpos p <= xHpos (p + p0)). lia.
   apply xHpos_incr.
 Qed.
 
@@ -500,9 +501,9 @@ Proof.
   intros n f Trail.
   unfold N_recomp.
   destruct (last_null_or_flip f n false) as [ZERO | FLIP].
-  rewrite ZERO. intros. apply False_ind. omega.
+  rewrite ZERO. intros. apply False_ind. lia.
   destruct (last f n false) eqn:LAST. 
-  intros. apply False_ind. omega.
+  intros. apply False_ind. lia.
   intro ONE.
   assert (XH: P_recomp n0 f 0 = xH). inversion ONE; trivial.
   destruct FLIP as [ K1 [ SKN B1not ] ].
@@ -529,7 +530,7 @@ Proof.
   intros [ ZERO | FLIP ].
   (** ZERO *)
   + rewrite ZERO. simpl. extensionality k. symmetry.
-    cut (trailing f 0 false). intro H. apply H. omega.
+    cut (trailing f 0 false). intro H. apply H. lia.
     rewrite <- ZERO.
     apply trailing_last. auto.
   (** FLIP *)
@@ -554,7 +555,7 @@ Proof.
       fold x.
       intro xHk.
       rewrite (P_decomp_limit x i); [|rewrite xHk;auto].
-      cut (trailing f (S k) false). intro H. symmetry. apply H. omega.
+      cut (trailing f (S k) false). intro H. symmetry. apply H. lia.
       rewrite <- Last. apply trailing_last. auto.
 Qed.
 
@@ -606,25 +607,25 @@ Qed.
 Remark zlnot_inj: forall x y : Z,
   (zlnot x) = (zlnot y) -> x = y.
 Proof.
-  unfold zlnot. intros. omega. 
+  unfold zlnot. intros. lia.
 Qed.
 Remark zlnot_sym: forall x y : Z,
   (zlnot x) = y -> x = (zlnot y).
 Proof.
-  unfold zlnot. intros. omega. 
+  unfold zlnot. intros. lia.
 Qed.
 
 Lemma P_zlnot_sym: forall P (b: Z),
   0 <= b -> ((forall z: Z, -b <= z -> P z) -> (forall z:Z, z < b -> P (zlnot z))).
 Proof.
-  intros P b Bge0 Hyp z H. assert (-b <= zlnot z). unfold zlnot. omega.
+  intros P b Bge0 Hyp z H. assert (-b <= zlnot z). unfold zlnot. lia.
   apply Hyp. auto.
 Qed.
 
 Lemma P_zlnot_sym_rev: forall P (b: Z),
   0 <= b -> ((forall z:Z, z < b -> P z) -> (forall z:Z, -b <= z -> P (zlnot z))).
 Proof.
-  intros P b Bge0 Hyp z H. assert (zlnot z < b). unfold zlnot. omega.
+  intros P b Bge0 Hyp z H. assert (zlnot z < b). unfold zlnot. lia.
   apply Hyp. auto.
 Qed.
 
@@ -833,7 +834,7 @@ Proof.
       pose (u := Zneg p). fold u.
       pose (v := Zpos p). fold v.
       replace u with (-v) by (unfold u; unfold v; simpl; trivial).
-      omega.
+      lia.
     (** cont. *)
     * assert  (Q : z = 0 \/ exists q, z = Zpos q).
       { destruct p. 
@@ -865,7 +866,7 @@ Proof.
     case_leq 0 (zlnot x); intro SIGN; simpl.
     (** 0 <= zlnot x -> contradiction *) 
     * unfold zlnot in SIGN.
-      apply False_ind. omega.
+      apply False_ind. lia.
     (** 0 > zlnot x *)
     * apply fnot_inj. rewrite fnot_inv. fold f. unfold x.
       apply N_decomp_recomp. 
@@ -876,7 +877,7 @@ Proof.
   + pose ( f := btest b ). fold f.
     pose ( x := N_recomp (bsize b) f ). fold x.
     assert ( Xpos : 0 <= x ) by ( apply N_recomp_pos; auto with zarith ).
-    case_leq 0 x; intro H; try (apply False_ind; omega; fail).
+    case_leq 0 x; intro H; try (apply False_ind; lia; fail).
     simpl. unfold f. unfold x. 
     apply N_decomp_recomp. 
     rewrite <- BSIGN. apply (btrail b).
@@ -893,7 +894,7 @@ Proof.
   + pose ( f := fnot (btest b)). fold f.
     pose ( x := N_recomp (bsize b) f ). fold x.
     assert ( Xpos : 0 <= x ) by ( apply N_recomp_pos; auto with zarith ).
-    case_leq 0 x; intro H; try (apply False_ind; omega; fail).
+    case_leq 0 x; intro H; try (apply False_ind; lia; fail).
     simpl. unfold f. unfold x. 
     apply N_decomp_recomp. 
     apply trailing_fnot. 
@@ -909,7 +910,7 @@ Proof.
     case_leq 0 (zlnot x); intro SIGN; simpl.
     (** 0 <= zlnot x -> contradiction *) 
     * unfold zlnot in SIGN.
-      apply False_ind. omega.
+      apply False_ind. lia.
     (** 0 > zlnot x *)
     * unfold f. f_equal.
       apply N_decomp_recomp. 
@@ -961,14 +962,14 @@ Proof.
     case_leq 0 (zlnot x); intro SIGN; simpl.
     (** 0 <= zlnot x -> contradiction *) 
     * unfold zlnot in SIGN.
-      apply False_ind. omega.
+      apply False_ind. lia.
     (** 0 > zlnot x *)
     * auto.
   (** POSITIVE SIGN *)
   + pose ( f := btest b ). fold f.
     pose ( x := N_recomp (bsize b) f ). fold x.
     assert ( Xpos : 0 <= x ) by ( apply N_recomp_pos; auto with zarith ).
-    case_leq 0 x; intro H; try (apply False_ind; omega; fail).
+    case_leq 0 x; intro H; try (apply False_ind; lia; fail).
     simpl. auto.
 Qed.
  
@@ -992,7 +993,7 @@ Qed.
 
 (** The expected characteristic of binary decomposition of an integer *)
 Theorem Zbit_power: forall n k:nat,
-  Zbit (two_power_nat n) k = beq_nat n k.
+  Zbit (two_power_nat n) k = Nat.eqb n k.
 Proof.
   unfold two_power_nat. unfold Zbit. unfold bits_of_Z.
   simpl.
@@ -1058,7 +1059,7 @@ Proof.
     assert ( Xpos : 0 <= x ) by (apply N_recomp_pos; auto with zarith ).
     case_leq 0 (zlnot x); 
       intro H; 
-      try (unfold zlnot in H; apply False_ind; omega; fail).
+      try (unfold zlnot in H; apply False_ind; lia; fail).
     rewrite zlnot_inv.
     unfold x. unfold f. 
     rewrite NxHpos_N_recomp_pos. 
@@ -1069,7 +1070,7 @@ Proof.
   + case_leq 0 (N_recomp (bsize b) (btest b)); intro N_recomp.
     rewrite NxHpos_N_recomp_pos. trivial.
     generalize  (N_recomp_pos(bsize b) (btest b)).
-    intros.  apply False_ind. omega.
+    intros.  apply False_ind. lia.
 Qed.
 
 (** Two's complement symmetry *)
@@ -1100,7 +1101,7 @@ Proof.
         by rewrite IHn.
       by compute.
   (** 0 > two_power_nat n *)
-  + generalize (two_power_nat_is_positive n). omega.
+  + generalize (two_power_nat_is_positive n). lia.
 Qed.
  
 (** Position of the highest significant bit of the predecessor of [two_power_nat]. *)
@@ -1118,15 +1119,15 @@ Proof.
       rewrite two_power_nat_S in H.
       assert ((Nabs (2 * two_power_nat n - 1) = 2 * Nabs (two_power_nat n - 1) +1)%N) as EQ.
       { generalize (two_power_nat_is_positive n); intro.
-        assert (0 <= (two_power_nat n - 1)) as A0 by omega.
-        assert (0 < 2 * (two_power_nat n - 1) + 1) as A1 by omega.
-        replace (2 * two_power_nat n - 1) with (2 * (two_power_nat n - 1) + 1) by omega.
+        assert (0 <= (two_power_nat n - 1)) as A0 by lia.
+        assert (0 < 2 * (two_power_nat n - 1) + 1) as A1 by lia.
+        replace (2 * two_power_nat n - 1) with (2 * (two_power_nat n - 1) + 1) by lia.
         destruct (two_power_nat n - 1); by auto. }
       rewrite EQ.
       rewrite NxHpos_2x_p1.
       by rewrite IHn.
   (** 0 > two_power_nat n *)
-  + generalize (two_power_nat_is_positive n). omega.
+  + generalize (two_power_nat_is_positive n). lia.
 Qed.
  
 (** [ZxHpos] increases for positive input values *)  
@@ -1148,13 +1149,13 @@ Proof.
   intros.
   unfold ZxHpos. unfold zlnot.
   case_leq 0 x; case_leq 0 (x + a); 
-    intros; try (replace x with 0 by omega); try (by compute).
+    intros; try (replace x with 0 by lia); try (by compute).
   case_leq (-1) x; 
-    intros; try (replace x with (-1) by omega); try (by compute).
-  assert (- (x + 1) >= 0) as X by omega.
-  assert (- a >= 0) as A by omega.
+    intros; try (replace x with (-1) by lia); try (by compute).
+  assert (- (x + 1) >= 0) as X by lia.
+  assert (- a >= 0) as A by lia.
   clear H; clear H0; clear H1; clear H2; clear H3. 
-  replace (-(x+a+1)) with (-(x+1) + -a) by omega.
+  replace (-(x+a+1)) with (-(x+1) + -a) by lia.
   pose (b := -a); fold b; fold b in A.
   pose (y := -(x+1)); fold y; fold y in X.
   destruct y; destruct b; try (by compute).
@@ -1178,18 +1179,18 @@ Proof.
     * simpl. simpl in IHp.
       replace (Zpos p~1) with (2*(Zpos p) + 1)%Z by (auto with zarith).
       rewrite two_power_nat_S.
-      omega.
+      lia.
     (** 2p *)
     * simpl. simpl in IHp.
       replace (Zpos p~0) with (2*Zpos p)%Z by (auto with zarith).
       rewrite two_power_nat_S.
-      omega.
+      lia.
     (** one *)
     * by compute.
   (** negative *)
   + assert (Zneg p  < 0)%Z by (by simpl).
     generalize (two_power_nat_is_positive (ZxHpos (Zneg p))).
-    omega.
+    lia.
 Qed.
 
 (** Lower upper [two_power_nat] bound of an integer. *)
@@ -1209,12 +1210,12 @@ Proof.
   intro. unfold ZxHbound.
   case_leq 0 z; intro.
   (** 0 <= z *)
-  + generalize (two_power_nat_of_ZxHpos z). split; omega.
+  + generalize (two_power_nat_of_ZxHpos z). split; lia.
   (** 0 > z *)
   + generalize (two_power_nat_of_ZxHpos (-(z+1))).
     rewrite <- (ZxHpos_sym z).
     unfold zlnot.
-    split; omega.
+    split; lia.
 Qed.
 
 Remark ZxHpos_le: forall x y: Z,
@@ -1229,19 +1230,19 @@ Proof.
   (** base *)
   + generalize (two_power_nat_is_positive Y0).
     replace (two_power_nat 0) with 1 by (compute ; forward).
-    omega.
+    lia.
   (** cont. *)
   + rewrite two_power_nat_S. 
     induction Y0.
     (** base *)
     * generalize (two_power_nat_is_positive X0).
       replace (two_power_nat 0) with 1 by (compute ; forward).
-      omega.
+      lia.
     (** cont. *)
     * rewrite two_power_nat_S. 
-      cut ((2 * two_power_nat X0) <= (2 * two_power_nat Y0) -> (S X0 <= S Y0)%nat). omega.
+      cut ((2 * two_power_nat X0) <= (2 * two_power_nat Y0) -> (S X0 <= S Y0)%nat). lia.
       generalize (IHX0 Y0).
-      omega.
+      lia.
 Qed.
 
 Remark ZxHbound_le: forall x y: Z,
@@ -1257,20 +1258,20 @@ Proof.
   (** base *)
   + generalize (two_power_nat_is_positive Y0).
     replace (two_power_nat 0) with 1 by (compute ; forward).
-    omega.
+    lia.
   (** cont. *)
   + rewrite two_power_nat_S. 
     induction Y0.
     (** base *)
     * generalize (two_power_nat_is_positive X0).
       replace (two_power_nat 0) with 1 by (compute ; forward).
-      omega.
+      lia.
     (** cont. *)
     * intro.
       rewrite two_power_nat_S. 
-      cut ((2 * two_power_nat X0) <= (2 * two_power_nat Y0)). omega.
+      cut ((2 * two_power_nat X0) <= (2 * two_power_nat Y0)). lia.
       apply (IHX0 Y0).
-      omega.
+      lia.
 Qed.
 
 Remark ZxHbound_lt: forall x y: Z,
@@ -1286,19 +1287,19 @@ Proof.
   (** base *)
   + generalize (two_power_nat_is_positive Y0).
     replace (two_power_nat 0) with 1 by (compute ; forward).
-    induction Y0; repeat rewrite two_power_nat_S; omega.
+    induction Y0; repeat rewrite two_power_nat_S; lia.
   (** cont. *)
   + rewrite two_power_nat_S. 
     induction Y0.
     (** base *)
     * generalize (two_power_nat_is_positive X0).
       replace (two_power_nat 0) with 1 by (compute;forward).
-      omega.
+      lia.
     (** cont. *)
     * intro.
       rewrite two_power_nat_S. 
       apply (IHX0 Y0).
-      omega.
+      lia.
 Qed.
 
 Lemma ZxHpower: forall (n: nat) (z: Z),
@@ -1313,7 +1314,7 @@ Proof.
   + clear H.
     replace (two_power_nat n - 1) with (z + ((two_power_nat n - 1) - z)) by auto with zarith.
     pose (d := ((two_power_nat n - 1) - z)); fold d.
-    assert (0 <= d) as D by (unfold d; omega).
+    assert (0 <= d) as D by (unfold d; lia).
     by (apply ZxHpos_incr_for_positive).
   (** 0 > z *)
   + rewrite <- (ZxHpos_sym z).
@@ -1321,13 +1322,13 @@ Proof.
     replace (two_power_nat n - 1) with (-(z+1) + (z+two_power_nat n)) by auto with zarith.
     pose (x := -(z+1)); fold x.
     pose (d := (z + two_power_nat n)); fold d.
-    assert (0 <= d) as D by (unfold d; omega).
+    assert (0 <= d) as D by (unfold d; lia).
     apply ZxHpos_incr_for_positive.
-    unfold x. omega. unfold d. omega.
+    unfold x. lia. unfold d. lia.
 Qed.
 
 (** ** Main tactics.*)
 Ltac Zbit_ext k := apply Zbit_ext; extensionality k.
 
 Ltac auto_bits := autorewrite with bits ; auto with zarith.
-Hint Rewrite Zbit_of_zero Zbit_of_mone : bits.
+#[global] Hint Rewrite Zbit_of_zero Zbit_of_mone : bits.

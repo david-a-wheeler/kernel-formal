@@ -26,6 +26,7 @@
 
 (** ** Tacticals *)
 
+Require Import Lia.
 Require Import ZArith.
 Require Import FunctionalExtensionality.
 Require Import Qedlib.
@@ -34,7 +35,7 @@ Require Import Psatz.
 
 Local Open Scope Z_scope.
 
-Local Ltac omegaContradiction := cut False; [contradiction|omega].
+Local Ltac omegaContradiction := cut False; [contradiction|lia].
 
 Local Ltac caseEq name :=
   generalize (refl_equal name); pattern name at -1 in |- *; case name.
@@ -73,7 +74,7 @@ Qed.
 Lemma split_range: forall a x b: Z, 
   a <= x -> x < b -> a <= x < b.
 Proof.
-  intros. omega.
+  intros. lia.
 Qed.
 
 (** Some remarks about absolute value *)
@@ -82,14 +83,14 @@ Remark zabs_gt: forall n m: Z,
   Z.abs m < Z.abs n -> (Z.abs_nat m < Z.abs_nat n)%nat.
 Proof. 
   intros. apply (inj_lt_rev (Z.abs_nat m) (Z.abs_nat n)).
-  rewrite (inj_Zabs_nat n). rewrite (inj_Zabs_nat m). omega.
+  rewrite (inj_Zabs_nat n). rewrite (inj_Zabs_nat m). lia.
 Qed.
 					 
 Remark zabs_le: forall n m: Z,
   Z.abs n <= Z.abs m -> (Z.abs_nat n <= Z.abs_nat m)%nat.
 Proof.
   intros. apply (inj_le_rev (Z.abs_nat n) (Z.abs_nat m)).
-  rewrite (inj_Zabs_nat n). rewrite (inj_Zabs_nat m). omega.
+  rewrite (inj_Zabs_nat n). rewrite (inj_Zabs_nat m). lia.
 Qed.
 					 
 Remark zabs_le_plus: forall (n m:Z) (k: nat),
@@ -98,7 +99,7 @@ Proof.
   intros. 
   apply (inj_le_rev (Z.abs_nat n) (k + Z.abs_nat m)%nat).
   rewrite (inj_Zabs_nat n). rewrite inj_plus. rewrite (inj_Zabs_nat m).
-  omega.
+  lia.
 Qed.
 					 
 Remark zabs_nat_zabs: forall n: Z,
@@ -112,7 +113,7 @@ Remark zabs_minus: forall n m: Z,
   Z.abs n <= Z.abs m -> (Z.abs_nat m - Z.abs_nat n)%nat = Z.abs_nat (Z.abs m - Z.abs n).
 Proof.
   intros. 
-  rewrite Zabs_nat_Zminus by (generalize (Zabs_pos n); omega).
+  rewrite Zabs_nat_Zminus by (generalize (Zabs_pos n); lia).
   repeat rewrite zabs_nat_zabs. 
   auto.
 Qed.
@@ -123,8 +124,8 @@ Proof.
   intros. 
   rewrite Zabs_nat_Zplus.
   (** cont. *) repeat rewrite zabs_nat_zabs; auto.
-  (** hyp 1 *) generalize (Zabs_pos m); omega.
-  (** hyp 2 *) generalize (Zabs_pos n); omega.
+  (** hyp 1 *) generalize (Zabs_pos m); lia.
+  (** hyp 2 *) generalize (Zabs_pos n); lia.
 Qed.
 
 (** Some remarks about Zle_bool and Zlt_bool *)
@@ -141,9 +142,9 @@ Proof.
   intro x.
   case_leq 0 (x/2); case_leq 0 x; try auto; intros; apply False_ind.
   (** 0>x *)
-  + assert (x/2 < 0); [ apply Zdiv_lt_upper_bound | ]; omega.
+  + assert (x/2 < 0); [ apply Zdiv_lt_upper_bound | ]; lia.
   (** 0<=x *)
-  + assert (0 <= (x/2)); [ apply Z_div_pos | ]; omega.
+  + assert (0 <= (x/2)); [ apply Z_div_pos | ]; lia.
 Qed.
 
 Remark Zlt_div2_neg: forall x:Z,
@@ -152,11 +153,11 @@ Proof.
   intro x.
   case_lt (x/2) 0; case_lt x 0; intros; try auto.
   (** x>=0 *)
-  + assert (x/2 >= 0) by (apply Z_div_ge0 ; omega).
+  + assert (x/2 >= 0) by (apply Z_div_ge0 ; lia).
     omegaContradiction.
   (** x<0 *)
   + apply False_ind.
-    assert (x/2 < 0) by (apply Zdiv_lt_upper_bound; omega).
+    assert (x/2 < 0) by (apply Zdiv_lt_upper_bound; lia).
     omegaContradiction.
  Qed.
 		     
@@ -167,7 +168,7 @@ Remark upper_positive_mult_positive: forall p x: Z,
 Proof.
   intros.
   rewrite <- Zmult_1_r at 1.
-  apply Zmult_le_compat_l; omega.
+  apply Zmult_le_compat_l; lia.
 Qed.
 						       
 Remark lower_negative_mult_positive: forall p x: Z,
@@ -175,9 +176,9 @@ Remark lower_negative_mult_positive: forall p x: Z,
 Proof.
   intros.
   cut (-x <= -(x * p)).
-    omega.
+    lia.
   rewrite Zopp_mult_distr_l.
-  apply upper_positive_mult_positive; omega.
+  apply upper_positive_mult_positive; lia.
 Qed.
 
 Theorem Z2_induction(P: Z -> Prop) :
@@ -216,7 +217,7 @@ Qed.
 
 Remark div2_mod2_eq: forall z:Z, z = 2*(z/2) + z mod 2.
 Proof.
-   intro; apply Z_div_mod_eq; auto with zarith.
+   intro; apply Z_div_mod_eq_full.
 Qed.
 
 Remark div2_odd_eq: forall z:Z, z = 2*(z/2) + (if (Z.odd z) then 1 else 0).
@@ -234,12 +235,12 @@ Proof.
   + destruct p. 
     (** 2p+1 *)
     * rewrite <- (Z.mod_unique (Z.pos p~1) 2 (Z.pos p) 1) ;
-        [ | omega | (auto with zarith)].
+        [ | lia | (auto with zarith)].
       (replace (Z.pos p~1) with ( 1 + 2*Z.pos p) by forward).
       rewrite Z.odd_add_mul_2; auto.
     (** 2p+0 *)
     * rewrite <- (Z.mod_unique (Z.pos p~0) 2 (Z.pos p) 0);
-        [ | omega | (auto with zarith)].
+        [ | lia | (auto with zarith)].
       (replace (Z.pos p~0) with ( 0 + 2*Z.pos p) by forward).
       rewrite Z.odd_add_mul_2; auto.
     (** 1 *)
@@ -248,14 +249,14 @@ Proof.
   + destruct p. 
     (** 2p+1 *)
     * rewrite <- (Z.mod_unique (Z.neg p~1) 2 ((Z.neg p)-1) 1);
-        [ | omega
+        [ | lia
           | rewrite Zmult_minus_distr_l; rewrite Pos2Z.neg_xI;
             ring].   
       (replace (Z.neg p~1) with ( (-1) + 2*(Z.neg p)) by (simpl; auto)).
       rewrite Z.odd_add_mul_2; auto.
     (** 2p+0 *)
     * rewrite <- (Z.mod_unique (Z.neg p~0) 2 (Z.neg p) 0);     
-        [ | omega | simpl; auto].
+        [ | lia | simpl; auto].
       (replace (Z.neg p~0) with ( 0 + 2*Z.neg p) by (simpl; auto)).
          rewrite Z.odd_add_mul_2; simpl; auto. 
     (** 1 *)
@@ -394,11 +395,11 @@ Proof.
     (** 2p+1 *)
     * rewrite <- (Z.mod_unique (Z.pos p~1) 2 (Z.pos p) 1);
         [ auto | | auto].
-      clear POS ; omega.
+      clear POS ; lia.
     (** 2p *)
     * rewrite <- (Z.mod_unique (Z.pos p~0) 2 (Z.pos p) 0);
         [ auto | | auto].
-       clear POS ; omega.
+       clear POS ; lia.
     (** 1 *)
     * compute ; auto.
   (** Negative *)
@@ -453,11 +454,11 @@ Proof.
     destruct p.
     (** -(2p+1) *)
     * rewrite <- (Zdiv_unique (Zneg (xI (p)) ) 2 (Zneg p - 1) 1);
-         [ (replace (Zneg p - 1 + 1) with (Zneg p) by omega);
+         [ (replace (Zneg p - 1 + 1) with (Zneg p) by lia);
            (replace (-Zneg p) with (Zpos p) by (compute;forward));     
            (replace (-(Zneg (xI (p)) + 1)) with (Zpos (xO(p))) by (compute;forward))
          | 
-         | (replace (2*(Zneg p - 1) + 1) with (2*Zneg p - 1) by omega)
+         | (replace (2*(Zneg p - 1) + 1) with (2*Zneg p - 1) by lia)
          ]; by compute.
     (** -2p *)
     * rewrite <- (Zdiv_unique (Zneg (xO (p)) ) 2 (Zneg p) 0); 
@@ -491,14 +492,14 @@ Proof.
     rewrite Euc.
     case_mod2 x; destruct c as [] eqn:Carry.
     * rewrite EVEN in *.
-      cut ((x/2)<=z). { intro; omega. }
+      cut ((x/2)<=z). { intro; lia. }
       generalize (H0 (x/2)); clear H0; intro h0.
       apply h0; clear h0; intro.
       generalize (H1 (S k)); clear H1; intro h1.
       rewrite Zbit_s2x_p in h1.
       intro. apply h1. rewrite <- Zbit_div2; auto.
     * rewrite EVEN in *.
-      cut ((x/2)<=z). { intro; omega. }
+      cut ((x/2)<=z). { intro; lia. }
       generalize (H0 (x/2)); clear H0; intro h0.
       apply h0; clear h0; intro.
       generalize (H1 (S k)); clear H1; intro h1.
@@ -506,7 +507,7 @@ Proof.
       rewrite Zbit_2x_p in h1.
       intro. apply h1. rewrite <- Zbit_div2; auto.
     * rewrite ODD.
-      cut ((x/2)<=z). { intro; omega. }
+      cut ((x/2)<=z). { intro; lia. }
       generalize (H0 (x/2)); clear H0; intro h0.
       apply h0; clear h0; intro.
       generalize (H1 (S k)); clear H1; intro h1.
@@ -543,29 +544,29 @@ Lemma Zbit_shift_l: forall (n m:nat) (x:Z),
 Proof.
   induction n; intros.
   (** base *)
-  + rewrite (leb_correct O m) by omega.			
-    unfold two_power_nat. unfold shift_nat. rewrite <- (minus_n_O m).
-    f_equal. simpl. omega.
+  + rewrite (leb_correct O m) by lia.
+    unfold two_power_nat. unfold shift_nat. rewrite Nat.sub_0_r.
+    f_equal. simpl. lia.
   (** ind. *) 
   + rewrite two_power_nat_S.
     (replace (x * (2*two_power_nat n)) with ((2*x) * two_power_nat n) by ring).
     rewrite (IHn m (2*x)).
     nat_compare Inf EQ Sup n m.
     (** n<m *) 
-    * rewrite (leb_correct n m) by omega.
-      rewrite (leb_correct (S n) m) by omega.
+    * rewrite (leb_correct n m) by lia.
+      rewrite (leb_correct (S n) m) by lia.
       rewrite <-(Zbit_2x_p (m - S n) x).
       f_equal. 
-      rewrite (minus_Sn_m) by omega. 
+      rewrite <- Nat.sub_succ_l by lia.
       by simpl.
    (** n=m *) 
-    * rewrite (leb_correct n n) by omega.
-      rewrite (leb_correct_conv n (S n)) by omega.
-      rewrite <- minus_n_n.
+    * rewrite (leb_correct n n) by lia.
+      rewrite (leb_correct_conv n (S n)) by lia.
+      rewrite Nat.sub_diag.
       apply Zbit_2x_0.  
    (** n>m *) 
-    * rewrite (leb_correct_conv m n) by omega.
-      rewrite (leb_correct_conv m (S n)) by omega.
+    * rewrite (leb_correct_conv m n) by lia.
+      rewrite (leb_correct_conv m (S n)) by lia.
       auto. 
 Qed.
 
@@ -586,7 +587,7 @@ Proof.
       (replace (Z.pos p~0) with (2 * Z.pos p) by (auto with zarith)); auto. 
     (* 1 *)
       (replace (1) with (2 * 0 + 1) by (auto with zarith)).
-	apply H1. omega. auto.
+	apply H1. lia. auto.
   (* Neg *)
     compute in H2.
     intuition congruence.
@@ -603,8 +604,8 @@ Proof.
   + rewrite two_power_nat_S.
     (replace (2*two_power_nat n) with ((two_power_nat n)*2) by ring).
     rewrite <- Zdiv_Zdiv;
-      [ | generalize (two_power_nat_is_positive n); omega | omega].
-    rewrite (plus_Snm_nSm n m).  
+      [ | generalize (two_power_nat_is_positive n); lia | lia].
+    rewrite (Nat.add_succ_comm n m).
     rewrite <- (IHn (S m) x). 
     apply Zbit_div2.
 Qed.
@@ -695,13 +696,13 @@ Proof.
   (** base *)
   + (replace (two_power_nat 0) with 1 by forward).
     case_lt z 0; intros.
-    (** z<0 *) (replace z with (-1) by (omega);forward).
-    (** z>=0*) (replace z with 0 by omega); by forward.
+    (** z<0 *) (replace z with (-1) by (lia);forward).
+    (** z>=0*) (replace z with 0 by lia); by forward.
   (** ind. *)
   + rewrite two_power_nat_S; intro.
     rewrite <-Zbit_div2.
     assert ((- two_power_nat n) <= z/2 < two_power_nat n) by
-      (split ; [apply Zdiv_le_lower_bound | apply Zdiv_lt_upper_bound] ; omega).
+      (split ; [apply Zdiv_le_lower_bound | apply Zdiv_lt_upper_bound] ; lia).
     assert (Zbit (z/2) n = ((z/2) <? 0)) by (by apply (IHn (z/2))).
     rewrite H1; apply Zlt_div2_neg.
 Qed.
@@ -712,14 +713,14 @@ Lemma Zbit_trail_plus: forall (n i: nat) (z: Z),
 Proof.
   intro n. induction i; intros z b; unfold b.
   (** base *)
-  + rewrite plus_0_r.
+  + rewrite Nat.add_0_r.
     apply Zbit_sign.
   (** ind. *)
   + intro.
     rewrite <- plus_n_Sm.
     rewrite <-Zbit_div2.
     assert ((- two_power_nat n) <= z/2 < two_power_nat n) by
-      (split ; [apply Zdiv_le_lower_bound | apply Zdiv_lt_upper_bound] ; omega).
+      (split ; [apply Zdiv_le_lower_bound | apply Zdiv_lt_upper_bound] ; lia).
     assert (Zbit (z/2) (n + i)%nat = (z/2 <? 0)) by (by apply (IHi (z/2))).	
     rewrite H1; apply Zlt_div2_neg.
 Qed.
@@ -730,7 +731,7 @@ Lemma Zbit_trail: forall (n i: nat) (z: Z),
 Proof. 
   intros. 
   generalize (Zbit_trail_plus n (i - n)%nat z).
-  rewrite <- le_plus_minus by auto.
+  replace (n + (i - n))%nat with i by lia.
   auto.
 Qed.
 		 
@@ -738,13 +739,13 @@ Lemma Zbit_unsigned_trail: forall (n i: nat) (z: Z),
    (n <= i)%nat -> 0 <= z < two_power_nat n -> (Zbit z i = false).
 Proof. 
   intros n i z h1.
-  (* work around a problem with "try omega" inside case_lt *)
+  (* work around a problem with "try lia" inside case_lt *)
   pose (b:=two_power_nat n); fold b.
   intro h2.
   (replace false with (Zlt_bool z 0) by (case_lt z 0; auto)).
   apply (Zbit_trail n); auto.
   fold b.
-  omega.
+  lia.
 Qed.
 
 Lemma Zbit_trail_plus_inv: forall (n: nat) (z: Z),
@@ -758,11 +759,11 @@ Proof.
     (** z<0 *) 
     * replace z with (-1);
         [| symmetry; apply Zbit_ext; extensionality k; unfold TRUE; apply h0]. 
-      omega.
+      lia.
     (** z>=0*) 
     * replace z with 0;
         [| symmetry; apply Zbit_ext; extensionality k; unfold FALSE; apply h0].
-      omega.
+      lia.
   (** ind. *)
   + intro.
     generalize (div2_mod2_eq z); intro Euc.
@@ -800,7 +801,7 @@ Proof.
      intro h0.
      replace z with 0;
        [| symmetry; apply Zbit_ext; extensionality k; unfold FALSE; apply h0].
-     omega.
+     lia.
   (** ind. *)
   + intro.
     generalize (div2_mod2_eq z); intro Euc.
@@ -867,12 +868,12 @@ Next Obligation.
   intro Tx. intro k.
   nat_compare Inf EQ Sup n k.
   (** n < k *) 
-  + rewrite (leb_correct n k) by omega.
-    intros. rewrite (Tx (k - n)%nat) by omega.  
+  + rewrite (leb_correct n k) by lia.
+    intros. rewrite (Tx (k - n)%nat) by lia.
     auto.
   (** n = k *)
-  + rewrite (leb_correct n n) by omega.
-    intros. rewrite (Tx (n - n)%nat) by omega.
+  + rewrite (leb_correct n n) by lia.
+    intros. rewrite (Tx (n - n)%nat) by lia.
     auto.
   (** n > k *) 
   + intro.
@@ -930,7 +931,7 @@ Proof.
   extensionality x; extensionality n; Zbit_ext k.
   (** right term *)
   unfold lsr_arithmetic_def; rewrite (Zbit_shift_r n k x);
-    (replace (n+k)%nat with (k+n)%nat by omega).
+    (replace (n+k)%nat with (k+n)%nat by lia).
   (** left term *) 
   unfold lsr_shift_def; unfold Zbit; rewrite Z_decomp_recomp;
     unfold bitwise_lsr; unfold btest.
@@ -951,8 +952,8 @@ Next Obligation.
   unfold trailing.
   intros Ty Tx k Max.
   rewrite Tx. rewrite Ty. trivial.
-  generalize (Max.max_lub_r (bsize x) (bsize y) k). omega.
-  generalize (Max.max_lub_l (bsize x) (bsize y) k). omega.
+  generalize (Nat.max_lub_r (bsize x) (bsize y) k). lia.
+  generalize (Nat.max_lub_l (bsize x) (bsize y) k). lia.
 Qed.
 
 Definition Z_bitwise (f: bool -> bool -> bool) (x y: Z): Z :=
@@ -977,26 +978,26 @@ Proof.
   intros f x y.
   unfold Z_bitwise. rewrite (bsize_over_approx). unfold bitwise.
   unfold btest at 1; unfold bsize at 1; unfold bsign at 3;
-    apply Max.max_case_strong;
+    apply Nat.max_case_strong;
     rewrite <- (bsize_exact x); rewrite <- (bsize_exact y); intro CASE.
   (** (ZxHpos y <= ZxHpos x) *)
-  + rewrite Max.max_l by auto.
+  + rewrite Nat.max_l by auto.
     generalize (last_leq (fun i: nat => f (btest (bits_of_Z x) i) (btest (bits_of_Z y) i))
       (ZxHpos x) (f (bsign (bits_of_Z x)) (bsign (bits_of_Z y)))); intro.
     generalize (last_leq (fun i : nat => f (btest (bits_of_Z x) i) (btest (bits_of_Z y) i))
       (last (fun i : nat => f (btest (bits_of_Z x) i) (btest (bits_of_Z y) i))
       (ZxHpos x) (f (bsign (bits_of_Z x)) (bsign (bits_of_Z y))))
       (f (bsign (bits_of_Z x)) (bsign (bits_of_Z y)))); intro.
-    omega.
+    lia.
   (** cont. (ZxHpos x <= ZxHpos y) *)
-  + rewrite Max.max_r by auto.
+  + rewrite Nat.max_r by auto.
     generalize (last_leq (fun i: nat => f (btest (bits_of_Z x) i) (btest (bits_of_Z y) i))
       (ZxHpos y) (f (bsign (bits_of_Z x)) (bsign (bits_of_Z y)))); intro.
     generalize (last_leq (fun i: nat => f (btest (bits_of_Z x) i) (btest (bits_of_Z y) i))
       (last (fun i: nat => f (btest (bits_of_Z x) i) (btest (bits_of_Z y) i))
       (ZxHpos y) (f (bsign (bits_of_Z x)) (bsign (bits_of_Z y))))
       (f (bsign (bits_of_Z x)) (bsign (bits_of_Z y)))); intro.
-    omega.
+    lia.
 Qed.
   
 Lemma Z_bitwise_ZxHbound: forall (f: bool -> bool -> bool) (x y: Z),
@@ -1021,11 +1022,11 @@ Proof.
   assert (ZxHbound x <= b) as Bx.
   { unfold b. unfold b in Rx.
     apply (ZxHpower n x).
-    omega. }
+    lia. }
   assert (ZxHbound y <= b) as By.
   { unfold b. unfold b in Ry.
     apply (ZxHpower n y).
-    omega. }
+    lia. }
   generalize (Z_bitwise_ZxHbound f x y).
   pose (zxy := Z_bitwise f x y); fold zxy.
   generalize (ZxHrange zxy).
@@ -1068,7 +1069,7 @@ Proof.
   rewrite Fsign in H1.
   replace (negb false) with true in H1 by intuition.
   case_leq 0 (Z_bitwise f x y).
-  discriminate H1.
+  all: try discriminate H1. (* Ported: Coq 8.20 may close this earlier. *)
 Qed.
 		       
 Theorem Z_bitwise_is_uint1: forall (f: bool -> bool -> bool) (x y: Z),  
@@ -1080,7 +1081,7 @@ Proof.
   rewrite (Fsign (negb (0 <=? y))) in H0.
   replace (negb false) with true in H0 by intuition.
   case_leq 0 (Z_bitwise f x y).
-  discriminate H0.
+  all: try (discriminate H0).
 Qed.
 		       
 Theorem Z_bitwise_is_uint2: forall (f: bool -> bool -> bool) (x y: Z),  
@@ -1092,7 +1093,7 @@ Proof.
   rewrite (Fsign (negb (0 <=? x))) in H0.
   replace (negb false) with true in H0 by intuition.
   case_leq 0 (Z_bitwise f x y).
-  discriminate H0.
+  all: try (discriminate H0).
 Qed.
 		    
 Theorem Z_bitwise_in_uint_range: forall (f: bool -> bool -> bool) (n: nat) (x y: Z),  
@@ -1103,14 +1104,14 @@ Proof.
   assert (ZxHbound x <= b) as Bx.
   { unfold b. unfold b in Rx.
     apply (ZxHpower n x).
-    omega. }
+    lia. }
   assert (ZxHbound y <= b) as By.
   { unfold b. unfold b in Ry.
     apply (ZxHpower n y).
-    omega. }
+    lia. }
   intro Fsign.
   assert (0 <= (Z_bitwise f x y)) as Bz.
-  { apply (Z_bitwise_is_uint f x y); auto; omega. }
+  { apply (Z_bitwise_is_uint f x y); auto; lia. }
   generalize (Z_bitwise_ZxHbound f x y).
   pose (zxy := Z_bitwise f x y); fold zxy; fold zxy in Bz.
   generalize (ZxHrange zxy).
@@ -1277,7 +1278,7 @@ Proof.
     rewrite <- (Zabs_nat_Z_of_nat k).
     apply zabs_gt. 
     rewrite <- (inj_Zabs_nat (Z_of_nat k)). rewrite Zabs_nat_Z_of_nat.
-    omega.
+    lia.
 Qed.
 					 
 Theorem Zbit_lsr: forall (x n: Z) (k: nat),
@@ -1320,7 +1321,7 @@ Proof.
   rewrite Z_decomp_recomp.
   unfold bitwise_lsr. unfold btest at 1.
   f_equal.
-  omega.
+  lia.
 Qed.
 
 
@@ -1341,13 +1342,13 @@ Proof.
   (** arg 1 *) 
   + rewrite (inj_eq_rev (k + Z.abs_nat m - Z.abs_nat n) (k + (Z.abs_nat m - Z.abs_nat n))).
     auto.
-    rewrite inj_minus1 by (apply zabs_le_plus; omega). 
+    rewrite inj_minus1 by (apply zabs_le_plus; lia).
     repeat rewrite inj_plus. 
     rewrite inj_minus1 at 1 by (apply zabs_le; auto). 
-    omega.
+    lia.
   (** arg 2 *) 
   + apply zabs_le_plus.
-    omega.
+    lia.
 Qed.
 
 (** * ACSL bitwise operators *)
@@ -1387,8 +1388,9 @@ Proof.
   assert ((0 <= Z_of_bits bz) <-> (bsign bz = false)).
   { rewrite Bits.bsign_encoding.
     case_leq 0 (Z_of_bits bz); intros; split; intros; auto.
-    * omegaContradiction.
-    * discriminate H0. }
+    (* Ported: Coq 8.20's auto may already close some of these goals. *)
+    all: try omegaContradiction.
+    all: try discriminate H0. }
   rewrite H.
   unfold bz. unfold bitwise. simpl.
   rewrite (bsign_encoding (bits_of_Z x)).
@@ -1396,7 +1398,7 @@ Proof.
   rewrite (Z_recomp_decomp x). rewrite Z_recomp_decomp.
   split; case_leq 0 x; intro; try omegaContradiction;
     case_leq 0 y; intros; try omegaContradiction; auto.
-  discriminate H2.
+  all: try (discriminate H2).
 Qed. 
 
 Theorem lor_sign: forall (x y: Z), (0 <= x /\ 0 <= y) <-> 0 <= lor x y.
@@ -1407,8 +1409,9 @@ Proof.
   assert ((0 <= Z_of_bits bz) <-> (bsign bz = false)).
   { rewrite Bits.bsign_encoding.
     case_leq 0 (Z_of_bits bz); intros; split; intros; auto.
-    * omegaContradiction.
-    * discriminate H0. }
+    (* Ported: Coq 8.20's auto may already close some of these goals. *)
+    all: try omegaContradiction.
+    all: try discriminate H0. }
   rewrite H.
   unfold bz. unfold bitwise. simpl.
   rewrite (bsign_encoding (bits_of_Z x)).
@@ -1461,7 +1464,7 @@ Proof.
     rewrite Zbit_bitwise in H0.
     rewrite Zbit_power in H0.
     unfold FALSE in H0.
-    rewrite <- beq_nat_refl in H0.
+    rewrite Nat.eqb_refl in H0.
     rewrite Bool.andb_true_r in H0.
     assumption.
   (** 2sd impl *)
@@ -1473,13 +1476,13 @@ Proof.
     case (lt_eq_lt_dec i k); intro cas. destruct cas.
     (** i<k *)
     * rewrite Bool.andb_false_intro2; auto.
-      apply beq_nat_false_iff; omega.
+      apply Nat.eqb_neq; lia.
     (** k=i *)
     * rewrite <- e.
       rewrite Bool.andb_false_intro1; auto.
     (** k<i *)
     * rewrite Bool.andb_false_intro2; auto.
-      apply beq_nat_false_iff; omega.
+      apply Nat.eqb_neq; lia.
 Qed.
 
 Theorem Zbit_extraction_true : 
@@ -1497,7 +1500,7 @@ Proof.
     { rewrite H; reflexivity. }
     rewrite Zbit_bitwise in H0.
     rewrite Zbit_power in H0.
-    rewrite <- beq_nat_refl in H0.
+    rewrite Nat.eqb_refl in H0.
     rewrite Bool.andb_true_r in H0.
     assumption.
   (** 2sd impl *)
@@ -1509,7 +1512,7 @@ Proof.
     (** i<k *)
     * rewrite Bool.andb_false_intro2; auto;
       [symmetry| ];
-      apply beq_nat_false_iff; omega.
+      apply Nat.eqb_neq; lia.
     (** k=i *)
     * rewrite <- e.
       rewrite H.
@@ -1518,7 +1521,7 @@ Proof.
     (** k<i *)
     * rewrite Bool.andb_false_intro2; auto;
       [symmetry| ];
-      apply beq_nat_false_iff; omega.
+      apply Nat.eqb_neq; lia.
 Qed.
 				 
 (** ** Properties of lnot operator *)
@@ -1533,7 +1536,7 @@ Proof.
   unfold Zbit. unfold bits_of_Z.
   pose (y := zlnot x). fold y.
   case_leq 0 x; case_leq 0 y; intros Y X; 
-    try ( unfold y in Y; unfold zlnot in Y; apply False_ind; omega); 
+    try ( unfold y in Y; unfold zlnot in Y; apply False_ind; lia);
     simpl.
   (** Negative *)
   + unfold y. rewrite zlnot_inv. unfold fnot. trivial.
@@ -1543,7 +1546,7 @@ Qed.
 						   
 (** Tactical *)
 Local Ltac lnot_with_omega :=
-  repeat rewrite lnot_zlnot_equiv; unfold zlnot; omega.
+  repeat rewrite lnot_zlnot_equiv; unfold zlnot; lia.
     
 Theorem lnot_0: lnot 0 = -1.
 Proof.
@@ -1637,7 +1640,8 @@ Qed.
 Theorem lxor_0: neutral 0 lxor.
 Proof.
   apply (Z_bitwise_neutral false xorb).
-  unfold neutral. apply Bool.orb_false_r.
+  (* Ported: the old proof cited Bool.orb_false_r (an orb lemma). *)
+  unfold neutral. intro b; destruct b; reflexivity.
 Qed.
 						       
 (** Minus one is the neutral element of land *)
@@ -1787,8 +1791,8 @@ Local Ltac lsl_distrib_r lop z :=
   let k := fresh in
   intros; unfold lop; Zbit_bitwise k;
   repeat rewrite Zbit_lsl; rewrite Zbit_bitwise;
-  case_leq (Z.abs z) (Z_of_nat k);
-    [ (intro; trivial) | trivial ].
+  (* Ported: Coq 8.20 may leave a different number of goals here. *)
+  case_leq (Z.abs z) (Z_of_nat k); intros; trivial.
 
 (** Distributive lsl lor *)						       
 Lemma lsl_lor_distrib_r: distributive_r lsl_def lor.
@@ -2043,7 +2047,7 @@ Theorem lnot_in_range: forall a b z: Z,
 Proof.
   intros.
   rewrite lnot_zlnot_equiv. unfold zlnot.
-  omega.
+  lia.
 Qed.		
 
 Theorem lsr_upper_bound: forall b x y: Z,
@@ -2056,7 +2060,7 @@ Proof.
   assert (PWR2: 0 < d) by apply two_power_nat_is_positive.
   apply Zdiv_lt_upper_bound; auto.
   assert (b <= b * d) by apply (upper_positive_mult_positive d b Rb PWR2).
-  omega.
+  lia.
 Qed.
 						       
 Theorem lsr_lower_bound: forall b x y: Z,
@@ -2069,7 +2073,7 @@ Proof.
   assert (PWR2: 0 < d) by apply two_power_nat_is_positive.
   apply Zdiv_le_lower_bound; auto.
   assert (b * d <= b) by apply (lower_negative_mult_positive d b Rb PWR2).
-  omega.
+  lia.
 Qed.						       				
 	
 (** * Other properties of bitwise operators *)
@@ -2124,14 +2128,14 @@ Proof.
   unfold land; rewrite Zbit_bitwise.
   rewrite Zbit_power_minus_one.
   nat_compare Inf EQ Sup n k.
-  + rewrite (leb_correct n k) by omega.
-    rewrite (leb_correct_conv n (S k)) by omega. 
+  + rewrite (leb_correct n k) by lia.
+    rewrite (leb_correct_conv n (S k)) by lia.
     simpl; auto.
-  + rewrite (leb_correct n n) by omega.
-    rewrite (leb_correct_conv n (S n)) by omega. 
+  + rewrite (leb_correct n n) by lia.
+    rewrite (leb_correct_conv n (S n)) by lia.
     simpl; auto.
-  + rewrite (leb_correct_conv k n) by omega.
-    rewrite (leb_correct (S k) n) by omega.
+  + rewrite (leb_correct_conv k n) by lia.
+    rewrite (leb_correct (S k) n) by lia.
     simpl; auto.  
 Qed.
 			    
@@ -2352,7 +2356,7 @@ Ltac rewrite_cst :=
 *)
 
 Ltac auto_zbits := autorewrite with zbits ; auto_bits.
-Hint Rewrite lnot_0 land_0 lor_0 lxor_0
+#[global] Hint Rewrite lnot_0 land_0 lor_0 lxor_0
              lnot_1 land_1 lor_1 lxor_1
              lor_0 lor_1 land_idemp lor_idemp lxor_nilpotent: zbits.
 

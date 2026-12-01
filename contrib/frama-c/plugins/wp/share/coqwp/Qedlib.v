@@ -6,6 +6,7 @@
 (*                                                                        *)
 (**************************************************************************)
 
+Require Import Lia.
 Require Import Bool.
 Require Import ZArith.
 Require Import Reals.
@@ -25,7 +26,7 @@ Ltac forward :=
   try contradiction ;
   try tauto ;
   try constructor ;
-  try (apply False_ind ; omega ; fail) ;
+  try (apply False_ind ; lia ; fail) ;
   try (apply False_ind ; auto with zarith ; fail) ;
   auto with zarith.
 
@@ -71,13 +72,13 @@ Definition boolean {A : Set}
 *)
 
 Ltac case_leq x y :=
-  generalize (Zle_cases x y) ; induction (Zle_bool x y) ; try omega.
+  generalize (Zle_cases x y) ; induction (Zle_bool x y) ; try lia.
 
 Ltac case_lt x y :=
-  generalize (Zlt_cases x y) ; induction (Zlt_bool x y) ; try omega.
+  generalize (Zlt_cases x y) ; induction (Zlt_bool x y) ; try lia.
 
 Ltac case_eq x y :=
-  generalize (Zeq_bool_if x y) ; induction (Zeq_bool x y) ; try omega.
+  generalize (Zeq_bool_if x y) ; induction (Zeq_bool x y) ; try lia.
 
 Lemma Zneq_cases : forall x y, if Zneq_bool x y then x <> y else x = y.
 Proof.
@@ -89,7 +90,7 @@ Proof.
 Qed.
 
 Ltac case_neq x y :=
-  generalize (Zneq_cases x y) ; induction (Zneq_bool x y) ; try omega.
+  generalize (Zneq_cases x y) ; induction (Zneq_bool x y) ; try lia.
 
 Inductive Zcases (x y : Z) :=
   | Case_lt : (x < y) -> Zcases x y
@@ -101,7 +102,7 @@ Proof.
   intros.
   case_leq x y.
   case_lt x y. intros H _. exact (Case_lt H).
-  intros H1 H2. assert (H : x=y) by omega. exact (Case_eq H).
+  intros H1 H2. assert (H : x=y) by lia. exact (Case_eq H).
   intro H. exact (Case_gt H).
 Qed.
 
@@ -130,15 +131,15 @@ Parameter Req_bool : R -> R -> bool.
 Parameter Rlt_bool : R -> R -> bool.
 Parameter Rle_bool : R -> R -> bool.
 Parameter Rneq_bool : R -> R -> bool.
-Hypothesis Rlt_boolean : boolean Rlt_bool Rlt.
-Hypothesis Rle_boolean : boolean Rle_bool Rle.
-Hypothesis Req_boolean : boolean Req_bool (fun x y => (x=y)).
-Hypothesis Rneq_boolean : boolean Rneq_bool (fun x y => (x<>y)).
+Axiom Rlt_boolean : boolean Rlt_bool Rlt.
+Axiom Rle_boolean : boolean Rle_bool Rle.
+Axiom Req_boolean : boolean Req_bool (fun x y => (x=y)).
+Axiom Rneq_boolean : boolean Rneq_bool (fun x y => (x<>y)).
 
 Parameter Aeq_bool : forall A : Set, A -> A -> bool.
-Hypothesis Aeq_boolean : forall A : Set, boolean (@Aeq_bool A) (fun x y => x=y).
+Axiom Aeq_boolean : forall A : Set, boolean (@Aeq_bool A) (fun x y => x=y).
 Definition Aneq_bool {A : Set} (x y : A) := negb (Aeq_bool x y).
-Hypothesis Aneq_boolean : forall A : Set, boolean (@Aneq_bool A) (fun x y => x<>y).
+Axiom Aneq_boolean : forall A : Set, boolean (@Aneq_bool A) (fun x y => x<>y).
 
 (** ** Integer Induction (after a given rank) *)
 
@@ -194,7 +195,7 @@ Record farray (A B : Type) := { whytype1 : BuiltIn.WhyType A ;
                                whytype2 : BuiltIn.WhyType B ;
                                access :> @Map.map A B }.
 Definition array (A : Type) := farray Z A.
-Hypothesis extensionality: forall (A B : Type) (f g : A -> B),
+Axiom extensionality: forall (A B : Type) (f g : A -> B),
   (forall x, f x = g x) -> f = g.
 
 
@@ -224,18 +225,18 @@ Lemma access_update :
   forall (A B : Type) (m : farray A B) k v,
   m.[k <- v].[k] = v.
 Proof.
-  intros.
-  apply (proj1 (Map.set_def (access m) k v k)).
-  reflexivity.
+  (* Ported: Why3's Map.set is now a definition, and set_def is gone. *)
+  intros. unfold select, update, Map.set; simpl.
+  destruct (BuiltIn.why_decidable_eq k k); [reflexivity | contradiction].
 Qed.
 
 Lemma access_update_neq :
   forall (A B : Type) (m : farray A B) i j v,
   i <> j -> m.[ i <- v ].[j] = m.[j].
 Proof.
-  intros.
-  apply (proj2 (Map.set_def (access m) i v j)).
-  auto.
+  (* Ported: Why3's Map.set is now a definition, and set_def is gone. *)
+  intros A B m i j v H. unfold select, update, Map.set; simpl.
+  destruct (BuiltIn.why_decidable_eq i j); [contradiction | reflexivity].
 Qed.
 
 (** ** Division on Z *)
@@ -329,5 +330,5 @@ Proof.
   generalize (Z_mod_lt n d).
   intro R. generalize (R Dpos). clear R. fold r.
   replace (d*x) with (x*d) by ring.
-  omega.
+  lia.
 Qed.
