@@ -116,9 +116,10 @@ Lemma to_bool'def :
   forall (x:Numbers.BinNums.Z),
   ((x = 0%Z) -> ((to_bool x) = 0%Z)) /\ (~ (x = 0%Z) -> ((to_bool x) = 1%Z)).
 Proof.
-intros x.
-(* STUB: not yet proved *)
-Admitted.
+  intros x; unfold to_bool; split; intro H.
+  - subst x; reflexivity.
+  - apply Z.eqb_neq in H; rewrite H; reflexivity.
+Qed.
 
 Local Open Scope Z_scope.
 
@@ -608,6 +609,13 @@ Qed.
 Local Ltac proj := intro x ; apply id_to_range ; apply is_to_range ; lia.
 
 (* Helper lemma, not one of WP's statements. *)
+Lemma two_power_abs_is_positive : forall (n:Z), (0%Z < (two_power_abs n))%Z.
+Proof.
+  intros n.
+  unfold two_power_abs.
+  apply two_power_nat_is_positive.
+Qed.
+
 (* Helper lemma, not one of WP's statements. *)
 Lemma two_power_abs_plus_pos : forall (n:Z) (m:Z), (0%Z <= n)%Z ->
   ((0%Z <= m)%Z ->
@@ -620,11 +628,22 @@ Proof.
   + rewrite Zabs2Nat.inj_add by lia. trivial.
 Qed.
 
+(* Helper lemma, not one of WP's statements. *)
+Lemma two_power_abs_plus_one : forall (n:Z), (0%Z <= n)%Z ->
+  ((two_power_abs (n + 1%Z)%Z) = (2%Z * (two_power_abs n))%Z).
+Proof.
+  intros n h1.
+  rewrite two_power_abs_plus_pos by lia.
+  replace (two_power_abs 1) with 2%Z.
+  + ring.
+  + unfold two_power_abs.
+    compute. trivial.
+Qed.
+
 Lemma proj_su_sint : forall (n:Z) (m:Z) (x:Z), (0%Z <= n)%Z ->
   ((0%Z <= m)%Z -> ((to_sint n (to_uint (m + (n + 1%Z)%Z)%Z x)) = (to_sint n
   x))).
 Proof.
-(* STUB: old proof fails; old script was:
   intros n m x POSn POSm; unfold to_uint; unfold to_sint; unfold to_range.
   repeat (rewrite Z.sub_0_r); rewrite Z.add_0_l; repeat (rewrite Z.sub_opp_r).
   generalize (two_power_abs_is_positive n).
@@ -643,8 +662,7 @@ Proof.
   rewrite <- Z.add_mod_idemp_l by lia.
   rewrite mod_kn_mod_n by lia.
   trivial.
-*)
-Admitted.
+Qed.
 
 (* Why3 goal *)
 Lemma proj_int8 :
@@ -684,26 +702,6 @@ Proof.
   rewrite to_sint_64. rewrite to_uint_64.
   replace 64 with (0+(63+1)) by (auto with zarith). 
   apply proj_su_sint; (auto with zarith).
-Qed.
-
-(* Helper lemma, not one of WP's statements. *)
-Lemma two_power_abs_is_positive : forall (n:Z), (0%Z < (two_power_abs n))%Z.
-Proof.
-  intros n.
-  unfold two_power_abs.
-  apply two_power_nat_is_positive.
-Qed.
-
-(* Helper lemma, not one of WP's statements. *)
-Lemma two_power_abs_plus_one : forall (n:Z), (0%Z <= n)%Z ->
-  ((two_power_abs (n + 1%Z)%Z) = (2%Z * (two_power_abs n))%Z).
-Proof.
-  intros n h1.
-  rewrite two_power_abs_plus_pos by lia.
-  replace (two_power_abs 1) with 2%Z.
-  + ring.
-  + unfold two_power_abs.
-    compute. trivial.
 Qed.
 
 (* Why3 goal *)

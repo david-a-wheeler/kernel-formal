@@ -75,6 +75,40 @@ while changed:
         lines[k:k] = ["(* Helper lemma, not one of WP's statements. *)"] + b + ['']
         restored.append(name); pending.remove(name); changed = True
 
+# A helper inserted later may land before an earlier one that it uses, so
+# move any restored helper that's used before its definition, until stable.
+def helper_span(lines, name):
+    head = re.compile(r'^(Lemma|Theorem|Fact|Remark|Corollary|Definition|Fixpoint)\s+'
+                      + re.escape(name) + r'\b')
+    for i, l in enumerate(lines):
+        if head.match(l):
+            j = i
+            while lines[j].strip() not in ('Qed.', 'Defined.', 'Admitted.'):
+                j += 1
+            return i - 1, j + 2  # include the comment line and a blank line
+    return None
+
+
+moved = True
+while moved:
+    moved = False
+    for name in restored:
+        span = helper_span(lines, name)
+        if span is None:
+            continue
+        i = uses(lines, name)
+        if i is not None and i < span[0]:
+            block_lines = lines[span[0]:span[1]]
+            del lines[span[0]:span[1]]
+            k = i
+            while not starts.match(lines[k]):
+                k -= 1
+            if lines[k].startswith(('Lemma', 'Theorem', 'Definition')) and k > 0 \
+                    and lines[k-1].startswith('(*'):
+                k -= 1
+            lines[k:k] = block_lines
+            moved = True
+
 open(out, 'w').write('\n'.join(lines))
 print(f'{out}: stubbed {nstub} empty proofs; restored {len(restored)}: {" ".join(restored)}')
 print(f'{out}: unused and not needed: {" ".join(pending)}')

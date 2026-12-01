@@ -58,9 +58,10 @@ Lemma zlt'def :
   ((x < y)%Z -> ((zlt x y) = Init.Datatypes.true)) /\
   (~ (x < y)%Z -> ((zlt x y) = Init.Datatypes.false)).
 Proof.
-intros x y.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y; unfold zlt; split; intro H.
+  - apply Z.ltb_lt; exact H.
+  - apply Z.ltb_ge, Z.nlt_ge; exact H.
+Qed.
 
 (* Why3 goal *)
 Definition zleq :
@@ -74,9 +75,10 @@ Lemma zleq'def :
   ((x <= y)%Z -> ((zleq x y) = Init.Datatypes.true)) /\
   (~ (x <= y)%Z -> ((zleq x y) = Init.Datatypes.false)).
 Proof.
-intros x y.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y; unfold zleq; split; intro H.
+  - apply Z.leb_le; exact H.
+  - apply Z.leb_gt, Z.nle_gt; exact H.
+Qed.
 
 (* Why3 goal *)
 Definition rlt :
