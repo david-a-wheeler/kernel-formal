@@ -1,0 +1,490 @@
+# Lab notebook: formally verifying small Linux kernel functions
+
+## Purpose
+
+This is a small experiment. We hope it'll provide a small piece of evidence
+that AI systems make formal methods much more economical, and thus that it's
+worth trying further. The long-term goal (with many others) is to formally
+prove large parts of the Linux kernel; the goal here is just a tiny working
+example.
+
+## Prior work: VerKer
+
+The closest prior work is **VerKer** from ISP RAS, which wrote ACSL
+specifications for Linux kernel library functions (mostly `lib/string.c`) and
+proved them with Frama-C:
+
+- D. Efremov, M. Mandrykin, and A. Khoroshilov, "Deductive Verification of
+  Unmodified Linux Kernel Library Functions", in *Proc. ISoLA 2018*, LNCS
+  11245, Springer, 2018. <https://doi.org/10.1007/978-3-030-03421-4_15>,
+  preprint <https://arxiv.org/abs/1809.00626>.
+- Repository: <https://github.com/evdenis/verker> (we use commit
+  `8d2757738390fd5ab66b6d39335cc71466bb9d16`, committed 2026-09-21).
+
+VerKer originally used the AstraVer (Jessie) plugin. It's since moved to stock
+Frama-C/WP, and its README reports 36 of 40 functions proved with WP. Its
+sources are copies of kernel functions with small edits marked
+`/*CODE_CHANGE:*/` (e.g., its `memchr` uses `char` where the kernel uses
+`unsigned char`). VerKer's papers and README list other related work.
+
+## Setup
+
+Installation is fully scripted in [`install.sh`](install.sh); see it for
+the exact steps so the setup can be reproduced. It's safe to rerun: steps
+that are already done are skipped.
+
+### Machine
+
+- Ubuntu 26.04.1 LTS VM (kernel 7.0.0-44-generic) under UTM on a macOS host,
+  2 vCPUs, 5 GiB RAM, running inside a constrained compartment.
+
+### Linux kernel source
+
+- Linux **7.3.7** (the latest stable release on 2026-11-30; mainline was
+  7.4-rc5), commit `c75c928bb4af01748aa107d9fb254e7ac79c49a9`.
+- Shallow clone (depth 1, no history) of tag `v7.3.7` from the stable mirror
+  <https://github.com/gregkh/linux.git>. git.kernel.org refused our clone
+  (HTTP 403) from this environment.
+
+### Tools
+
+| Tool | Version | Source | License |
+|------|---------|--------|---------|
+| Frama-C (with WP plugin) | 33.0 (Arsenic), pinned | opam | LGPL-2.1 |
+| Why3 | 1.8.2 (Frama-C 33 needs ≥1.8.2, <1.9) | opam | LGPL-2.1 |
+| Alt-Ergo (free version) | 2.4.3 (opam `alt-ergo-free`) | opam | CeCILL-C |
+| Z3 | 4.13.3 | Ubuntu apt | MIT |
+| CVC5 | 1.3.2 | Ubuntu apt | BSD-3-Clause |
+| Coq (via `why3-coq` 1.8.2) | 8.20.1 (`coq-core`, `coq-stdlib`; Why3 1.8.2 needs Coq < 9.1) | opam | LGPL-2.1 |
+| OCaml compiler | 5.4.1 (chosen by opam's solver) | opam | LGPL-2.1 |
+| opam | 2.5.0 | Ubuntu apt | LGPL-2.1 |
+
+Frama-C isn't packaged in Ubuntu 26.04, so it and its OCaml dependencies come
+from opam, in a private opam root (`.opam/`) inside this directory. The SMT
+solvers come from apt. Why3's prover configuration is kept in the project
+(`.why3.conf`, via `WHY3CONFIG`) rather than in `~/.why3.conf`.
+
+Why3 1.8.2 doesn't recognize two of our prover versions:
+
+- `alt-ergo-free` reports its version as `2.4.3-free`, which Why3's version
+  pattern doesn't match. Why3 then recorded an empty version and fell back to
+  its Alt-Ergo 2.6 driver, which is wrong. Why3 does support Alt-Ergo 2.4.x
+  and has a driver for it; it picks the driver from the version string
+  recorded in its config, so `install.sh` records `2.4.3` there and Why3
+  then uses its 2.4 driver.
+- CVC5 1.3.2 is newer than the versions Why3 1.8.2 knows (1.0 to 1.2). Why3
+  uses its generic `cvc5` driver for it, which seems to work.
+
+`install.sh` checks that each prover proves a trivial goal through Why3.
+
+### Why only OSS
+
+We use only open source software. Many OSS projects, including the Linux
+kernel, would reject a mandatory dependency on closed source software, so a
+proof approach that needs it wouldn't be adopted. The kernel learned this the
+hard way: it used the proprietary BitKeeper for version control until 2005,
+when BitMover withdrew the free license and kernel developers lost access;
+that's why Git was created.
+
+This affects one tool. Alt-Ergo, WP's traditional default prover, switched to
+the OCamlPro Non-Commercial License as of version 2.5 (opam package
+`alt-ergo`), which isn't OSS. We use the older `alt-ergo-free` package
+(CeCILL-C) instead; `install.sh` fails if the non-OSS package gets installed.
+We rely mostly on Z3 and CVC5.
+
+### Why not CBMC (for now)
+
+CBMC is easy to install (it's in apt) and works on unmodified C, but by
+default it's a *bounded* model checker: it unrolls loops a fixed number of
+times. That shows absence of errors up to a bound, not for all inputs, which
+isn't practical for many real-world loops. (CBMC has added loop and function
+contracts, but deductive verification with ACSL is the more established way
+to get full functional correctness of C code.) So we're starting with
+Frama-C/WP.
+
+## Plan
+
+1. **Redo a VerKer proof to check the tooling.** We'll prove `memchr` from
+   Linux 7.3.7 against an ACSL contract adapted from VerKer's. Unlike VerKer,
+   we prove the kernel's code exactly as it is (it uses `unsigned char`);
+   the only additions are ACSL comments. The files are in `proofs/memchr/`;
+   `check-unmodified.sh` confirms that stripping the annotations gives back
+   the kernel's text byte-for-byte, and `prove.sh` runs Frama-C/WP.
+2. **Use an AI to create an interactive proof.** We'll pick a simple leaf
+   function that has at least one verification condition SMT solvers can't
+   discharge, and have an AI write the interactive proof (e.g., in Rocq via
+   Why3). Candidates: functional correctness of `int_sqrt` (VerKer has
+   only memory safety and termination for it), or the inductive lemmas behind
+   `strlen`/`strnlen`. If this works, it's evidence that AI systems can
+   create interactive proofs for programs, which should make it much easier to
+   handle "real" programs where SMT solvers can't resolve some verification
+   conditions.
+
+   Chosen targets (both in current Linux 7.3.7, both unmodified):
+
+   - **Experiment A: `hex_to_bin` + `hex2bin`** (`lib/hexdump.c:47-80`).
+     `hex_to_bin` is now branch-free bit arithmetic, and `hex2bin` packs
+     with `(hi << 4) | lo`, which we've already shown the SMT solvers and
+     WP's automatic strategies can't prove (see the log).
+   - **Experiment B: `int_sqrt`** (`lib/math/int_sqrt.c`), with the full
+     functional spec `y*y <= x < (y+1)*(y+1)`. It needs a contract for the
+     architecture-specific `__fls`, which becomes a trusted assumption.
+
+   **Fairness caveat for experiment A:** the SMT solvers fail on its bit
+   operations because of how WP encodes them (uninterpreted functions on
+   unbounded integers), not because the facts are hard. With a bit-vector
+   encoding, Z3 and CVC5 prove the packing step in about 0.01 s (see the
+   log). So the honest claim for A is "the automatic tools *as shipped*
+   can't prove it; an AI with Rocq can". A critic could fairly say a better
+   encoding would let SMT do A. I believe experiment B is the stronger
+   demonstration: 64-bit multiplication (`y*y <= x`) is notoriously hard
+   for bit-vector solvers, and the loop invariant still has to come from
+   somewhere.
+
+   So the two experiments show different things. A shows that an
+   interactive prover lets you **work around a limitation of the toolchain**
+   (here, WP's encoding of bit operations) without waiting for the tool to
+   be fixed; that matters in practice, because real verification efforts
+   hit tool limitations all the time. B is closer to showing that it
+   handles facts that are **hard for automation itself**. Caveat for A: the
+   Rocq proof still depends on WP's bit-operation axioms (see the log), so
+   the workaround inherits whatever trust those axioms deserve.
+
+### Protocol for a fair demonstration
+
+We're arguing economics. The claim isn't that the AI is faster than a human
+expert; it's that if an AI can produce the proof, a human doesn't have to,
+so humans can do something else. To support that, each experiment must show
+both that the automatic tools can't do it alone and what it cost the AI.
+
+**Before starting an experiment** (all of this is preparation and may be
+done in advance):
+
+- The toolchain, including the Rocq path, has passed the tool checks below,
+  on goals unrelated to the experiments.
+- The code is current, unmodified kernel code; `check-unmodified.sh` passes.
+- The spec (ACSL contract) is written and reviewed by a human *before* the
+  proof attempt, and frozen. The spec is the trusted part: a proof of the
+  wrong spec proves nothing useful. Any later spec change is logged with its
+  reason, and the clock keeps running.
+- Record versions: tools, kernel commit, AI model and version.
+
+**Baseline (automatic tools alone):** run WP with every OSS prover (Alt-Ergo,
+Z3, CVC5) and WP's automatic strategies (`-wp-auto`), with stated timeouts
+(10 s; and once with a longer timeout that fits in memory, see the Z3
+out-of-memory note), with the cache off. Record every goal's status. The
+goals the AI must prove interactively are exactly those left unproved here.
+Don't state facts as ACSL `lemma`s for this baseline: WP lets other goals
+assume them, which can make goals look proved when they aren't.
+
+**AI attempt:** for each experiment, log:
+
+- Start and end wall-clock time, and the AI's active time if different
+  (e.g., excluding waits for the human).
+- Every attempt: what the AI tried (loop invariants, intermediate
+  assertions, Rocq tactics, helper lemmas), the tool's response, and what
+  the AI changed next. A numbered list is fine. Count attempts.
+- Every human intervention, however small (hints, corrections, restarts,
+  permission prompts), with what was said. Ideally there are none beyond
+  "go" and the spec review. Interventions don't invalidate the result, but
+  they must be visible.
+- Dead ends and abandoned approaches, not just the final successful path.
+- Machine cost where measurable: prover CPU time and peak memory.
+
+**What counts as success:**
+
+- Every goal is proved: by Qed, an SMT solver, or a Rocq proof checked by
+  `coqc` (via WP's `-wp-interactive=batch`).
+- No `Admitted`, `admit`, or new `Axiom` in the AI's proofs; `Print
+  Assumptions` on each Rocq proof shows only the expected base axioms
+  (e.g., functional extensionality, and WP's own library axioms).
+- The code still passes `check-unmodified.sh`.
+- A negative test: plant a bug in a copy and confirm the proof fails, as we
+  did for `memchr`.
+
+**Contamination notes:** the AI already knows a lot (it was trained on public
+proofs, possibly including VerKer's and WP's libraries); that's fine, since
+reuse is part of the economic argument, but note it. During tool checks the
+AI has seen the toy goals in `proofs/toolcheck/` and the structure of WP's
+Rocq files; we keep tool-check goals unrelated to the experiments' functions.
+
+### Possible later steps
+
+- **Check whether VerKer's workarounds are still needed.** 9 of VerKer's 44
+  source files have `CODE_CHANGE` edits. Most switch between `char` and
+  `unsigned char`, which I believe is due to WP's Typed memory model and
+  VerKer's `char`-based string predicates rather than to ACSL itself. One,
+  in `hex2bin`, rewrites `(hi << 4) | lo` as `hi * 16 + lo` because (per
+  VerKer's README) the provers stalled on the bitwise form. Solvers and WP
+  have improved since then, so first we should see whether current SMT
+  solvers (any of Alt-Ergo, Z3, or CVC5) can prove the original bitwise code.
+  If they can, the workaround is no longer needed. If they can't, `hex2bin`
+  is a good candidate for an AI-written interactive proof that removes a
+  code change.
+- **Use the kernel's real build.** We currently extract functions into
+  separate files (fine for an experiment, and `check-unmodified.sh` confirms
+  the code is unchanged). A stronger test is to run Frama-C on the kernel's
+  own preprocessed output (e.g., `make lib/string.i` with a real config), so
+  the headers, config, and compiler flags are exactly what the kernel uses.
+  Expected obstacles: inline assembly, GCC builtins, and type punning (e.g.,
+  word-at-a-time string code), which may need stub specs or a different WP
+  memory model. Untested.
+
+## Log
+
+### 2026-11-30
+
+- Cloned Linux 7.3.7 and VerKer as described above.
+- Wrote `install.sh`; switched it to `alt-ergo-free` after confirming the
+  current Alt-Ergo license isn't OSS.
+- Wrote `proofs/memchr/` (contract, annotated kernel copy, and scripts).
+  Checks so far: `check-unmodified.sh` passes against v7.3.7 and detects a
+  one-cast change (negative test); a gcc test of the code on concrete inputs
+  passes; shellcheck is clean on all scripts. The proof itself hasn't been
+  run yet.
+- Ran `install.sh` (it took a while; the opam build dominates). It worked,
+  but its Why3 config went to `~/.why3.conf` (not visible inside our
+  compartment) and Alt-Ergo got the wrong driver (see Tools above). Fixed
+  both in `install.sh`.
+
+**First `memchr` proof attempt** (default Typed memory model, provers
+Alt-Ergo, Z3, and CVC5, 10 s timeout): 17 of 27 goals proved, 10 timeouts,
+2.5 minutes. WP warned `Cast with incompatible pointers types (source:
+sint8*) (target: uint8*)`. Frama-C treats `void *` as `char *` (signed), and
+the Typed model treats memory read through `char *` and through `unsigned
+char *` as different, so the kernel's `const unsigned char *p = s;` breaks
+it. I believe this is why most of VerKer's `CODE_CHANGE` edits switch
+between `char` and `unsigned char`. WP's `+cast` model option would accept
+the cast, but WP documents it as unsafe, so we didn't use it.
+
+**Second attempt, Bytes memory model** (`-wp-model Bytes`, which WP marks
+experimental; it's a low-level byte-addressed model meant for code like
+this): **27 of 27 goals proved, in about 14 s, on the kernel's code exactly
+as it is** (`check-unmodified.sh` passes). That includes `-wp-rte`
+absence-of-runtime-error goals. WP's simplifier (Qed) proved 16 goals and
+Alt-Ergo proved the other 9. So we didn't need any of VerKer's code changes
+for `memchr`.
+
+Each prover alone (Bytes model, 10 s timeout, cache off):
+
+| Prover | Goals proved | Notes |
+|--------|--------------|-------|
+| Alt-Ergo 2.4.3 (free) | 27 / 27 | 21 to 28 ms per goal |
+| CVC5 1.3.2 | 26 / 27 | ~0.5 to 0.8 s per goal; `found_ensures_first` timed out even at 30 s |
+| Z3 4.13.3 | 25 / 27 | `nomatch_preserved` and `rte_mem_access` timed out (Why3 reports them as "Failed"), using ~1.4 GB of memory in 10 s |
+
+A follow-up run giving Z3 120 s on one goal used up memory: the kernel's
+out-of-memory killer killed Z3 and the AI agent's session (the VM has 5 GiB).
+We won't give Z3 longer timeouts on this machine. I think Alt-Ergo does well
+because it's designed for the kind of goals Why3 and WP generate (e.g., lots
+of quantifiers), while the Bytes model's goal files are large (about 400 KB
+of SMT-LIB each), which may be hard for Z3.
+
+We only need each verification condition proved by at least one prover, so
+Z3 missing 2 goals is fine.
+
+WP also warned that there was no `assigns \result \from ...` clause, so
+callers' assumptions about the returned pointer might be imprecise. We added
+one (with a comment explaining it) and the warning went away; still 27 of
+27. WP doesn't check `\from` dependencies, though: a deliberately wrong
+`\from c` also "proved" 27 of 27. So `\from` clauses are trusted
+documentation, not verified claims.
+
+**Negative test:** we planted a bug in a copy of the code (`return (void
+*)p;` instead of `return (void *)(p - 1);`). WP failed to prove the 3
+postconditions of the `found` behavior (reported as timeouts, as usual for
+SMT solvers; they don't report "false"), and proved the other 24. So the
+toolchain rejects at least this wrong code; it doesn't just accept
+everything.
+
+**Conclusion of step 1:** the toolchain (Frama-C/WP with Alt-Ergo, CVC5, and
+Z3, all OSS) basically works on a known-valid input: VerKer's `memchr`
+contract, updated to `unsigned char` and to state "first occurrence"
+explicitly, proved against Linux 7.3.7's unmodified `memchr`. Caveats: we
+depend on WP's experimental Bytes model, we used an extracted copy of the
+function rather than the kernel's real build, and Why3 doesn't officially
+recognize our Alt-Ergo and CVC5 versions.
+
+Renamed `,install.sh` to `install.sh`, since it's no longer temporary.
+
+**Can current SMT solvers prove `hex2bin`'s bitwise packing?** VerKer
+rewrote `(hi << 4) | lo` as `hi * 16 + lo` because provers stalled. That
+expression is still in Linux 7.3.7 (`lib/hexdump.c:76`). We tested the core
+fact in isolation (`proofs/hex2bin/,bitor.c`: `int pack(int hi, int lo)
+{ return (hi << 4) | lo; }` with `0 <= hi, lo < 16` and `ensures \result
+== hi * 16 + lo`), 10 s timeout:
+
+- Alt-Ergo, Z3, and CVC5 each failed the postcondition and also the
+  `-wp-rte` "no signed overflow in `hi << 4`" goal.
+- WP's automatic bit strategies (`-wp-auto` `wp:bitshift`, `wp:bitwised`,
+  `wp:bitrange`, `wp:range`, and all of them together) proved the overflow
+  goal (bitshift, range) but not the postcondition.
+- Pitfall: our first try stated the fact as an ACSL `lemma`. WP lets other
+  goals use lemmas as assumptions, so the postcondition "proved" while the
+  lemma itself failed. Unproved lemmas can make other results meaningless.
+
+Why: WP doesn't give solvers bit-vectors. It encodes `|` and `<<` as
+uninterpreted functions over unbounded integers (`lor`, `lsl`) with a few
+axioms, so solvers' bit-vector procedures aren't used, and solver
+improvements wouldn't help. So this is still an open obligation in current
+code. WP ships Coq definitions of these operations (`coqwp/Zbits.v`), so an
+interactive proof should be possible; that's untested.
+
+### 2026-11-30 (later): tool check of the WP to Why3 to Rocq path
+
+Goal: make sure the interactive path works before any experiment, using toy
+goals unrelated to the experiments (`proofs/toolcheck/toolcheck.c`; it uses
+xor, which neither experiment uses).
+
+- **How WP drives Rocq:** `-wp-prover coq -wp-interactive=update` writes one
+  Rocq script per unproved goal into the session directory
+  (`<session>/interactive/<goal>.v`), without launching an editor. You edit
+  that file and rerun with `-wp-interactive=batch`, which checks it with
+  `coqc`. (The `edit` and `fix` modes launch an editor; we don't use them.)
+- The toy `flip` goal (`(x ^ 255) == 255 - x` for `x <= 255`) isn't proved
+  by Alt-Ergo, so it's a handy test case.
+- **Blocker found:** in the generated Rocq file, WP's bit operations
+  (`land`, `lor`, `lxor`, `lsl`, `lsr`) are abstract `Parameter`s with WP's
+  axioms, not real definitions. So Rocq starts with exactly the facts the
+  SMT solvers had. In particular there's no bit-extensionality fact (equal
+  bits imply equal numbers), so something like `(hi << 4) | lo == hi*16 +
+  lo` looks *unprovable* in Rocq as set up. Running an experiment like this
+  would have failed because of the tools, not the AI.
+- WP ships Rocq files that define these operations and prove its axioms
+  (`share/wp/coqwp/`: `Zbits.v`, `Cint.v`, `Cbits.v`, ...), but nothing uses
+  them, and they no longer compile: they predate current Coq (e.g., they
+  use the removed `omega` tactic).
+- **Porting (in progress, `rocq/wpcoq/`):** we copied only the WP-specific
+  files (`Qed`, `Qedlib`, `Bits`, `Zbits`, `Cint`, `Cbits`, and
+  `int/ComputerOfEuclideanDivision`) and built them against Why3's own
+  maintained Rocq library with Coq 8.20.1. Changes, all to proof scripts or
+  compatibility, never to statements: `omega` to `lia`; a `Compat.v` that
+  re-proves removed standard-library lemmas under their old names (nothing
+  assumed); `Hypothesis` outside sections to `Axiom` (Coq says these mean
+  the same); two `Map` lemmas re-proved because Why3's `Map.set` is now a
+  definition; `#[global]` on hints (the old default); several tactics that
+  became redundant because Coq 8.20's automation closes goals sooner
+  (wrapped in `all: try (...)`, logged in `rocq/wpcoq/,port-log.txt`); and
+  one proof (`lxor_0`) that cited an unrelated lemma and now uses case
+  analysis. Result: all of them compile; no `Admitted`; `Print Assumptions`
+  on key lemmas (`lor_addition`, `land_extraction`, `lsl_extraction_sup`)
+  shows only functional extensionality plus two parameters naming the
+  unspecified result of out-of-range shifts.
+- **But the old files don't match WP 33.0's current theories.** We used
+  `why3 realize` with a small driver (`rocq/wpcoq/wp-realized.drv`) that
+  declares WP's `Qed`, `Cint`, and `Cbits` theories realized, merging WP
+  33.0's current statements into the ported files. Many old lemmas are no
+  longer stated (fine), but **81 current statements have no proof**: 6 in
+  `Qed`, 26 in `Cint`, 49 in `Cbits`. They're new or reworded (e.g.,
+  `eqb1` became `eqb'def`); many look mechanical (associativity,
+  commutativity, range closures).
+
+Status: the Rocq path isn't ready. Not yet done: prove those 81 statements;
+wire the driver into Why3's Coq prover config so WP's goals import the real
+definitions; confirm the toy `flip` goal can be proved in Rocq that way and
+that a wrong proof is rejected; and record the trusted axioms.
+
+**Upstream check (same day).** Frama-C's GitLab API refused us (HTTP 403)
+and there's no public GitHub repo (the old `Frama-C-snapshot` mirror is an
+archive), so we checked the newest release, Frama-C 34.0~beta "Selenium"
+(published 2026-11-16, tarball sha256 matches opam's). Findings:
+
+- It ships the same stale `share/coqwp/` files (still 101 `omega`s in
+  `Zbits.v`), and nothing in its source refers to them; they look like
+  dead files.
+- WP's Changelog explains the history: Coq support via Why3 was added in
+  2020 (Frama-C 22), the "native:coq" prover was deprecated in 2019 and
+  removed 2022-01-25. The `coqwp` files belonged to the native Coq path.
+  The manual's description of `-wp-interactive` says nothing about
+  realizations (and says other interactive provers are untested).
+- WP's bit theory keeps changing without Rocq proofs: 34.0~beta adds new
+  axioms (`land_mask`, `land_uint8_mask`, ...). In 34.0~beta, `cbits.mlw`
+  has 119 `axiom`s and 36 `lemma`s; the lemmas are proved from the axioms
+  with Alt-Ergo (`cbits/proof.json`), but nothing checks the axioms
+  themselves against a model. The old Rocq realizations were that check.
+
+Why wasn't this noticed? I believe because nothing visibly breaks: WP's
+generated Rocq goals compile fine with the abstract axioms; you only hit the
+problem when a proof needs a fact the axioms don't give (like bit
+extensionality). I suspect few people do interactive Rocq proofs of
+bitwise C code through WP; most use SMT and WP's own tactics. We couldn't
+check WP's issue tracker because of the 403.
+
+So no upstream fix exists. Finishing our port (for WP 33.0) would both
+unblock our experiments and restore a machine check of WP's bit axioms,
+which seems worth offering upstream.
+
+**How WP reaches provers.** In Frama-C 33, WP sends *every* external prover
+through Why3: Alt-Ergo, Z3, CVC5, and Rocq (its direct "native:alt-ergo"
+and "native:coq" backends were removed 2022-01-25). Only WP's internal
+engines run without Why3: Qed (its simplifier) and `tip`/`script` (its
+tactic engine, including `-wp-auto`). WP describes its bit operations to
+Why3 abstractly (functions plus axioms), and Why3 passes that faithfully to
+every prover: as uninterpreted functions to SMT solvers and as `Parameter`s
+plus `Axiom`s to Rocq. Why3's standard remedy is a driver that declares a
+theory "realized" in Rocq, so goals import real definitions; that's how
+Why3's own integer and real libraries reach Rocq. Such a driver affects
+only Rocq output, not the SMT solvers. WP's `-wp-why3-extra-config` option
+(added 2023) looks like the natural way to attach our
+`rocq/wpcoq/wp-realized.drv` without changing Frama-C; untested.
+
+**Could SMT solvers prove the bit facts with a better encoding?** The real
+Rocq definitions wouldn't help SMT solvers (they're recursive functions over
+bit lists, meant for interactive proof). What would help is SMT-LIB's
+bit-vector theory, which solvers decide by bit-blasting. Why3 maps its own
+bit-vector library to it, but WP models C integers as unbounded integers
+with range facts (e.g., `is_uint8 x`), and `&` on unbounded integers has no
+direct SMT-LIB counterpart; as far as I know neither WP nor Why3 provides
+a translation. Quick check, done directly in SMT-LIB without WP
+(`proofs/bv-check/`): `(hi << 4) | lo == hi*16 + lo` for 32-bit `hi, lo
+< 16`.
+
+| File | Claim | Z3 4.13.3 | CVC5 1.3.2 |
+|------|-------|-----------|------------|
+| `pack.smt2` | true fact (negation asserted) | `unsat` (proved), 0.01 s, 28 MB | `unsat` (proved), 0.00 s, 17 MB |
+| `pack-wrong.smt2` | false variant (`+ 1`), negative control | `sat`, counterexample hi = lo = 0 | `sat`, same counterexample |
+
+So with bit-vectors this fact is trivial for both solvers; the failure
+through WP is due to the encoding. I expect the same for `hex_to_bin`
+(one `unsigned char` input, 256 cases), but haven't tested it.
+
+**Can WP use bounded (machine) integers instead?** Not in the sense that
+would help. WP's `-wp-model` has `+int` ("machine integers") and `+nat`, but
+per the WP manual the machine-integer model still uses unbounded
+mathematical integers; it only inserts modular wraparound (e.g.,
+`to_uint32(...)`) where C allows overflow, plus range facts. It isn't a
+bit-vector model, so `|` and `<<` stay uninterpreted functions. Confirmed on
+the isolated packing test (`proofs/hex2bin/,bitor.c`), 10 s timeout, all
+three provers: `Typed+int` and `Typed+nat` both leave the postcondition and
+the `hi << 4` overflow check unproved (4 of 6 goals), same as before. The
+manual and `-wp-help` mention bit-vectors only for `z3-nobv`, which concerns
+Why3's own bit-vector library, not WP's goals. WP's integer model isn't
+*less accurate* than bit-vectors for this code: unbounded integers plus
+wraparound and range facts is a faithful model of C integers. The problem
+is automation, not accuracy. A Why3 driver could map WP's bit functions to
+SMT-LIB bit-vectors via `int2bv`/`bv2nat`, but that's only correct for
+values in range (negative values need care), so it would need guards to be
+sound. Possible future work, not something to improvise for this experiment.
+
+**Other bounded-integer mappings.** I'd been thinking of a mapping that
+supported limited-range integers. Two exist, but neither helps WP today:
+
+- **Jessie**, Frama-C's older deductive plugin, translated C to Why (later
+  Why3) and had `-jessie-int-model` with `exact`, `bounded` (the default),
+  and `modulo`. It's no longer maintained and isn't in opam (`opam search
+  jessie` finds nothing); WP replaced it.
+- **Why3's own libraries** have `mach.int` (bounded machine integers, still
+  mathematical integers plus range checks) and `bv.mlw` (true bit-vectors
+  `BV8` to `BV64`, with `to_uint`/`to_int` conversions). Why3's SMT drivers
+  send `bv.mlw` types to Z3 and CVC5 as native bit-vectors; SPARK relies on
+  this. Both are present in our Why3 1.8.2 stdlib.
+
+WP uses neither for C integers. Its only integer choice is `+nat` versus
+`+int`, both integer-based. `-wp-weak-int-model` exists but is marked
+"(possibly unsound)" and doesn't add bit-vectors. To be precise about the
+note above: WP's C integers *are* bounded (via range facts like
+`is_uint32 x` and wraparound like `to_uint32`); what's missing is a
+bit-vector *encoding*. A Why3 driver mapping WP's `lor`/`lsl`/etc. onto
+`bv.mlw` looks feasible since Why3 has the pieces, but conversions need
+range guards to stay sound. Worth asking the Frama-C community whether
+someone has done this before we build it.
