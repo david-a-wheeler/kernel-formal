@@ -210,28 +210,23 @@ Lemma lxor_nilpotent_bis :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z),
   ((lxor x (lxor x y)) = y).
 Proof.
-intros x y.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y; unfold lxor.
+  rewrite <- Zbits.lxor_assoc, Zbits.lxor_nilpotent; apply Zbits.lxor_0.
+Qed.
 
 (* Why3 goal *)
 Lemma lxor_1 : forall (x:Numbers.BinNums.Z), ((lxor (-1%Z)%Z x) = (lnot x)).
 Proof.
-(* STUB: old proof fails; old script was:
-  intro. Zbits.auto_zbits.
-*)
-Admitted.
+  intros x; unfold lxor, lnot; fold (Zbits.lnot x).
+  rewrite Zbits.lnot_zlnot_equiv; unfold Bits.zlnot; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma lxor_1bis :
   forall (x:Numbers.BinNums.Z), ((lxor x (-1%Z)%Z) = (lnot x)).
 Proof.
-(* STUB: old proof fails; old script was:
-  intros x.
-  rewrite Zbits.lxor_commut.
-  Zbits.auto_zbits.
-*)
-Admitted.
+  intros x; rewrite Comm1; apply lxor_1.
+Qed.
 
 (* Why3 goal *)
 Lemma lxor_0 : forall (x:Numbers.BinNums.Z), ((lxor 0%Z x) = x).
@@ -276,18 +271,11 @@ Lemma lsl_add :
   forall (x:Numbers.BinNums.Z) (p:Numbers.BinNums.Z) (q:Numbers.BinNums.Z),
   (0%Z <= p)%Z -> (0%Z <= q)%Z -> ((lsl (lsl x p) q) = (lsl x (p + q)%Z)).
 Proof.
-(* STUB: old proof fails; old script was:
-  intros x p q h1 h2.
-  repeat unfold lsl.
-  repeat (rewrite Zbits.lsl_pos ; auto with zarith).
-  repeat unfold Zbits.lsl_def.
-  repeat rewrite Zbits.lsl_arithmetic_shift.
-  repeat unfold Zbits.lsl_arithmetic_def.
-  replace (Z.abs_nat (p+q)) with (Z.abs_nat p + Z.abs_nat q).
-    - rewrite Bits.two_power_nat_plus. auto with zarith. 
-    - rewrite Zabs2Nat.inj_add ; auto with zarith.
-*)
-Admitted.
+  intros x p q h1 h2; unfold lsl.
+  rewrite !Zbits.lsl_pos by lia; unfold Zbits.lsl_def.
+  rewrite Zbits.lsl_arithmetic_shift; unfold Zbits.lsl_arithmetic_def.
+  rewrite Zabs2Nat.inj_add by lia; rewrite Bits.two_power_nat_plus; ring.
+Qed.
 
 (* Why3 goal *)
 Lemma lsr_0 : forall (x:Numbers.BinNums.Z), ((lsr x 0%Z) = x).
@@ -321,53 +309,29 @@ Lemma lsr_add :
   forall (x:Numbers.BinNums.Z) (p:Numbers.BinNums.Z) (q:Numbers.BinNums.Z),
   (0%Z <= p)%Z -> (0%Z <= q)%Z -> ((lsr (lsr x p) q) = (lsr x (p + q)%Z)).
 Proof.
-(* STUB: old proof fails; old script was:
-  intros x p q h1 h2.
-  repeat unfold lsr.
-  repeat (rewrite Zbits.lsr_pos ; auto with zarith).
-  repeat unfold Zbits.lsr_def.
-  repeat rewrite Zbits.lsr_arithmetic_shift.
-  repeat unfold Zbits.lsr_arithmetic_def.
-  replace (Z.abs_nat (p+q)) with (Z.abs_nat p + Z.abs_nat q).
-    - rewrite Bits.two_power_nat_plus.
-      rewrite Z.div_div ; auto with zarith.
-      generalize (Bits.two_power_nat_is_positive (Z.abs_nat p)).
-      auto with zarith. apply Bits.two_power_nat_is_positive.
-    - rewrite Zabs2Nat.inj_add ; auto with zarith.
-*)
-Admitted.
+  intros x p q h1 h2; unfold lsr.
+  rewrite !Zbits.lsr_pos by lia; unfold Zbits.lsr_def.
+  rewrite Zbits.lsr_arithmetic_shift; unfold Zbits.lsr_arithmetic_def.
+  rewrite Zabs2Nat.inj_add by lia; rewrite Bits.two_power_nat_plus.
+  rewrite Z.div_div; try reflexivity.
+  all: generalize (Bits.two_power_nat_is_positive (Z.abs_nat p)), (Bits.two_power_nat_is_positive (Z.abs_nat q)); lia.
+Qed.
 
 (* Why3 goal *)
 Lemma lsl_lsr_add :
   forall (x:Numbers.BinNums.Z) (p:Numbers.BinNums.Z) (q:Numbers.BinNums.Z),
   (0%Z <= q)%Z /\ (q <= p)%Z -> ((lsr (lsl x p) q) = (lsl x (p - q)%Z)).
 Proof.
-(* STUB: old proof fails; old script was:
-  intros x p q (h1,h2).
-  repeat unfold lsr.
-  repeat unfold lsl.
-  repeat (rewrite Zbits.lsr_pos ; auto with zarith).
-  repeat (rewrite Zbits.lsl_pos ; auto with zarith).
-  repeat unfold Zbits.lsr_def.
-  repeat unfold Zbits.lsl_def.
-  repeat rewrite Zbits.lsr_arithmetic_shift.
-  repeat unfold Zbits.lsr_arithmetic_def.
-  repeat rewrite Zbits.lsl_arithmetic_shift.
-  repeat unfold Zbits.lsl_arithmetic_def.
-  pose ( r := (p - q)%Z ).
-  fold r.
-  replace p with (q+r)%Z by (unfold r ; auto with zarith).
-  replace (Z.abs_nat (q+r)) with (Z.abs_nat q + Z.abs_nat r).
-     * rewrite Bits.two_power_nat_plus.
-       replace (two_power_nat (Z.abs_nat q) * two_power_nat (Z.abs_nat r))%Z
-          with (two_power_nat (Z.abs_nat r) * two_power_nat (Z.abs_nat q))%Z by (apply Z.mul_comm).
-       rewrite Z.mul_assoc.
-       rewrite Z_div_mult. auto.
-       generalize (Bits.two_power_nat_is_positive (Z.abs_nat q)).
-       auto with zarith.
-     * rewrite Zabs2Nat.inj_add ; unfold r ; auto with zarith.
-*)
-Admitted.
+  intros x p q [h1 h2]; unfold lsl, lsr.
+  rewrite !Zbits.lsl_pos by lia; rewrite Zbits.lsr_pos by lia.
+  unfold Zbits.lsl_def, Zbits.lsr_def.
+  rewrite Zbits.lsl_arithmetic_shift, Zbits.lsr_arithmetic_shift.
+  unfold Zbits.lsl_arithmetic_def, Zbits.lsr_arithmetic_def.
+  replace (Z.abs_nat p) with (Z.abs_nat (p - q) + Z.abs_nat q)%nat
+    by (rewrite <- Zabs2Nat.inj_add by lia; f_equal; lia).
+  rewrite Bits.two_power_nat_plus, Z.mul_assoc.
+  apply Z.div_mul. generalize (Bits.two_power_nat_is_positive (Z.abs_nat q)); lia.
+Qed.
 
 (** * Bit extraction *)
 (** Tacticals *)
