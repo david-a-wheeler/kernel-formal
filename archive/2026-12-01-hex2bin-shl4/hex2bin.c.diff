@@ -1,0 +1,16 @@
+diff --git a/proofs/hex2bin/hex2bin.c b/proofs/hex2bin/hex2bin.c
+index cff63da..490f2c1 100644
+--- a/proofs/hex2bin/hex2bin.c
++++ b/proofs/hex2bin/hex2bin.c
+@@ -5,6 +5,11 @@
+  */
+ #include "hex2bin.h"
+ 
++/*@ // Proof aid: shifting left by 4 multiplies by 16. Alt-Ergo proved the
++  // "shifted" assertion below without this, but took 28 s of a 30 s
++  // timeout, so we state it (proved in Rocq) to give the solvers margin.
++  lemma shl4: \forall integer x; (x << 4) == 16*x;
++*/
+ /*@ // Proof aid: combining two hex digit values (nibbles) with a shift and
+   // an OR is the same as 16*hi + lo. SMT solvers can't prove this bit fact,
+   // so it's proved in Rocq (wp-session/interactive/); they can then use it.

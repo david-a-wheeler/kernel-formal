@@ -1070,3 +1070,41 @@ avoid out-of-memory crashes?
   `make all` there, reusing this checkout's installed tools and kernel
   tree. (For a fully independent check: clone, `./install.sh`, `make
   all`.)
+
+### 2026-12-01 12:38 to 13:30: fresh-checkout check passes; a false alarm
+
+`make fresh-check` (clone the last commit, `make all` there) found three
+more hidden dependencies before passing, each fixed and committed:
+the clone's path contains a comma (`,fresh/`), which Frama-C splits
+again, so the Rocq config is now passed by a relative path; the
+Makefile's summary was skipped (an `exit` inside `{ }`); and
+`check-unmodified.sh` needs `.tmp/`, which a clone lacks. The fourth run
+passed (commit bc72e66, 12:38 to 13:14, 35.5 min with one prover at a
+time): memchr 27 / 27, toolcheck 8 / 8, spec tests, hex2bin 97 / 97,
+int_sqrt 50 / 50. Peak memory (all processes of a run, now counted
+correctly): hex2bin 1136 MB, int_sqrt 1282 MB, others under 450 MB.
+
+The timing report flagged hex2bin's `shifted` assertion: Alt-Ergo took
+28.4 s of the 30 s timeout. I (the AI) reacted by adding a general
+lemma, `shl4: (x << 4) == 16*x`, with a Rocq proof (a few minutes, 2
+attempts). David questioned that: raising a timeout is much less effort
+than a Rocq proof. Checking WP's JSON report showed it wasn't needed at
+all: in the earlier run, when the solvers didn't prove `shifted` in time,
+WP's own tactics (`-wp-auto`) proved it in 0.06 s, so the goal is proved
+either way. The lemma and proof are in `archive/` (work started but not
+used). Lesson, as an order of preference: check for an existing
+automatic fallback; then raise the timeout; then add an assertion or
+lemma the solvers can use; and only then write a Rocq proof.
+
+Why tactics come second: by WP's design, `-wp-auto` is a fallback, tried
+only on goals the solvers don't prove, since a tactic splits a goal into
+subgoals that each need solver calls. WP can replay saved tactic scripts
+first (the `tip` prover with `-wp-script`), and ACSL `@strategy`
+annotations can attach strategies to specific goals; I haven't tried
+either. `-wp-steps` (limits in prover steps, not seconds) might make
+results independent of machine speed and load; also untried.
+
+`tools/proof-times.py` now explains that a goal near the timeout may
+still be covered by WP's tactics. It also notes that WP's report only
+records the prover that succeeded; to audit every prover's margin on
+every goal, run with `-wp-run-all-provers`.
