@@ -1120,3 +1120,61 @@ prover proves waits out the others first; and longer runs use more
 memory (memwatch guards that). Not done; recorded for later. Limiting
 provers by steps (`-wp-steps`) instead of time is another option for
 reproducibility, also untried.
+
+## Conclusions from experiments A and B (2026-12-01)
+
+**Bottom line.** AI can make formally proving programs much easier,
+measured in human time: functions that automated tools could only
+partly prove can now be *entirely* proved without any human time spent
+creating the proofs. For two Linux kernel functions, automated tools
+alone proved 51 of 71 (`hex2bin`/`hex_to_bin`) and 19 of 22
+(`int_sqrt`) goals from the specs; with AI-written annotations and a few
+small AI-written Rocq proofs, they proved all 97 and all 50, all
+machine-checked, with the kernel code unmodified.
+
+**What "easier" means here.** We measure human time. The human spent no
+time creating the proofs: David reviewed and froze the specs (with no
+changes) and gave process direction, but no proof guidance. Zero human
+proof time is easier than any human proof time. Humans still have to
+review the specs, since a proof only shows the code meets its spec, and
+a wrong spec gets proved just as easily; but that's true of any use of
+formal methods, and since the AI can draft the specs (it did here), the
+remaining human work is review, not authoring.
+
+**Where the AI helped most.** Our starting hypothesis was that AI would
+write the interactive (Rocq) proofs that automated tools can't. That
+happened, but only for 5 goals, each small (mostly computing every
+case). The bigger contribution was the AI writing what makes the
+automated tools succeed: loop invariants, assertions that break a hard
+step into small ones, and lemmas stated in the form the tools need. I
+think that's the more important finding: AI makes the cheap,
+deterministic tools go much further, and the interactive prover is
+needed only at the edges (and for one-time library work, like our
+realization of WP's bit theories, mostly proved by a deterministic
+tactic runner).
+
+**Caveats.**
+
+1. *Small sample.* Two small functions (plus `memchr` earlier), chosen
+   partly because they seemed tractable. This shows it can be done, not
+   how often it works; more functions, including ones picked without
+   regard to difficulty, would make it a general claim.
+2. *Spec review is still needed* (see above), and it's the step that
+   gives the proofs their meaning.
+3. *No human-expert comparison.* We know the AI's time (about 2.5 hours
+   of wall-clock time, much of it waiting on proof runs) but not how
+   long a human expert would take. The human-time claim doesn't need
+   that comparison (zero is zero), but claims about overall cost or
+   speed would.
+4. *Trusted base.* The proofs rely on Frama-C/WP, Why3, the SMT solvers
+   (Alt-Ergo, Z3, CVC5), and Rocq; our realization of WP's theories and
+   its few base axioms (functional extensionality, a classical-reals
+   axiom, and parameters naming the results of out-of-range shifts);
+   the trusted contract for `__fls`; the assumption that `long` is 64
+   bits; and the specs' preconditions (e.g., `dst` and `src` don't
+   overlap). This is normal for formal verification, but a report
+   should list it.
+
+**In one sentence:** for these kernel functions, AI turned partial
+automated proofs into complete machine-checked ones with zero human time
+spent on the proofs; the human's role was reviewing the specifications.
