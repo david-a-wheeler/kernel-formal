@@ -1,0 +1,139 @@
+discovery 850s (24 unparsable candidates dropped), confirm build 3s, confirm rc=0
+PROVED Qed.v eqb'def: intros; unfold eqb; repeat match goal with |- context [if ?c then _ else _] => destruct c end; split; intros; first [reflexivity | exfalso; tauto | tauto]
+PROVED Qed.v neqb'def: intros; unfold neqb; repeat match goal with |- context [if ?c then _ else _] => destruct c end; split; intros; first [reflexivity | exfalso; tauto | tauto]
+OPEN   Qed.v zlt'def (3 candidates)
+OPEN   Qed.v zleq'def (3 candidates)
+PROVED Qed.v rlt'def: intros; unfold rlt; repeat match goal with |- context [if ?c then _ else _] => destruct c end; split; intros; first [reflexivity | exfalso; tauto | tauto]
+PROVED Qed.v rleq'def: intros; unfold rleq; repeat match goal with |- context [if ?c then _ else _] => destruct c end; split; intros; first [reflexivity | exfalso; tauto | tauto]
+OPEN   Cint.v to_bool'def (5 candidates)
+PROVED Cint.v to_uint8'def: intros; unfold to_uint8 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v to_sint8'def: intros; unfold to_sint8 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v to_uint16'def: intros; unfold to_uint16 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v to_sint16'def: intros; unfold to_sint16 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v to_uint32'def: intros; unfold to_uint32 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v to_sint32'def: intros; unfold to_sint32 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v to_uint64'def: intros; unfold to_uint64 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v to_sint64'def: intros; unfold to_sint64 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v to_uint128'def: intros; unfold to_uint128 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v to_sint128'def: intros; unfold to_sint128 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v is_to_uint128: intros; unfold is_uint128, to_uint128 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v is_to_sint128: intros; unfold is_sint128, to_sint128 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v id_uint128: intros; unfold is_uint128, to_uint128 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v id_sint128: intros; unfold is_sint128, to_sint128 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v id_uint8_inl: intros; unfold to_uint8 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v id_sint8_inl: intros; unfold to_sint8 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v id_uint16_inl: intros; unfold to_uint16 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v id_sint16_inl: intros; unfold to_sint16 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v id_uint32_inl: intros; unfold to_uint32 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v id_sint32_inl: intros; unfold to_sint32 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v id_uint64_inl: intros; unfold to_uint64 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v id_sint64_inl: intros; unfold to_sint64 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v id_uint128_inl: intros; unfold to_uint128 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cint.v id_sint128_inl: intros; unfold to_sint128 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+OPEN   Cint.v proj_su_sint (4 candidates)
+PROVED Cint.v proj_int128: intros; unfold to_sint128, to_uint128 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cbits.v Assoc: intros; first [apply Zbits.land_assoc | apply Zbits.land_commut | apply Zbits.lor_assoc | apply Zbits.lor_commut | apply Zbits.lxor_assoc | apply Zbits.lxor_commut]
+PROVED Cbits.v Comm: intros; first [apply Zbits.land_assoc | apply Zbits.land_commut | apply Zbits.lor_assoc | apply Zbits.lor_commut | apply Zbits.lxor_assoc | apply Zbits.lxor_commut]
+PROVED Cbits.v Assoc1: intros; first [apply Zbits.land_assoc | apply Zbits.land_commut | apply Zbits.lor_assoc | apply Zbits.lor_commut | apply Zbits.lxor_assoc | apply Zbits.lxor_commut]
+PROVED Cbits.v Comm1: intros; first [apply Zbits.land_assoc | apply Zbits.land_commut | apply Zbits.lor_assoc | apply Zbits.lor_commut | apply Zbits.lxor_assoc | apply Zbits.lxor_commut]
+PROVED Cbits.v Assoc2: intros; first [apply Zbits.land_assoc | apply Zbits.land_commut | apply Zbits.lor_assoc | apply Zbits.lor_commut | apply Zbits.lxor_assoc | apply Zbits.lxor_commut]
+PROVED Cbits.v Comm2: intros; first [apply Zbits.land_assoc | apply Zbits.land_commut | apply Zbits.lor_assoc | apply Zbits.lor_commut | apply Zbits.lxor_assoc | apply Zbits.lxor_commut]
+PROVED Cbits.v land_idemp_bis: intros; unfold land; first [rewrite <- Zbits.land_assoc, Zbits.land_idemp | rewrite <- Zbits.lor_assoc, Zbits.lor_idemp]; reflexivity
+PROVED Cbits.v lor_idemp_bis: intros; unfold lor; first [rewrite <- Zbits.land_assoc, Zbits.land_idemp | rewrite <- Zbits.lor_assoc, Zbits.lor_idemp]; reflexivity
+OPEN   Cbits.v lxor_nilpotent_bis (7 candidates)
+OPEN   Cbits.v lxor_1 (7 candidates)
+OPEN   Cbits.v lxor_1bis (7 candidates)
+OPEN   Cbits.v lsl_add (7 candidates)
+OPEN   Cbits.v lsr_add (7 candidates)
+OPEN   Cbits.v lsl_lsr_add (7 candidates)
+OPEN   Cbits.v lsl1_extraction_bool (7 candidates)
+OPEN   Cbits.v lsl1_extraction (7 candidates)
+OPEN   Cbits.v is_uint8_lxor_closure (8 candidates)
+OPEN   Cbits.v is_uint8_lor_closure (8 candidates)
+OPEN   Cbits.v is_uint8_land_closure (8 candidates)
+OPEN   Cbits.v is_uint8_lsr_closure (8 candidates)
+OPEN   Cbits.v is_uint16_lxor_closure (8 candidates)
+OPEN   Cbits.v is_uint16_lor_closure (8 candidates)
+OPEN   Cbits.v is_uint16_land_closure (8 candidates)
+OPEN   Cbits.v is_uint16_lsr_closure (8 candidates)
+OPEN   Cbits.v is_uint32_lxor_closure (8 candidates)
+OPEN   Cbits.v is_uint32_lor_closure (8 candidates)
+OPEN   Cbits.v is_uint32_land_closure (8 candidates)
+OPEN   Cbits.v is_uint32_lsr_closure (8 candidates)
+OPEN   Cbits.v is_uint64_lxor_closure (8 candidates)
+OPEN   Cbits.v is_uint64_lor_closure (8 candidates)
+OPEN   Cbits.v is_uint64_land_closure (8 candidates)
+OPEN   Cbits.v is_uint64_lsr_closure (8 candidates)
+OPEN   Cbits.v is_sint_lnot (7 candidates)
+OPEN   Cbits.v is_sint8_lnot (8 candidates)
+OPEN   Cbits.v is_sint8_lxor_closure (8 candidates)
+OPEN   Cbits.v is_sint8_lor_closure (8 candidates)
+OPEN   Cbits.v is_sint8_land_closure (8 candidates)
+OPEN   Cbits.v is_sint8_lsr_closure (8 candidates)
+OPEN   Cbits.v is_sint_lsl1_inf (7 candidates)
+OPEN   Cbits.v is_sint16_lnot (8 candidates)
+OPEN   Cbits.v is_sint16_lxor_closure (8 candidates)
+OPEN   Cbits.v is_sint16_lor_closure (8 candidates)
+OPEN   Cbits.v is_sint16_land_closure (8 candidates)
+OPEN   Cbits.v is_sint16_lsr_closure (8 candidates)
+OPEN   Cbits.v is_sint32_lnot (8 candidates)
+OPEN   Cbits.v is_sint32_lxor_closure (8 candidates)
+OPEN   Cbits.v is_sint32_lor_closure (8 candidates)
+OPEN   Cbits.v is_sint32_land_closure (8 candidates)
+OPEN   Cbits.v is_sint32_lsr_closure (8 candidates)
+OPEN   Cbits.v is_sint64_lnot (8 candidates)
+OPEN   Cbits.v is_sint64_lxor_closure (8 candidates)
+OPEN   Cbits.v is_sint64_lor_closure (8 candidates)
+OPEN   Cbits.v is_sint64_land_closure (8 candidates)
+OPEN   Cbits.v is_sint64_lsr_closure (8 candidates)
+discovery 7s (8 unparsable candidates dropped), confirm build 3s, confirm rc=0
+OPEN   Qed.v zlt'def (2 candidates)
+OPEN   Qed.v zleq'def (2 candidates)
+OPEN   Cint.v to_bool'def (4 candidates)
+OPEN   Cint.v proj_su_sint (3 candidates)
+OPEN   Cbits.v lxor_nilpotent_bis (6 candidates)
+OPEN   Cbits.v lxor_1 (6 candidates)
+OPEN   Cbits.v lxor_1bis (6 candidates)
+OPEN   Cbits.v lsl_add (6 candidates)
+OPEN   Cbits.v lsr_add (6 candidates)
+OPEN   Cbits.v lsl_lsr_add (6 candidates)
+OPEN   Cbits.v lsl1_extraction_bool (6 candidates)
+OPEN   Cbits.v lsl1_extraction (6 candidates)
+PROVED Cbits.v is_uint8_lxor_closure: intros x y Rx Ry; unfold lxor; unfold Cint.is_uint8 in *; apply (Zbits.Z_bitwise_in_uint_range xorb 8%nat x y Rx Ry); reflexivity
+PROVED Cbits.v is_uint8_lor_closure: intros x y Rx Ry; unfold lor; unfold Cint.is_uint8 in *; apply (Zbits.Z_bitwise_in_uint_range orb 8%nat x y Rx Ry); reflexivity
+PROVED Cbits.v is_uint8_land_closure: intros x y Rx Ry; unfold land; unfold Cint.is_uint8 in *; apply (Zbits.Z_bitwise_in_uint_range andb 8%nat x y Rx Ry); reflexivity
+PROVED Cbits.v is_uint8_lsr_closure: intros x y Ry Rx; unfold lsr; unfold Cint.is_uint8 in *; split; [apply Zbits.lsr_lower_bound | apply Zbits.lsr_upper_bound]; lia
+PROVED Cbits.v is_uint16_lxor_closure: intros x y Rx Ry; unfold lxor; unfold Cint.is_uint16 in *; apply (Zbits.Z_bitwise_in_uint_range xorb 16%nat x y Rx Ry); reflexivity
+PROVED Cbits.v is_uint16_lor_closure: intros x y Rx Ry; unfold lor; unfold Cint.is_uint16 in *; apply (Zbits.Z_bitwise_in_uint_range orb 16%nat x y Rx Ry); reflexivity
+PROVED Cbits.v is_uint16_land_closure: intros x y Rx Ry; unfold land; unfold Cint.is_uint16 in *; apply (Zbits.Z_bitwise_in_uint_range andb 16%nat x y Rx Ry); reflexivity
+PROVED Cbits.v is_uint16_lsr_closure: intros x y Ry Rx; unfold lsr; unfold Cint.is_uint16 in *; split; [apply Zbits.lsr_lower_bound | apply Zbits.lsr_upper_bound]; lia
+PROVED Cbits.v is_uint32_lxor_closure: intros x y Rx Ry; unfold lxor; unfold Cint.is_uint32 in *; apply (Zbits.Z_bitwise_in_uint_range xorb 32%nat x y Rx Ry); reflexivity
+PROVED Cbits.v is_uint32_lor_closure: intros x y Rx Ry; unfold lor; unfold Cint.is_uint32 in *; apply (Zbits.Z_bitwise_in_uint_range orb 32%nat x y Rx Ry); reflexivity
+PROVED Cbits.v is_uint32_land_closure: intros x y Rx Ry; unfold land; unfold Cint.is_uint32 in *; apply (Zbits.Z_bitwise_in_uint_range andb 32%nat x y Rx Ry); reflexivity
+PROVED Cbits.v is_uint32_lsr_closure: intros x y Ry Rx; unfold lsr; unfold Cint.is_uint32 in *; split; [apply Zbits.lsr_lower_bound | apply Zbits.lsr_upper_bound]; lia
+PROVED Cbits.v is_uint64_lxor_closure: intros x y Rx Ry; unfold lxor; unfold Cint.is_uint64 in *; apply (Zbits.Z_bitwise_in_uint_range xorb 64%nat x y Rx Ry); reflexivity
+PROVED Cbits.v is_uint64_lor_closure: intros x y Rx Ry; unfold lor; unfold Cint.is_uint64 in *; apply (Zbits.Z_bitwise_in_uint_range orb 64%nat x y Rx Ry); reflexivity
+PROVED Cbits.v is_uint64_land_closure: intros x y Rx Ry; unfold land; unfold Cint.is_uint64 in *; apply (Zbits.Z_bitwise_in_uint_range andb 64%nat x y Rx Ry); reflexivity
+PROVED Cbits.v is_uint64_lsr_closure: intros x y Ry Rx; unfold lsr; unfold Cint.is_uint64 in *; split; [apply Zbits.lsr_lower_bound | apply Zbits.lsr_upper_bound]; lia
+OPEN   Cbits.v is_sint_lnot (6 candidates)
+PROVED Cbits.v is_sint8_lnot: intros; unfold lnot in *; unfold Cint.is_sint8, Cint.to_sint8 in *; unfold Cint.to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cbits.v is_sint8_lxor_closure: intros x y Rx Ry; unfold lxor; unfold Cint.is_sint8 in *; apply (Zbits.Z_bitwise_in_sint_range xorb 7%nat x y Rx Ry)
+PROVED Cbits.v is_sint8_lor_closure: intros x y Rx Ry; unfold lor; unfold Cint.is_sint8 in *; apply (Zbits.Z_bitwise_in_sint_range orb 7%nat x y Rx Ry)
+PROVED Cbits.v is_sint8_land_closure: intros x y Rx Ry; unfold land; unfold Cint.is_sint8 in *; apply (Zbits.Z_bitwise_in_sint_range andb 7%nat x y Rx Ry)
+PROVED Cbits.v is_sint8_lsr_closure: intros x y Ry Rx; unfold lsr; unfold Cint.is_sint8 in *; split; [apply Zbits.lsr_lower_bound | apply Zbits.lsr_upper_bound]; lia
+OPEN   Cbits.v is_sint_lsl1_inf (6 candidates)
+PROVED Cbits.v is_sint16_lnot: intros; unfold lnot in *; unfold Cint.is_sint16, Cint.to_sint16 in *; unfold Cint.to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cbits.v is_sint16_lxor_closure: intros x y Rx Ry; unfold lxor; unfold Cint.is_sint16 in *; apply (Zbits.Z_bitwise_in_sint_range xorb 15%nat x y Rx Ry)
+PROVED Cbits.v is_sint16_lor_closure: intros x y Rx Ry; unfold lor; unfold Cint.is_sint16 in *; apply (Zbits.Z_bitwise_in_sint_range orb 15%nat x y Rx Ry)
+PROVED Cbits.v is_sint16_land_closure: intros x y Rx Ry; unfold land; unfold Cint.is_sint16 in *; apply (Zbits.Z_bitwise_in_sint_range andb 15%nat x y Rx Ry)
+PROVED Cbits.v is_sint16_lsr_closure: intros x y Ry Rx; unfold lsr; unfold Cint.is_sint16 in *; split; [apply Zbits.lsr_lower_bound | apply Zbits.lsr_upper_bound]; lia
+PROVED Cbits.v is_sint32_lnot: intros; unfold lnot in *; unfold Cint.is_sint32, Cint.to_sint32 in *; unfold Cint.to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cbits.v is_sint32_lxor_closure: intros x y Rx Ry; unfold lxor; unfold Cint.is_sint32 in *; apply (Zbits.Z_bitwise_in_sint_range xorb 31%nat x y Rx Ry)
+PROVED Cbits.v is_sint32_lor_closure: intros x y Rx Ry; unfold lor; unfold Cint.is_sint32 in *; apply (Zbits.Z_bitwise_in_sint_range orb 31%nat x y Rx Ry)
+PROVED Cbits.v is_sint32_land_closure: intros x y Rx Ry; unfold land; unfold Cint.is_sint32 in *; apply (Zbits.Z_bitwise_in_sint_range andb 31%nat x y Rx Ry)
+PROVED Cbits.v is_sint32_lsr_closure: intros x y Ry Rx; unfold lsr; unfold Cint.is_sint32 in *; split; [apply Zbits.lsr_lower_bound | apply Zbits.lsr_upper_bound]; lia
+PROVED Cbits.v is_sint64_lnot: intros; unfold lnot in *; unfold Cint.is_sint64, Cint.to_sint64 in *; unfold Cint.to_range in *; repeat split; intros; Z.div_mod_to_equations; lia
+PROVED Cbits.v is_sint64_lxor_closure: intros x y Rx Ry; unfold lxor; unfold Cint.is_sint64 in *; apply (Zbits.Z_bitwise_in_sint_range xorb 63%nat x y Rx Ry)
+PROVED Cbits.v is_sint64_lor_closure: intros x y Rx Ry; unfold lor; unfold Cint.is_sint64 in *; apply (Zbits.Z_bitwise_in_sint_range orb 63%nat x y Rx Ry)
+PROVED Cbits.v is_sint64_land_closure: intros x y Rx Ry; unfold land; unfold Cint.is_sint64 in *; apply (Zbits.Z_bitwise_in_sint_range andb 63%nat x y Rx Ry)
+PROVED Cbits.v is_sint64_lsr_closure: intros x y Ry Rx; unfold lsr; unfold Cint.is_sint64 in *; split; [apply Zbits.lsr_lower_bound | apply Zbits.lsr_upper_bound]; lia
