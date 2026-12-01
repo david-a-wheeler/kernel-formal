@@ -10,8 +10,9 @@ set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
 kernel="${KERNEL_DIR:-$root/linux}"
 krel="$1"; kfile="$kernel/$1"; ours="$2"; shift 2
-# Delete ACSL: whole-line /*@ ... */ blocks and //@ lines.
-strip_acsl() { sed -e '/^[[:space:]]*\/\*@/,/\*\//d' -e '/^[[:space:]]*\/\/@/d'; }
+# Delete ACSL: one-line and multi-line /*@ ... */ blocks that start a
+# line, and //@ lines.
+strip_acsl() { sed -e '/^[[:space:]]*\/\*@.*\*\//d' -e '/^[[:space:]]*\/\*@/,/\*\//d' -e '/^[[:space:]]*\/\/@/d'; }
 fn() { sed -n "/^[a-z][a-z0-9_ *]*[ *]$1(/,/^}/p"; }
 tmp="$(mktemp -d "$root/.tmp/check-unmodified.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT

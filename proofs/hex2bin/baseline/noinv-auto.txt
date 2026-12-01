@@ -1,0 +1,1262 @@
+[kernel] Parsing ,noinv-hex2bin.c (with preprocessing)
+[wp] Running WP plugin...
+[wp] Warning: Skipped RTE guards: unaligned pointers (\aligned not supported)
+[wp] Warning: Skipped RTE guards: invalid function pointer calls (\valid_function not supported)
+[rte:annot] annotating function hex2bin
+[rte:annot] annotating function hex_to_bin
+[wp] ,noinv-hex2bin.c:18: Warning: 
+  Missing assigns clause (assigns 'everything' instead)
+[wp] 69 goals scheduled
+[wp] [Timeout] typed_hex_to_bin_not_hex_digit_ensures (Tactics 2) (Qed 2/3 3ms) (Alt-Ergo)
+[wp] [Timeout] typed_hex2bin_terminates_part2 (Qed 1ms) (Z3)
+[wp] [Timeout] typed_hex2bin_assert_rte_mem_access (Qed 5ms) (Z3)
+[wp] [Timeout] typed_hex2bin_assert_rte_mem_access_2 (Qed 10ms) (Alt-Ergo)
+[wp] [Timeout] typed_hex2bin_assert_rte_mem_access_3 (Qed 10ms) (Alt-Ergo)
+[wp] [Timeout] typed_hex2bin_assigns_normal_part02 (Qed 1ms) (Z3)
+[wp] [Timeout] typed_hex2bin_assigns_normal_part03 (Qed 2ms) (Alt-Ergo)
+[wp] [Timeout] typed_hex2bin_assigns_normal_part05 (Qed 4ms) (Alt-Ergo)
+[wp] [Timeout] typed_hex2bin_assigns_normal_part07 (Qed 5ms) (Alt-Ergo)
+[wp] [Timeout] typed_hex2bin_assigns_normal_part09 (Qed 7ms) (Z3)
+[wp] [Timeout] typed_hex2bin_assigns_normal_part11 (Qed 10ms) (Z3)
+[wp] [Timeout] typed_hex2bin_assigns_exit_part2 (Qed 1ms) (Z3)
+[wp] [Timeout] typed_hex2bin_assigns_exit_part3 (Qed 2ms) (Z3)
+[wp] [Timeout] typed_hex2bin_assigns_exit_part5 (Qed 4ms) (Z3)
+[wp] [Timeout] typed_hex2bin_assigns_exit_part7 (Qed 6ms) (Z3)
+[wp] [Timeout] typed_hex2bin_assigns_exit_part8 (Qed 6ms) (Z3)
+[wp] [Timeout] typed_hex2bin_all_hex_digits_ensures_success (Tactic) (Qed 32ms) (Alt-Ergo)
+[wp] [Timeout] typed_hex2bin_bad_input_ensures_failure (Qed 21ms) (CVC5)
+[wp] [Timeout] typed_hex2bin_all_hex_digits_ensures_converted (Tactics 2) (Qed 51ms) (Z3)
+[wp] [Timeout] typed_hex2bin_bad_input_ensures_partly_converted (Tactics 3) (Qed 73ms) (Alt-Ergo)
+[wp] Proved goals:   51 / 71
+  Terminating:       1
+  Unreachable:       1
+  Qed:              23 (0.52ms-5ms-73ms)
+  Alt-Ergo 2.4.3:   14 (4ms-4ms-13ms)
+  CVC5 1.3.2:        1
+  Z3 4.13.3:         7
+  Script:            4 (Tactics 12) (Qed 30/57 277ms) (Alt-Ergo 1/57 11ms) (CVC5) (Z3)
+  Timeout:          20
+  Smoke Tests:      16 / 16
+------------------------------------------------------------
+  Function hex2bin
+------------------------------------------------------------
+
+Goal Termination-condition ("hex2bin.h", line 114) in 'hex2bin' (2/2):
+Loop termination at line 18
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_0, 0).
+Let x = 2 * count_0.
+Assume {
+  Type: is_uint64(count_0).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_0.base) <= 0) /\
+      linked(Malloc_0).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_1, x).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x).
+}
+Prove: false.
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:1ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:1ms)
+Prover Z3 4.13.3 returns Timeout (Qed:1ms) (6.7s)
+Prover Script returns Timeout (Qed:1ms)
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function hex2bin
+------------------------------------------------------------
+
+Goal Assertion 'rte,mem_access' (",noinv-hex2bin.c", line 21):
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_0, 0).
+Let x = 2 * count_0.
+Assume {
+  Type: is_uint64(count_0) /\ is_uint64(count_1).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_0.base) <= 0) /\
+      linked(Malloc_1).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_1, a_1, x).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_1, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x).
+  (* Then *)
+  Have: count_1 != 0.
+}
+Prove: valid_rd(Malloc_0, tmp_0, 1).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:5ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:5ms)
+Prover Z3 4.13.3 returns Timeout (Qed:5ms) (7.5s)
+Prover Script returns Timeout (Qed:5ms)
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function hex2bin
+------------------------------------------------------------
+
+Goal Assertion 'rte,mem_access' (",noinv-hex2bin.c", line 24):
+Let x = Mchar_0[src_0].
+Let x_1 = to_uint8(x).
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_1, 0).
+Let x_2 = 2 * count_0.
+Let a_2 = shift_sint8(src_0, 1).
+Assume {
+  Type: is_sint8_chunk(Mchar_0) /\ is_sint32(hex_to_bin_0) /\
+      is_uint64(count_0) /\ is_uint64(count_1) /\ is_sint8(x) /\
+      is_sint8(Mchar_0[a_2]).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_1.base) <= 0) /\
+      linked(Malloc_1).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_1, a_1, x_2).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_1, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x_2).
+  (* Then *)
+  Have: count_1 != 0.
+  (* Assertion 'rte,mem_access' *)
+  Have: valid_rd(Malloc_0, src_0, 1).
+  (* Call 'hex_to_bin' *)
+  Have: (((48 <= x_1) -> ((x_1 <= 57) -> ((48 + hex_to_bin_0) = x_1)))) /\
+      (((65 <= x_1) -> ((x_1 <= 70) -> ((55 + hex_to_bin_0) = x_1)))) /\
+      (((97 <= x_1) -> ((x_1 <= 102) -> ((87 + hex_to_bin_0) = x_1)))) /\
+      (((!P_is_hex_digit(x_1)) -> (hex_to_bin_0 = (-1)))).
+  (* Else *)
+  Have: 0 <= hex_to_bin_0.
+}
+Prove: valid_rd(Malloc_0, a_2, 1).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:10ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:10ms)
+Prover Z3 4.13.3 returns Timeout (Qed:10ms) (10s)
+Prover Script returns Timeout (Qed:10ms)
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function hex2bin
+------------------------------------------------------------
+
+Goal Assertion 'rte,mem_access' (",noinv-hex2bin.c", line 28):
+Let a = shift_sint8(src_0, 1).
+Let x = Mchar_0[a].
+Let x_1 = to_uint8(x).
+Let x_2 = Mchar_0[src_0].
+Let x_3 = to_uint8(x_2).
+Let a_1 = shift_uint8(dst_0, 0).
+Let a_2 = shift_sint8(src_1, 0).
+Let x_4 = 2 * count_0.
+Assume {
+  Type: is_sint8_chunk(Mchar_0) /\ is_sint32(hex_to_bin_0) /\
+      is_sint32(hex_to_bin_1) /\ is_uint64(count_0) /\ is_uint64(count_1) /\
+      is_sint8(x_2) /\ is_sint8(x).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_1.base) <= 0) /\
+      linked(Malloc_1).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_1, a_2, x_4).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_1, a_1, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a_1, count_0, a_2, x_4).
+  (* Then *)
+  Have: count_1 != 0.
+  (* Assertion 'rte,mem_access' *)
+  Have: valid_rd(Malloc_0, src_0, 1).
+  (* Call 'hex_to_bin' *)
+  Have: (((48 <= x_3) -> ((x_3 <= 57) -> ((48 + hex_to_bin_1) = x_3)))) /\
+      (((65 <= x_3) -> ((x_3 <= 70) -> ((55 + hex_to_bin_1) = x_3)))) /\
+      (((97 <= x_3) -> ((x_3 <= 102) -> ((87 + hex_to_bin_1) = x_3)))) /\
+      (((!P_is_hex_digit(x_3)) -> (hex_to_bin_1 = (-1)))).
+  (* Else *)
+  Have: 0 <= hex_to_bin_1.
+  (* Assertion 'rte,mem_access' *)
+  Have: valid_rd(Malloc_0, a, 1).
+  (* Call 'hex_to_bin' *)
+  Have: (((48 <= x_1) -> ((x_1 <= 57) -> ((48 + hex_to_bin_0) = x_1)))) /\
+      (((65 <= x_1) -> ((x_1 <= 70) -> ((55 + hex_to_bin_0) = x_1)))) /\
+      (((97 <= x_1) -> ((x_1 <= 102) -> ((87 + hex_to_bin_0) = x_1)))) /\
+      (((!P_is_hex_digit(x_1)) -> (hex_to_bin_0 = (-1)))).
+  (* Else *)
+  Have: 0 <= hex_to_bin_0.
+}
+Prove: valid_rw(Malloc_0, tmp_1_0, 1).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:10ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:10ms)
+Prover Z3 4.13.3 returns Timeout (Qed:10ms) (10s)
+Prover Script returns Timeout (Qed:10ms)
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function hex2bin
+------------------------------------------------------------
+
+Goal Assigns ("hex2bin.h", line 116) in 'hex2bin' (2/13):
+Effect at line 18
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_0, 0).
+Let x = 2 * count_0.
+Assume {
+  Type: is_uint64(count_0).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_0.base) <= 0) /\
+      linked(Malloc_0).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_1, x).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x).
+}
+Prove: false.
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:1ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:1ms)
+Prover Z3 4.13.3 returns Timeout (Qed:1ms) (8s)
+Prover Script returns Timeout (Qed:1ms)
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function hex2bin
+------------------------------------------------------------
+
+Goal Assigns ("hex2bin.h", line 116) in 'hex2bin' (3/13):
+Effect at line 18
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_0, 0).
+Let x = 2 * count_0.
+Assume {
+  Type: is_uint64(count_0).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_0.base) <= 0) /\
+      linked(Malloc_0).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_1, x).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x).
+}
+Prove: (ta_tmp_2_0=false).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:2ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:2ms)
+Prover Z3 4.13.3 returns Timeout (Qed:2ms) (10s)
+Prover Script returns Timeout (Qed:2ms)
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function hex2bin
+------------------------------------------------------------
+
+Goal Assigns ("hex2bin.h", line 116) in 'hex2bin' (5/13):
+Effect at line 21
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_0, 0).
+Let x = 2 * count_0.
+Assume {
+  Type: is_uint64(count_0) /\ is_uint64(count_1).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_0.base) <= 0) /\
+      linked(Malloc_0).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_1, x).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x).
+  (* Then *)
+  Have: count_1 != 0.
+}
+Prove: (ta_tmp_0=false).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:4ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:4ms)
+Prover Z3 4.13.3 returns Timeout (Qed:4ms) (10s)
+Prover Script returns Timeout (Qed:4ms)
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function hex2bin
+------------------------------------------------------------
+
+Goal Assigns ("hex2bin.h", line 116) in 'hex2bin' (7/13):
+Call Result at line 21
+Let x = Mchar_0[src_0].
+Let x_1 = to_uint8(x).
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_1, 0).
+Let x_2 = 2 * count_0.
+Assume {
+  Type: is_sint8_chunk(Mchar_0) /\ is_sint32(hex_to_bin_0) /\
+      is_uint64(count_0) /\ is_uint64(count_1) /\ is_sint8(x).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_1.base) <= 0) /\
+      linked(Malloc_0).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_1, x_2).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x_2).
+  (* Then *)
+  Have: count_1 != 0.
+  (* Assertion 'rte,mem_access' *)
+  Have: valid_rd(Malloc_1, src_0, 1).
+  (* Call 'hex_to_bin' *)
+  Have: (((48 <= x_1) -> ((x_1 <= 57) -> ((48 + hex_to_bin_0) = x_1)))) /\
+      (((65 <= x_1) -> ((x_1 <= 70) -> ((55 + hex_to_bin_0) = x_1)))) /\
+      (((97 <= x_1) -> ((x_1 <= 102) -> ((87 + hex_to_bin_0) = x_1)))) /\
+      (((!P_is_hex_digit(x_1)) -> (hex_to_bin_0 = (-1)))).
+}
+Prove: (ta_hi_0=false).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:5ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:5ms)
+Prover Z3 4.13.3 returns Timeout (Qed:5ms) (10s)
+Prover Script returns Timeout (Qed:5ms)
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function hex2bin
+------------------------------------------------------------
+
+Goal Assigns ("hex2bin.h", line 116) in 'hex2bin' (9/13):
+Effect at line 24
+Let x = Mchar_0[src_0].
+Let x_1 = to_uint8(x).
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_1, 0).
+Let x_2 = 2 * count_0.
+Assume {
+  Type: is_sint8_chunk(Mchar_0) /\ is_sint32(hex_to_bin_0) /\
+      is_uint64(count_0) /\ is_uint64(count_1) /\ is_sint8(x).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_1.base) <= 0) /\
+      linked(Malloc_0).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_1, x_2).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x_2).
+  (* Then *)
+  Have: count_1 != 0.
+  (* Assertion 'rte,mem_access' *)
+  Have: valid_rd(Malloc_1, src_0, 1).
+  (* Call 'hex_to_bin' *)
+  Have: (((48 <= x_1) -> ((x_1 <= 57) -> ((48 + hex_to_bin_0) = x_1)))) /\
+      (((65 <= x_1) -> ((x_1 <= 70) -> ((55 + hex_to_bin_0) = x_1)))) /\
+      (((97 <= x_1) -> ((x_1 <= 102) -> ((87 + hex_to_bin_0) = x_1)))) /\
+      (((!P_is_hex_digit(x_1)) -> (hex_to_bin_0 = (-1)))).
+  (* Else *)
+  Have: 0 <= hex_to_bin_0.
+}
+Prove: (ta_tmp_0_0=false).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:7ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:7ms)
+Prover Z3 4.13.3 returns Timeout (Qed:7ms) (8.4s)
+Prover Script returns Timeout (Qed:7ms)
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function hex2bin
+------------------------------------------------------------
+
+Goal Assigns ("hex2bin.h", line 116) in 'hex2bin' (11/13):
+Call Result at line 24
+Let a = shift_sint8(src_0, 1).
+Let x = Mchar_0[a].
+Let x_1 = to_uint8(x).
+Let x_2 = Mchar_0[src_0].
+Let x_3 = to_uint8(x_2).
+Let a_1 = shift_uint8(dst_0, 0).
+Let a_2 = shift_sint8(src_1, 0).
+Let x_4 = 2 * count_0.
+Assume {
+  Type: is_sint8_chunk(Mchar_0) /\ is_sint32(hex_to_bin_0) /\
+      is_sint32(hex_to_bin_1) /\ is_uint64(count_0) /\ is_uint64(count_1) /\
+      is_sint8(x_2) /\ is_sint8(x).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_1.base) <= 0) /\
+      linked(Malloc_0).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_2, x_4).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a_1, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a_1, count_0, a_2, x_4).
+  (* Then *)
+  Have: count_1 != 0.
+  (* Assertion 'rte,mem_access' *)
+  Have: valid_rd(Malloc_1, src_0, 1).
+  (* Call 'hex_to_bin' *)
+  Have: (((48 <= x_3) -> ((x_3 <= 57) -> ((48 + hex_to_bin_1) = x_3)))) /\
+      (((65 <= x_3) -> ((x_3 <= 70) -> ((55 + hex_to_bin_1) = x_3)))) /\
+      (((97 <= x_3) -> ((x_3 <= 102) -> ((87 + hex_to_bin_1) = x_3)))) /\
+      (((!P_is_hex_digit(x_3)) -> (hex_to_bin_1 = (-1)))).
+  (* Else *)
+  Have: 0 <= hex_to_bin_1.
+  (* Assertion 'rte,mem_access' *)
+  Have: valid_rd(Malloc_1, a, 1).
+  (* Call 'hex_to_bin' *)
+  Have: (((48 <= x_1) -> ((x_1 <= 57) -> ((48 + hex_to_bin_0) = x_1)))) /\
+      (((65 <= x_1) -> ((x_1 <= 70) -> ((55 + hex_to_bin_0) = x_1)))) /\
+      (((97 <= x_1) -> ((x_1 <= 102) -> ((87 + hex_to_bin_0) = x_1)))) /\
+      (((!P_is_hex_digit(x_1)) -> (hex_to_bin_0 = (-1)))).
+}
+Prove: (ta_lo_0=false).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:10ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:10ms)
+Prover Z3 4.13.3 returns Timeout (Qed:10ms) (8.5s)
+Prover Script returns Timeout (Qed:10ms)
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function hex2bin
+------------------------------------------------------------
+
+Goal Assigns ("hex2bin.h", line 116) in 'hex2bin' (2/9):
+Effect at line 18
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_0, 0).
+Let x = 2 * count_0.
+Assume {
+  Type: is_uint64(count_0).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_0.base) <= 0) /\
+      linked(Malloc_0).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_1, x).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x).
+}
+Prove: false.
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:1ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:1ms)
+Prover Z3 4.13.3 returns Timeout (Qed:1ms) (7.6s)
+Prover Script returns Timeout (Qed:1ms)
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function hex2bin
+------------------------------------------------------------
+
+Goal Assigns ("hex2bin.h", line 116) in 'hex2bin' (3/9):
+Effect at line 18
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_0, 0).
+Let x = 2 * count_0.
+Assume {
+  Type: is_uint64(count_0).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_0.base) <= 0) /\
+      linked(Malloc_0).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_1, x).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x).
+}
+Prove: (ta_tmp_2_0=false).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:2ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:2ms)
+Prover Z3 4.13.3 returns Timeout (Qed:2ms) (6.2s)
+Prover Script returns Timeout (Qed:2ms)
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function hex2bin
+------------------------------------------------------------
+
+Goal Assigns ("hex2bin.h", line 116) in 'hex2bin' (5/9):
+Effect at line 21
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_0, 0).
+Let x = 2 * count_0.
+Assume {
+  Type: is_uint64(count_0) /\ is_uint64(count_1).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_0.base) <= 0) /\
+      linked(Malloc_0).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_1, x).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x).
+  (* Then *)
+  Have: count_1 != 0.
+}
+Prove: (ta_tmp_0=false).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:4ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:4ms)
+Prover Z3 4.13.3 returns Timeout (Qed:4ms) (7.9s)
+Prover Script returns Timeout (Qed:4ms)
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function hex2bin
+------------------------------------------------------------
+
+Goal Assigns ("hex2bin.h", line 116) in 'hex2bin' (7/9):
+Call Result at line 21
+Let x = Mchar_0[src_0].
+Let x_1 = to_uint8(x).
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_1, 0).
+Let x_2 = 2 * count_0.
+Assume {
+  Type: is_sint8_chunk(Mchar_0) /\ is_sint32(hex_to_bin_0) /\
+      is_uint64(count_0) /\ is_uint64(count_1) /\ is_sint8(x).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_1.base) <= 0) /\
+      linked(Malloc_0).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_1, x_2).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x_2).
+  (* Then *)
+  Have: count_1 != 0.
+  (* Assertion 'rte,mem_access' *)
+  Have: valid_rd(Malloc_1, src_0, 1).
+  (* Call 'hex_to_bin' *)
+  Have: (((48 <= x_1) -> ((x_1 <= 57) -> ((48 + hex_to_bin_0) = x_1)))) /\
+      (((65 <= x_1) -> ((x_1 <= 70) -> ((55 + hex_to_bin_0) = x_1)))) /\
+      (((97 <= x_1) -> ((x_1 <= 102) -> ((87 + hex_to_bin_0) = x_1)))) /\
+      (((!P_is_hex_digit(x_1)) -> (hex_to_bin_0 = (-1)))).
+}
+Prove: (ta_hi_0=false).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:6ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:6ms)
+Prover Z3 4.13.3 returns Timeout (Qed:6ms) (8.5s)
+Prover Script returns Timeout (Qed:6ms)
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function hex2bin
+------------------------------------------------------------
+
+Goal Assigns ("hex2bin.h", line 116) in 'hex2bin' (8/9):
+Effect at line 24
+Let x = Mchar_0[src_0].
+Let x_1 = to_uint8(x).
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_1, 0).
+Let x_2 = 2 * count_0.
+Assume {
+  Type: is_sint8_chunk(Mchar_0) /\ is_sint32(hex_to_bin_0) /\
+      is_uint64(count_0) /\ is_uint64(count_1) /\ is_sint8(x).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_1.base) <= 0) /\
+      linked(Malloc_0).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_1, x_2).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x_2).
+  (* Then *)
+  Have: count_1 != 0.
+  (* Assertion 'rte,mem_access' *)
+  Have: valid_rd(Malloc_1, src_0, 1).
+  (* Call 'hex_to_bin' *)
+  Have: (((48 <= x_1) -> ((x_1 <= 57) -> ((48 + hex_to_bin_0) = x_1)))) /\
+      (((65 <= x_1) -> ((x_1 <= 70) -> ((55 + hex_to_bin_0) = x_1)))) /\
+      (((97 <= x_1) -> ((x_1 <= 102) -> ((87 + hex_to_bin_0) = x_1)))) /\
+      (((!P_is_hex_digit(x_1)) -> (hex_to_bin_0 = (-1)))).
+  (* Else *)
+  Have: 0 <= hex_to_bin_0.
+}
+Prove: (ta_tmp_0_0=false).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:6ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:6ms)
+Prover Z3 4.13.3 returns Timeout (Qed:6ms) (7.8s)
+Prover Script returns Timeout (Qed:6ms)
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function hex2bin with behavior all_hex_digits
+------------------------------------------------------------
+
+Goal Post-condition for 'all_hex_digits' 'success' in 'hex2bin':
+Let x = Mchar_0[src_0].
+Let x_1 = to_uint8(x).
+Let x_2 = 2 * count_0.
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_1, 0).
+Assume {
+  Type: is_sint8_chunk(Mchar_0) /\ is_sint8_chunk(Mchar_1) /\
+      is_uint8_chunk(Mint_0) /\ is_sint32(hex_to_bin_0) /\
+      is_sint32(hex_to_bin_1) /\ is_sint32(retres_0) /\
+      is_sint32(retres_1) /\ is_uint64(count_0) /\ is_uint64(count_1) /\
+      is_sint8(x) /\ is_sint8(Mchar_0[tmp_0_0]).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_1.base) <= 0) /\
+      linked(Malloc_0) /\ sconst(Mchar_1).
+  (* Residual *)
+  When: count_1 != 0.
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_1, x_2).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x_2).
+  (* Pre-condition for 'all_hex_digits' *)
+  Have: P_all_hex_digits(Mchar_1, src_1, x_2).
+  (* Assertion 'rte,mem_access' *)
+  Have: valid_rd(Malloc_1, src_0, 1).
+  (* Call 'hex_to_bin' *)
+  Have: (((48 <= x_1) -> ((x_1 <= 57) -> ((48 + hex_to_bin_1) = x_1)))) /\
+      (((65 <= x_1) -> ((x_1 <= 70) -> ((55 + hex_to_bin_1) = x_1)))) /\
+      (((97 <= x_1) -> ((x_1 <= 102) -> ((87 + hex_to_bin_1) = x_1)))) /\
+      (((!P_is_hex_digit(x_1)) -> (hex_to_bin_1 = (-1)))).
+  If hex_to_bin_1 < 0
+  Else {
+    Let x_3 = to_uint8(Mchar_0[tmp_0_0]).
+    Have: shift_sint8(src_0, 1) = tmp_0_0.
+    (* Assertion 'rte,mem_access' *)
+    Have: valid_rd(Malloc_1, tmp_0_0, 1).
+    (* Call 'hex_to_bin' *)
+    Have: (((48 <= x_3) -> ((x_3 <= 57) -> ((48 + hex_to_bin_0) = x_3)))) /\
+        (((65 <= x_3) -> ((x_3 <= 70) -> ((55 + hex_to_bin_0) = x_3)))) /\
+        (((97 <= x_3) -> ((x_3 <= 102) -> ((87 + hex_to_bin_0) = x_3)))) /\
+        (((!P_is_hex_digit(x_3)) -> (hex_to_bin_0 = (-1)))).
+    (* Then *)
+    Have: hex_to_bin_0 < 0.
+  }
+}
+Prove: false.
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:28ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:28ms)
+Prover Z3 4.13.3 returns Unknown (Qed:28ms)
+Prover Script returns Timeout (Qed:32ms)
+
+------------------------------------------------------------
+Subgoal 1/2:
+ - Post-condition for 'all_hex_digits' 'success'
+ - Split (Then)
+Goal Wp.Tactical.typed_hex2bin_all_hex_digits_ensures_success-0 (generated by wp):
+Let x = Mchar_0[src_0].
+Let x_1 = to_uint8(x).
+Let x_2 = 2 * count_0.
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_1, 0).
+Assume {
+  Type: is_sint8_chunk(Mchar_0) /\ is_sint8_chunk(Mchar_1) /\
+      is_sint32(hex_to_bin_0) /\ is_uint64(count_0) /\ is_uint64(count_1) /\
+      is_sint8(x).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_1.base) <= 0) /\
+      linked(Malloc_0) /\ sconst(Mchar_1).
+  (* Residual *)
+  When: count_1 != 0.
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_1, x_2).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x_2).
+  (* Pre-condition for 'all_hex_digits' *)
+  Have: P_all_hex_digits(Mchar_1, src_1, x_2).
+  (* Assertion 'rte,mem_access' *)
+  Have: valid_rd(Malloc_1, src_0, 1).
+  (* Call 'hex_to_bin' *)
+  Have: (((48 <= x_1) -> ((x_1 <= 57) -> ((48 + hex_to_bin_0) = x_1)))) /\
+      (((65 <= x_1) -> ((x_1 <= 70) -> ((55 + hex_to_bin_0) = x_1)))) /\
+      (((97 <= x_1) -> ((x_1 <= 102) -> ((87 + hex_to_bin_0) = x_1)))) /\
+      (((!P_is_hex_digit(x_1)) -> (hex_to_bin_0 = (-1)))).
+  (* Then *)
+  When: hex_to_bin_0 < 0.
+}
+Prove: false.
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:4ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:4ms)
+Prover Z3 4.13.3 returns Unknown (Qed:4ms)
+
+------------------------------------------------------------
+Subgoal 2/2:
+ - Post-condition for 'all_hex_digits' 'success'
+ - Split (Else)
+Goal Wp.Tactical.typed_hex2bin_all_hex_digits_ensures_success-1 (generated by wp):
+Let a = shift_sint8(src_0, 1).
+Let x = Mchar_0[a].
+Let x_1 = to_uint8(x).
+Let x_2 = Mchar_0[src_0].
+Let x_3 = to_uint8(x_2).
+Let x_4 = 2 * count_0.
+Let a_1 = shift_uint8(dst_0, 0).
+Let a_2 = shift_sint8(src_1, 0).
+Assume {
+  Type: is_sint8_chunk(Mchar_0) /\ is_sint8_chunk(Mchar_1) /\
+      is_sint32(hex_to_bin_0) /\ is_sint32(hex_to_bin_1) /\
+      is_uint64(count_0) /\ is_uint64(count_1) /\ is_sint8(x_2) /\
+      is_sint8(x).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_1.base) <= 0) /\
+      linked(Malloc_0) /\ sconst(Mchar_1).
+  (* Residual *)
+  When: count_1 != 0.
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_2, x_4).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a_1, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a_1, count_0, a_2, x_4).
+  (* Pre-condition for 'all_hex_digits' *)
+  Have: P_all_hex_digits(Mchar_1, src_1, x_4).
+  (* Assertion 'rte,mem_access' *)
+  Have: valid_rd(Malloc_1, src_0, 1).
+  (* Call 'hex_to_bin' *)
+  Have: (((48 <= x_3) -> ((x_3 <= 57) -> ((48 + hex_to_bin_1) = x_3)))) /\
+      (((65 <= x_3) -> ((x_3 <= 70) -> ((55 + hex_to_bin_1) = x_3)))) /\
+      (((97 <= x_3) -> ((x_3 <= 102) -> ((87 + hex_to_bin_1) = x_3)))) /\
+      (((!P_is_hex_digit(x_3)) -> (hex_to_bin_1 = (-1)))).
+  (* Else *)
+  When: 0 <= hex_to_bin_1.
+  (* Assertion 'rte,mem_access' *)
+  Have: valid_rd(Malloc_1, a, 1).
+  (* Call 'hex_to_bin' *)
+  Have: (((48 <= x_1) -> ((x_1 <= 57) -> ((48 + hex_to_bin_0) = x_1)))) /\
+      (((65 <= x_1) -> ((x_1 <= 70) -> ((55 + hex_to_bin_0) = x_1)))) /\
+      (((97 <= x_1) -> ((x_1 <= 102) -> ((87 + hex_to_bin_0) = x_1)))) /\
+      (((!P_is_hex_digit(x_1)) -> (hex_to_bin_0 = (-1)))).
+  (* Then *)
+  Have: hex_to_bin_0 < 0.
+}
+Prove: false.
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function hex2bin with behavior all_hex_digits
+------------------------------------------------------------
+
+Goal Post-condition for 'all_hex_digits' 'converted' in 'hex2bin':
+Let x = 2 * count_0.
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_0, 0).
+Assume {
+  Type: is_sint8_chunk(Mchar_0) /\ is_sint8_chunk(Mchar_1) /\
+      is_uint8_chunk(Mint_0) /\ is_sint32(hex_to_bin_0) /\
+      is_sint32(hex_to_bin_1) /\ is_sint32(retres_0) /\
+      is_sint32(retres_1) /\ is_sint32(retres_2) /\ is_uint64(count_0) /\
+      is_uint64(count_1) /\ is_sint8(Mchar_0[tmp_0_0]).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_0.base) <= 0) /\
+      linked(Malloc_0) /\ sconst(Mchar_1).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_1, x).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x).
+  (* Pre-condition for 'all_hex_digits' *)
+  Have: P_all_hex_digits(Mchar_1, src_0, x).
+  If count_1 != 0
+  Then {
+    Let x_1 = to_uint8(Mchar_0[src_1]).
+    (* Assertion 'rte,mem_access' *)
+    Have: valid_rd(Malloc_1, src_1, 1).
+    (* Call 'hex_to_bin' *)
+    Have: (((48 <= x_1) -> ((x_1 <= 57) -> ((48 + hex_to_bin_1) = x_1)))) /\
+        (((65 <= x_1) -> ((x_1 <= 70) -> ((55 + hex_to_bin_1) = x_1)))) /\
+        (((97 <= x_1) -> ((x_1 <= 102) -> ((87 + hex_to_bin_1) = x_1)))) /\
+        (((!P_is_hex_digit(x_1)) -> (hex_to_bin_1 = (-1)))).
+    If hex_to_bin_1 < 0
+    Else {
+      Let x_2 = to_uint8(Mchar_0[tmp_0_0]).
+      Have: shift_sint8(src_1, 1) = tmp_0_0.
+      (* Assertion 'rte,mem_access' *)
+      Have: valid_rd(Malloc_1, tmp_0_0, 1).
+      (* Call 'hex_to_bin' *)
+      Have: (((48 <= x_2) -> ((x_2 <= 57) -> ((48 + hex_to_bin_0) = x_2)))) /\
+          (((65 <= x_2) -> ((x_2 <= 70) -> ((55 + hex_to_bin_0) = x_2)))) /\
+          (((97 <= x_2) -> ((x_2 <= 102) -> ((87 + hex_to_bin_0) = x_2)))) /\
+          (((!P_is_hex_digit(x_2)) -> (hex_to_bin_0 = (-1)))).
+      (* Then *)
+      Have: hex_to_bin_0 < 0.
+    }
+  }
+}
+Prove: P_converted(Mchar_0, Mint_0, dst_0, src_0, count_0).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:34ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:34ms)
+Prover Z3 4.13.3 returns Unknown (Qed:34ms)
+Prover Script returns Timeout (Qed:51ms)
+
+------------------------------------------------------------
+Subgoal 1/3:
+ - Post-condition for 'all_hex_digits' 'converted'
+ - Split (Then)
+ - Split (Then)
+Goal Wp.Tactical.typed_hex2bin_all_hex_digits_ensures_converted-2 (generated by wp):
+Let x = to_uint8(Mchar_0[src_1]).
+Let x_1 = 2 * count_0.
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_0, 0).
+Assume {
+  Type: is_sint8_chunk(Mchar_0) /\ is_sint8_chunk(Mchar_1) /\
+      is_uint8_chunk(Mint_0) /\ is_sint32(hex_to_bin_0) /\
+      is_uint64(count_0) /\ is_uint64(count_1).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_0.base) <= 0) /\
+      linked(Malloc_0) /\ sconst(Mchar_1).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_1, x_1).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x_1).
+  (* Pre-condition for 'all_hex_digits' *)
+  Have: P_all_hex_digits(Mchar_1, src_0, x_1).
+  (* Then *)
+  When: count_1 != 0.
+  (* Assertion 'rte,mem_access' *)
+  Have: valid_rd(Malloc_1, src_1, 1).
+  (* Call 'hex_to_bin' *)
+  Have: (((48 <= x) -> ((x <= 57) -> ((48 + hex_to_bin_0) = x)))) /\
+      (((65 <= x) -> ((x <= 70) -> ((55 + hex_to_bin_0) = x)))) /\
+      (((97 <= x) -> ((x <= 102) -> ((87 + hex_to_bin_0) = x)))) /\
+      (((!P_is_hex_digit(x)) -> (hex_to_bin_0 = (-1)))).
+  (* Then *)
+  When: hex_to_bin_0 < 0.
+}
+Prove: P_converted(Mchar_0, Mint_0, dst_0, src_0, count_0).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:4ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:4ms)
+Prover Z3 4.13.3 returns Timeout (Qed:4ms) (8.5s)
+
+------------------------------------------------------------
+Subgoal 2/3:
+ - Post-condition for 'all_hex_digits' 'converted'
+ - Split (Then)
+ - Split (Else)
+Goal Wp.Tactical.typed_hex2bin_all_hex_digits_ensures_converted-3 (generated by wp):
+Let a = shift_sint8(src_1, 1).
+Let x = Mchar_0[a].
+Let x_1 = to_uint8(x).
+Let x_2 = to_uint8(Mchar_0[src_1]).
+Let x_3 = 2 * count_0.
+Let a_1 = shift_uint8(dst_0, 0).
+Let a_2 = shift_sint8(src_0, 0).
+Assume {
+  Type: is_sint8_chunk(Mchar_0) /\ is_sint8_chunk(Mchar_1) /\
+      is_uint8_chunk(Mint_0) /\ is_sint32(hex_to_bin_0) /\
+      is_sint32(hex_to_bin_1) /\ is_uint64(count_0) /\ is_uint64(count_1) /\
+      is_sint8(x).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_0.base) <= 0) /\
+      linked(Malloc_0) /\ sconst(Mchar_1).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_2, x_3).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a_1, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a_1, count_0, a_2, x_3).
+  (* Pre-condition for 'all_hex_digits' *)
+  Have: P_all_hex_digits(Mchar_1, src_0, x_3).
+  (* Then *)
+  When: count_1 != 0.
+  (* Assertion 'rte,mem_access' *)
+  Have: valid_rd(Malloc_1, src_1, 1).
+  (* Call 'hex_to_bin' *)
+  Have: (((48 <= x_2) -> ((x_2 <= 57) -> ((48 + hex_to_bin_1) = x_2)))) /\
+      (((65 <= x_2) -> ((x_2 <= 70) -> ((55 + hex_to_bin_1) = x_2)))) /\
+      (((97 <= x_2) -> ((x_2 <= 102) -> ((87 + hex_to_bin_1) = x_2)))) /\
+      (((!P_is_hex_digit(x_2)) -> (hex_to_bin_1 = (-1)))).
+  (* Else *)
+  When: 0 <= hex_to_bin_1.
+  (* Assertion 'rte,mem_access' *)
+  Have: valid_rd(Malloc_1, a, 1).
+  (* Call 'hex_to_bin' *)
+  Have: (((48 <= x_1) -> ((x_1 <= 57) -> ((48 + hex_to_bin_0) = x_1)))) /\
+      (((65 <= x_1) -> ((x_1 <= 70) -> ((55 + hex_to_bin_0) = x_1)))) /\
+      (((97 <= x_1) -> ((x_1 <= 102) -> ((87 + hex_to_bin_0) = x_1)))) /\
+      (((!P_is_hex_digit(x_1)) -> (hex_to_bin_0 = (-1)))).
+  (* Then *)
+  Have: hex_to_bin_0 < 0.
+}
+Prove: P_converted(Mchar_0, Mint_0, dst_0, src_0, count_0).
+
+------------------------------------------------------------
+Subgoal 3/3:
+ - Post-condition for 'all_hex_digits' 'converted'
+ - Split (Else)
+Goal Wp.Tactical.typed_hex2bin_all_hex_digits_ensures_converted-1 (generated by wp):
+Let x = 2 * count_0.
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_0, 0).
+Assume {
+  Type: is_sint8_chunk(Mchar_0) /\ is_sint8_chunk(Mchar_1) /\
+      is_uint8_chunk(Mint_0) /\ is_uint64(count_0).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_0.base) <= 0) /\
+      linked(Malloc_0) /\ sconst(Mchar_1).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_1, x).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x).
+  (* Pre-condition for 'all_hex_digits' *)
+  Have: P_all_hex_digits(Mchar_1, src_0, x).
+}
+Prove: P_converted(Mchar_0, Mint_0, dst_0, src_0, count_0).
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function hex2bin with behavior bad_input
+------------------------------------------------------------
+
+Goal Post-condition for 'bad_input' 'failure' in 'hex2bin':
+Let x = 2 * count_0.
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_0, 0).
+Assume {
+  Type: is_sint8_chunk(Mchar_0) /\ is_uint64(count_0).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_0.base) <= 0) /\
+      linked(Malloc_0) /\ sconst(Mchar_0).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_1, x).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x).
+  (* Pre-condition for 'bad_input' *)
+  Have: !P_all_hex_digits(Mchar_0, src_0, x).
+}
+Prove: false.
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:21ms) (10s)
+Prover CVC5 1.3.2 returns Timeout (Qed:21ms) (6.7s)
+Prover Z3 4.13.3 returns Unknown (Qed:21ms)
+Prover Script returns Timeout (Qed:21ms)
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function hex2bin with behavior bad_input
+------------------------------------------------------------
+
+Goal Post-condition for 'bad_input' 'partly_converted' in 'hex2bin':
+Let x = 2 * count_0.
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_0, 0).
+Let x_1 = i / 2.
+Assume {
+  Type: is_sint8_chunk(Mchar_0) /\ is_sint8_chunk(Mchar_1) /\
+      is_uint8_chunk(Mint_1) /\ is_uint8_chunk(Mint_0) /\
+      is_sint32(hex_to_bin_0) /\ is_sint32(hex_to_bin_1) /\
+      is_sint32(retres_0) /\ is_sint32(retres_1) /\ is_sint32(retres_2) /\
+      is_uint64(count_0) /\ is_uint64(count_1) /\ is_sint8(Mchar_0[tmp_0_0]).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_0.base) <= 0) /\
+      linked(Malloc_0) /\ sconst(Mchar_1).
+  (* Goal *)
+  When: (0 <= i) /\ (i < x) /\ P_first_non_hex(Mchar_0, src_0, i).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_1, x).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x).
+  (* Pre-condition for 'bad_input' *)
+  Have: !P_all_hex_digits(Mchar_1, src_0, x).
+  If count_1 != 0
+  Then {
+    Let x_2 = to_uint8(Mchar_0[src_1]).
+    (* Assertion 'rte,mem_access' *)
+    Have: valid_rd(Malloc_1, src_1, 1).
+    (* Call 'hex_to_bin' *)
+    Have: (((48 <= x_2) -> ((x_2 <= 57) -> ((48 + hex_to_bin_1) = x_2)))) /\
+        (((65 <= x_2) -> ((x_2 <= 70) -> ((55 + hex_to_bin_1) = x_2)))) /\
+        (((97 <= x_2) -> ((x_2 <= 102) -> ((87 + hex_to_bin_1) = x_2)))) /\
+        (((!P_is_hex_digit(x_2)) -> (hex_to_bin_1 = (-1)))).
+    If hex_to_bin_1 < 0
+    Else {
+      Let x_3 = to_uint8(Mchar_0[tmp_0_0]).
+      Have: shift_sint8(src_1, 1) = tmp_0_0.
+      (* Assertion 'rte,mem_access' *)
+      Have: valid_rd(Malloc_1, tmp_0_0, 1).
+      (* Call 'hex_to_bin' *)
+      Have: (((48 <= x_3) -> ((x_3 <= 57) -> ((48 + hex_to_bin_0) = x_3)))) /\
+          (((65 <= x_3) -> ((x_3 <= 70) -> ((55 + hex_to_bin_0) = x_3)))) /\
+          (((97 <= x_3) -> ((x_3 <= 102) -> ((87 + hex_to_bin_0) = x_3)))) /\
+          (((!P_is_hex_digit(x_3)) -> (hex_to_bin_0 = (-1)))).
+      (* Then *)
+      Have: hex_to_bin_0 < 0.
+    }
+  }
+}
+Prove: P_converted(Mchar_0, Mint_0, dst_0, src_0, x_1) /\
+    (forall i_1 : Z. let a_2 = shift_uint8(dst_0, i_1) in ((i_1 < count_0) ->
+     ((x_1 <= i_1) -> (Mint_0[a_2] = Mint_1[a_2])))).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:40ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:40ms)
+Prover Z3 4.13.3 returns Timeout (Qed:40ms) (10s)
+Prover Script returns Timeout (Qed:73ms)
+
+------------------------------------------------------------
+Subgoal 1/4:
+ - Post-condition for 'bad_input' 'partly_converted'
+ - Split (Goal 1/2)
+ - Split (Then)
+ - Split (Then)
+Goal Wp.Tactical.typed_hex2bin_bad_input_ensures_partly_converted-4 (generated by wp):
+Let x = to_uint8(Mchar_0[src_1]).
+Let x_1 = 2 * count_0.
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_0, 0).
+Assume {
+  Type: is_sint8_chunk(Mchar_0) /\ is_sint8_chunk(Mchar_1) /\
+      is_uint8_chunk(Mint_0) /\ is_sint32(hex_to_bin_0) /\
+      is_uint64(count_0) /\ is_uint64(count_1).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_0.base) <= 0) /\
+      linked(Malloc_0) /\ sconst(Mchar_1).
+  (* Goal *)
+  When: (0 <= i) /\ (i < x_1) /\ P_first_non_hex(Mchar_0, src_0, i).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_1, x_1).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x_1).
+  (* Pre-condition for 'bad_input' *)
+  Have: !P_all_hex_digits(Mchar_1, src_0, x_1).
+  (* Then *)
+  When: count_1 != 0.
+  (* Assertion 'rte,mem_access' *)
+  Have: valid_rd(Malloc_1, src_1, 1).
+  (* Call 'hex_to_bin' *)
+  Have: (((48 <= x) -> ((x <= 57) -> ((48 + hex_to_bin_0) = x)))) /\
+      (((65 <= x) -> ((x <= 70) -> ((55 + hex_to_bin_0) = x)))) /\
+      (((97 <= x) -> ((x <= 102) -> ((87 + hex_to_bin_0) = x)))) /\
+      (((!P_is_hex_digit(x)) -> (hex_to_bin_0 = (-1)))).
+  (* Then *)
+  When: hex_to_bin_0 < 0.
+}
+Prove: P_converted(Mchar_0, Mint_0, dst_0, src_0, i / 2).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:5ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:5ms)
+Prover Z3 4.13.3 returns Timeout (Qed:5ms) (10s)
+
+------------------------------------------------------------
+Subgoal 2/4:
+ - Post-condition for 'bad_input' 'partly_converted'
+ - Split (Goal 1/2)
+ - Split (Then)
+ - Split (Else)
+Goal Wp.Tactical.typed_hex2bin_bad_input_ensures_partly_converted-5 (generated by wp):
+Let a = shift_sint8(src_1, 1).
+Let x = Mchar_0[a].
+Let x_1 = to_uint8(x).
+Let x_2 = to_uint8(Mchar_0[src_1]).
+Let x_3 = 2 * count_0.
+Let a_1 = shift_uint8(dst_0, 0).
+Let a_2 = shift_sint8(src_0, 0).
+Assume {
+  Type: is_sint8_chunk(Mchar_0) /\ is_sint8_chunk(Mchar_1) /\
+      is_uint8_chunk(Mint_0) /\ is_sint32(hex_to_bin_0) /\
+      is_sint32(hex_to_bin_1) /\ is_uint64(count_0) /\ is_uint64(count_1) /\
+      is_sint8(x).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_0.base) <= 0) /\
+      linked(Malloc_0) /\ sconst(Mchar_1).
+  (* Goal *)
+  When: (0 <= i) /\ (i < x_3) /\ P_first_non_hex(Mchar_0, src_0, i).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_2, x_3).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a_1, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a_1, count_0, a_2, x_3).
+  (* Pre-condition for 'bad_input' *)
+  Have: !P_all_hex_digits(Mchar_1, src_0, x_3).
+  (* Then *)
+  When: count_1 != 0.
+  (* Assertion 'rte,mem_access' *)
+  Have: valid_rd(Malloc_1, src_1, 1).
+  (* Call 'hex_to_bin' *)
+  Have: (((48 <= x_2) -> ((x_2 <= 57) -> ((48 + hex_to_bin_1) = x_2)))) /\
+      (((65 <= x_2) -> ((x_2 <= 70) -> ((55 + hex_to_bin_1) = x_2)))) /\
+      (((97 <= x_2) -> ((x_2 <= 102) -> ((87 + hex_to_bin_1) = x_2)))) /\
+      (((!P_is_hex_digit(x_2)) -> (hex_to_bin_1 = (-1)))).
+  (* Else *)
+  When: 0 <= hex_to_bin_1.
+  (* Assertion 'rte,mem_access' *)
+  Have: valid_rd(Malloc_1, a, 1).
+  (* Call 'hex_to_bin' *)
+  Have: (((48 <= x_1) -> ((x_1 <= 57) -> ((48 + hex_to_bin_0) = x_1)))) /\
+      (((65 <= x_1) -> ((x_1 <= 70) -> ((55 + hex_to_bin_0) = x_1)))) /\
+      (((97 <= x_1) -> ((x_1 <= 102) -> ((87 + hex_to_bin_0) = x_1)))) /\
+      (((!P_is_hex_digit(x_1)) -> (hex_to_bin_0 = (-1)))).
+  (* Then *)
+  Have: hex_to_bin_0 < 0.
+}
+Prove: P_converted(Mchar_0, Mint_0, dst_0, src_0, i / 2).
+
+------------------------------------------------------------
+Subgoal 3/4:
+ - Post-condition for 'bad_input' 'partly_converted'
+ - Split (Goal 1/2)
+ - Split (Else)
+Goal Wp.Tactical.typed_hex2bin_bad_input_ensures_partly_converted-3 (generated by wp):
+Let x = 2 * count_0.
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_0, 0).
+Assume {
+  Type: is_sint8_chunk(Mchar_0) /\ is_sint8_chunk(Mchar_1) /\
+      is_uint8_chunk(Mint_0) /\ is_uint64(count_0).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_0.base) <= 0) /\
+      linked(Malloc_0) /\ sconst(Mchar_1).
+  (* Goal *)
+  When: (0 <= i) /\ (i < x) /\ P_first_non_hex(Mchar_0, src_0, i).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_1, x).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x).
+  (* Pre-condition for 'bad_input' *)
+  Have: !P_all_hex_digits(Mchar_1, src_0, x).
+}
+Prove: P_converted(Mchar_0, Mint_0, dst_0, src_0, i / 2).
+
+------------------------------------------------------------
+Subgoal 4/4:
+ - Post-condition for 'bad_input' 'partly_converted'
+ - Split (Goal 2/2)
+Goal Wp.Tactical.typed_hex2bin_bad_input_ensures_partly_converted-1 (generated by wp):
+Let x = 2 * count_0.
+Let a = shift_uint8(dst_0, 0).
+Let a_1 = shift_sint8(src_0, 0).
+Let a_2 = shift_uint8(dst_0, i).
+Assume {
+  Have: i < count_0.
+  Have: (i_1 / 2) <= i.
+  Type: is_sint8_chunk(Mchar_0) /\ is_sint8_chunk(Mchar_1) /\
+      is_uint8_chunk(Mint_1) /\ is_uint8_chunk(Mint_0) /\
+      is_sint32(hex_to_bin_0) /\ is_sint32(hex_to_bin_1) /\
+      is_uint64(count_0) /\ is_uint64(count_1) /\ is_sint8(Mchar_0[tmp_0_0]).
+  (* Heap *)
+  Type: (region(dst_0.base) <= 0) /\ (region(src_0.base) <= 0) /\
+      linked(Malloc_0) /\ sconst(Mchar_1).
+  (* Goal *)
+  When: (0 <= i_1) /\ (i_1 < x) /\ P_first_non_hex(Mchar_0, src_0, i_1).
+  (* Pre-condition 'src_readable' *)
+  Have: valid_rd(Malloc_0, a_1, x).
+  (* Pre-condition 'dst_writable' *)
+  Have: valid_rw(Malloc_0, a, count_0).
+  (* Pre-condition 'no_overlap' *)
+  Have: separated(a, count_0, a_1, x).
+  (* Pre-condition for 'bad_input' *)
+  Have: !P_all_hex_digits(Mchar_1, src_0, x).
+  If count_1 != 0
+  Then {
+    Let x_1 = to_uint8(Mchar_0[src_1]).
+    (* Assertion 'rte,mem_access' *)
+    Have: valid_rd(Malloc_1, src_1, 1).
+    (* Call 'hex_to_bin' *)
+    Have: (((48 <= x_1) -> ((x_1 <= 57) -> ((48 + hex_to_bin_1) = x_1)))) /\
+        (((65 <= x_1) -> ((x_1 <= 70) -> ((55 + hex_to_bin_1) = x_1)))) /\
+        (((97 <= x_1) -> ((x_1 <= 102) -> ((87 + hex_to_bin_1) = x_1)))) /\
+        (((!P_is_hex_digit(x_1)) -> (hex_to_bin_1 = (-1)))).
+    If hex_to_bin_1 < 0
+    Else {
+      Let x_2 = to_uint8(Mchar_0[tmp_0_0]).
+      Have: shift_sint8(src_1, 1) = tmp_0_0.
+      (* Assertion 'rte,mem_access' *)
+      Have: valid_rd(Malloc_1, tmp_0_0, 1).
+      (* Call 'hex_to_bin' *)
+      Have: (((48 <= x_2) -> ((x_2 <= 57) -> ((48 + hex_to_bin_0) = x_2)))) /\
+          (((65 <= x_2) -> ((x_2 <= 70) -> ((55 + hex_to_bin_0) = x_2)))) /\
+          (((97 <= x_2) -> ((x_2 <= 102) -> ((87 + hex_to_bin_0) = x_2)))) /\
+          (((!P_is_hex_digit(x_2)) -> (hex_to_bin_0 = (-1)))).
+      (* Then *)
+      Have: hex_to_bin_0 < 0.
+    }
+  }
+}
+Prove: Mint_0[a_2] = Mint_1[a_2].
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function hex_to_bin with behavior not_hex_digit
+------------------------------------------------------------
+
+Goal Post-condition for 'not_hex_digit' ("hex2bin.h", line 89) in 'hex_to_bin':
+Let x = land(223, ch_0).
+Assume {
+  Type: is_uint8(ch_0) /\ is_uint8(x).
+  (* Pre-condition for 'not_hex_digit' *)
+  Have: !P_is_hex_digit(ch_0).
+  (* Assertion 'rte,signed_overflow' *)
+  Have: (-2147483600) <= ch_0.
+  (* Assertion 'rte,signed_overflow' *)
+  Have: to_sint32(ch_0 - 48) <= 2147483646.
+  (* Assertion 'rte,signed_overflow' *)
+  Have: (-2147483591) <= ch_0.
+  (* Assertion 'rte,signed_overflow' *)
+  Have: (-2147483647) <= to_sint32(ch_0 - 57).
+  (* Assertion 'rte,signed_overflow' *)
+  Have: (-2147483583) <= x.
+  (* Assertion 'rte,signed_overflow' *)
+  Have: to_sint32(x - 65) <= 2147483636.
+  (* Assertion 'rte,signed_overflow' *)
+  Have: (-2147483578) <= x.
+  (* Assertion 'rte,signed_overflow' *)
+  Have: (-2147483647) <= to_sint32(x - 70).
+}
+Prove: to_sint32(land(to_uint32(x - 54),
+         lsr(to_uint32(land(x - 71, 64 - x)), 8))
+         + to_uint32(4294967295 + land(to_uint32(ch_0 - 47),
+             lsr(to_uint32(land(ch_0 - 58, 47 - ch_0)), 8)))) = (-1).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:2ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:2ms)
+Prover Z3 4.13.3 returns Timeout (Qed:2ms) (8.4s)
+Prover Script returns Timeout (Qed:3ms)
+
+------------------------------------------------------------
+Subgoal 1/1:
+ - Post-condition for 'not_hex_digit'
+ - Logical Shift (shift)
+ - Logical Shift (shift)
+Goal Wp.Tactical.typed_hex_to_bin_not_hex_digit_ensures-3 (generated by wp):
+Let x = land(223, ch_0).
+Assume {
+  Type: is_uint8(ch_0) /\ is_uint8(x).
+  (* Pre-condition for 'not_hex_digit' *)
+  Have: !P_is_hex_digit(ch_0).
+  (* Assertion 'rte,signed_overflow' *)
+  Have: (-2147483600) <= ch_0.
+  (* Assertion 'rte,signed_overflow' *)
+  Have: to_sint32(ch_0 - 48) <= 2147483646.
+  (* Assertion 'rte,signed_overflow' *)
+  Have: (-2147483591) <= ch_0.
+  (* Assertion 'rte,signed_overflow' *)
+  Have: (-2147483647) <= to_sint32(ch_0 - 57).
+  (* Assertion 'rte,signed_overflow' *)
+  Have: (-2147483583) <= x.
+  (* Assertion 'rte,signed_overflow' *)
+  Have: to_sint32(x - 65) <= 2147483636.
+  (* Assertion 'rte,signed_overflow' *)
+  Have: (-2147483578) <= x.
+  (* Assertion 'rte,signed_overflow' *)
+  Have: (-2147483647) <= to_sint32(x - 70).
+}
+Prove: to_sint32(land(to_uint32(x - 54), to_uint32(land(x - 71, 64 - x))
+         / 256)
+         + to_uint32(4294967295 + land(to_uint32(ch_0 - 47),
+             to_uint32(land(ch_0 - 58, 47 - ch_0)) / 256))) = (-1).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:0.65ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:0.65ms)
+Prover Z3 4.13.3 returns Failed
+out of memory
+
+------------------------------------------------------------

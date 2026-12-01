@@ -764,3 +764,264 @@ works in place); requiring all 2*count characters readable (the code stops
 at the first bad one); and whether the baseline should include the AI's
 loop invariants (I think it should, so leftover goals reflect solver
 limits, not missing annotations).
+
+### 2026-12-01 09:31: hex2bin spec frozen; experiment A baseline
+
+David reviewed `proofs/hex2bin/hex2bin.h` and approved it as drafted in
+98fe42b, keeping `no_overlap`, `src_readable`, and `partly_converted`.
+It's now frozen: changing it from here on would need his approval and a
+note here. (The `int_sqrt` spec is still under review.)
+
+Q: do unguarded predicates (e.g., `all_hex_digits` with n <= 0) matter?
+No: they're formulas, so n <= 0 just makes them vacuously true (and
+`count == 0` should succeed). Guards matter for *recursive* logic
+functions, which WP turns into axioms; an unguarded one can be
+inconsistent. `pow2` has its guard. Added `-wp-smoke-tests` to the
+baseline to catch contradictory preconditions or invariants.
+
+Baseline script: `proofs/hex2bin/baseline.sh`, reports in
+`proofs/hex2bin/baseline/`. Run 0 is the code with no loop invariants
+(no AI help at all).
+
+### 2026-12-01 09:42: int_sqrt spec frozen
+
+David approved `proofs/int_sqrt/int_sqrt.h` as drafted in 98fe42b
+(including the trusted `__fls` contract and the 64-bit `long`
+assumption). It's now frozen too.
+
+hex2bin baseline run 0 (no loop invariants; 10 s timeout; 12 min wall
+clock for both runs, on this 4-core VM):
+
+| Run | Proved | Unproved |
+|---|---|---|
+| Alt-Ergo, Z3, CVC5 | 47 / 71 | all 4 `hex_to_bin` behaviors; 20 `hex2bin` |
+| same + `-wp-auto` (split, bitrange, bitwised, range, mod) | 50 / 71 | `hex_to_bin` `not_hex_digit`; 20 `hex2bin` |
+
+Smoke tests: 16 / 16 (no contradictory preconditions). WP's bit tactics
+prove 3 of the 4 `hex_to_bin` cases. The `hex2bin` failures are expected
+without loop invariants. Reports: `proofs/hex2bin/baseline/`.
+
+int_sqrt baseline run 0 (no loop invariants; 3.3 min): solvers 18 / 22;
+plus `-wp-auto` 19 / 22; smoke tests 9 / 9. Z3 ran out of memory on some
+goals (reported as "Failed").
+
+Process notes:
+
+- The `-wp-auto` runs above used only 5 strategies, one of them a
+  misspelling WP ignored (`wp:mod`). WP 33 has 8 (`frama-c -wp-auto ?`),
+  so I'm rerunning with all of them (`noinv-auto`); the 5-strategy
+  reports are kept as `noinv-auto5.txt`.
+- The baseline is now one shared script, `tools/baseline.sh DIR FILE
+  noinv|inv`: `noinv` strips all ACSL from the C file (so it's the frozen
+  spec alone), and `inv` uses the file with the AI's loop invariants.
+  I'm running both, so we can report either.
+- `tools/check-unmodified.sh` treated a one-line `/*@ ... */` as the start
+  of a multi-line block, and so deleted code after a one-line ghost
+  statement (it reported a mismatch, so no false "OK"). Fixed.
+- I edited `int_sqrt.c` while its baseline was running. Both runs had
+  already parsed it (09:45:09, vs. the edit at 09:45:23), so the reports
+  are of the original file, but I won't edit a file while a run uses it.
+
+### 2026-12-01 09:44: experiment A and B, attempt 1 (loop annotations)
+
+Experiment effort starts with writing loop annotations, at 09:44 for
+`hex2bin` (A) and 09:45 for `int_sqrt` (B); each took a few minutes of
+my reasoning, no tool runs.
+
+- `hex2bin`: invariants relating `dst`, `src`, and `count` to the number
+  of pairs done, plus "the first i pairs are hex digits and converted"
+  and "the rest of `dst` is unchanged", with `loop assigns` and `loop
+  variant count`.
+- `int_sqrt`: the classic invariant for this digit-by-digit square root.
+  With a ghost variable `s` (the root so far): while `m != 0`, `m` is a
+  power of 4, `y == 4*s*m`, and `s*s*4m <= X < (s+1)*(s+1)*4m`, where `X`
+  is the original `x` and `x == X - s*s*4m`; when `m == 0`, `y == s`
+  and `s*s <= X < (s+1)*(s+1)`. Variant `m`.
+
+Baseline with the AI's loop invariants (`inv`), and the rest of `noinv`
+with all 8 WP strategies:
+
+| | noinv solvers | noinv auto | inv solvers | inv auto |
+|---|---|---|---|---|
+| hex2bin | 47 / 71 | 51 / 71 | 86 / 92 | 90 / 92 |
+| int_sqrt | 18 / 22 | 19 / 22 | 26 / 32 | 28 / 32 |
+
+(`hex2bin` `inv` is after attempt 2 below; attempt 1's invariants gave
+84 / 92 and 88 / 92.) Smoke tests passed in every run.
+
+**What the AI contributed (the point of the experiment).** Each item is
+something I (the AI) wrote; the deterministic tools (WP, SMT solvers,
+Rocq's checker) then did or checked the work. I think this is the key
+result if it holds up: the AI's job is often to make the automatic tools
+effective (by supplying invariants, lemmas, and proof structure), not to
+replace them.
+
+1. **Loop invariants** (attempt 1, 09:44 to 09:47): for both functions.
+   Without them neither loop is provable at all.
+2. **Invariant fix** (hex2bin attempt 2, 10:02): reading WP's unproved
+   goals, I saw that `dst - \at(dst, Pre)` doesn't tell WP the pointer
+   stays in the same memory block, so the solvers couldn't show `*dst`
+   is valid. Restating progress via `count` fixed two goals.
+3. **Ghost variable type fix** (int_sqrt, 10:02): Frama-C rejected a
+   ghost of logic type `integer`; changed to `unsigned long`.
+4. **The `nibbles` lemma** (hex2bin, 10:22): I added an ACSL lemma,
+   `0 <= hi, lo < 16 ==> ((hi << 4) | lo) == 16*hi + lo`, so the one bit
+   fact the solvers can't do is isolated in a small, readable statement
+   (to be proved in Rocq), and the solvers can use it for the
+   memory-heavy invariant goal.
+5. **A Rocq proof of int_sqrt's `finished_preserved`** (10:30 to 10:33,
+   3 compile attempts: a beta-reduction issue, `-1` parsed as
+   `Z.opp 1`, and Lia not imported in goal files). It uses helper facts
+   (`L_pow2 n = 2^n` by induction; `lsr`/`lsl` as division and
+   multiplication; `to_uint64 v = v` in range), a 32-case enumeration to
+   show `m == 1` on the last iteration, and `nia`.
+6. **Dead end** (10:33 to 10:44): one big Rocq proof of
+   `scaled_preserved` by splitting into 32 values of `m` and running
+   `nia` on each. It took about 80 s per attempt and some case failed,
+   probably the no-wraparound bound for `b = y + m`, which `nia`
+   finds hard inside a goal with ~30 hypotheses. When David asked if I
+   was stuck, I proposed proving a general helper (the no-wraparound
+   bound) first; he agreed and pushed further: add any other helpers
+   likely to help, and break the work into smaller pieces generally.
+7. **int_sqrt helper lemmas** (10:46): I added five ACSL lemmas in
+   `int_sqrt.c`: `pow4_step`, `pow4_range`, `shift_pow4` (`m >> 2` for a
+   power of 4), `no_wrap` (`y + m` can't wrap), and `root_small` (the
+   ghost `s` fits). Each is a small, pure math fact, proved separately
+   (SMT if it can, Rocq if not), so the solvers can then handle the
+   loop goals. This also makes the proof easier to read and review.
+
+**Guiding principle (David, 2026-12-01).** The AI's job is to verify that
+the code meets its requirements, *or* reveal the code's shortcomings. As
+much as possible it should offload work to deterministic programs (SMT
+solvers, WP's tactics, computation inside Rocq) for efficiency. Using an
+interactive prover is fine when it's needed, but we try to limit it,
+since proving a claim with a fully automated tool is faster and less
+effort.
+
+### 2026-12-01 10:59 to 11:47: experiment B (int_sqrt) proved
+
+Result: **50 / 50 goals proved** (11:47), smoke tests 9 / 9: Qed 16,
+Alt-Ergo 12, CVC5 9, Z3 10, Rocq 3. All five helper lemmas from 10:46
+were proved by SMT (Alt-Ergo 3, CVC5 2, each under 1 s), but they
+weren't enough on their own: the solvers still couldn't do the loop
+goals, because each goal mixed shifts, WP's `land` form of `m >> 2 ==
+0`, `to_uint64` wrappers, and nonlinear algebra.
+
+What I (the AI) did, in order, each followed by a solvers-only WP run
+(about 2 to 4 min each):
+
+1. 11:01: **step assertions** in the loop body (`no_wrap`, `halved`,
+   `step`, `quartered`), splitting the iteration into small facts, plus
+   lemma `init_pow4` (the initial `m` is a power of 4). SMT then proved
+   `scaled_preserved`, `finished_preserved`, and
+   `m_power_of_4_established`; 28 / 33.
+2. 11:03 to 11:07: split `step` into three assertions (two syntax
+   errors on the way: ACSL allows one assertion per comment, and a
+   comment-only `//@` is an error; `check-unmodified.sh` rightly
+   rejected a plain `//` comment I'd added among the code), plus lemmas
+   `quarter` and `pow4_next` stated in WP's own form of the shift test.
+   31 / 37.
+3. 11:11 to 11:21: per-branch remainder facts (`halved_rest`,
+   `taken_rest`), restated `quarter` exactly as WP's goal, strengthened
+   `init_pow4` with `pow2(f+1) <= 4*m`, and added `y_fits` and `s_small`.
+   38 / 41: left were `step_y` (all three solvers fail even at 60 s,
+   though it's simple once the `to_uint64` wrappers are gone) and the
+   lemmas `init_pow4` and `quarter`.
+4. 11:22 to 11:24: **Rocq for those three**, each small: `quarter` and
+   `init_pow4` by computing all 32 or 64 cases (`vm_compute`), `step_y`
+   by removing the wrappers and `ring`. Each checks in under 1 s; about
+   6 compile attempts in all (scope and parenthesis slips). The earlier
+   Rocq proof of `finished_preserved` became unnecessary (SMT now proves
+   it) and was dropped.
+5. A full run at 10 s timeouts gave 49 / 50 (`scaled_preserved` needs
+   more than 10 s), so the prove scripts now use 30 s.
+
+So, I think the division of labor for B came out as intended: the AI
+wrote 6 lemmas and 10 assertions (all small and readable), the solvers
+did almost all of the proving, and Rocq handled 3 goals by computation
+or `ring`.
+
+Tooling: `rocq/tools/check-assumptions.sh` now allows only what WP
+itself declares in a goal file (translations of ACSL definitions, and
+earlier ACSL lemmas, which WP proves as their own goals) plus the
+realization's base axioms, and fails otherwise (a planted `Admitted`
+is caught). Since ACSL *axioms* would also appear as goal-file axioms,
+the prove scripts refuse sources that contain them.
+
+hex2bin (A), meanwhile: Rocq proofs of the `nibbles` lemma (all 256
+cases, under 1 s) and `hex_to_bin`'s `not_hex_digit` (all 256 bytes,
+under 1 s), first try apart from a scope slip. Full run pending.
+
+### 2026-12-01 11:47 to 12:16: both experiments fully proved
+
+Final runs with `proofs/*/prove.sh` (30 s timeouts; every goal, RTE
+goals and smoke tests included; Rocq proofs pass the assumption check):
+
+| | Goals | Qed | Alt-Ergo | Z3 | CVC5 | WP tactics | Rocq | Smoke | Run time |
+|---|---|---|---|---|---|---|---|---|---|
+| hex2bin (A) | 97 / 97 | 48 | 25 | 13 | 3 | 4 | 2 | 16 / 16 | 8 min |
+| int_sqrt (B) | 50 / 50 | 16 | 13 | 8 | 10 | 0 | 3 | 9 / 9 | 13 min |
+
+hex2bin's last goal (`converted_so_far` preserved) still failed at 11:52
+even with the `nibbles` lemma: WP stores the byte as
+`lor(to_uint8(lo), to_uint8(lsl(hi, 4)))`, and the solvers didn't know
+`lsl(hi, 4) == 16*hi` (needed to drop the cast), nor how `hi` and `lo`
+relate to `hex_value` of the two source characters. I (the AI) added
+four assertions before the store (12:05 to 12:07): `digits` (both are
+0..15), `shifted` (`hi << 4 == 16*hi`), `byte` (the `nibbles` fact), and
+`value` (`16*hi + lo` in terms of `hex_value` of `src[-2]` and
+`src[-1]`). The solvers then proved the invariant; `shifted` itself was
+proved by WP's tactics (`-wp-auto`) in the full run, so no more Rocq.
+
+AI-written annotations, final count:
+
+- hex2bin: 6 loop invariants (plus `loop assigns` and `loop variant`),
+  1 lemma, 4 assertions; Rocq proofs for the lemma and for
+  `hex_to_bin`'s `not_hex_digit` (both by computing all 256 cases).
+- int_sqrt: 1 ghost variable with 2 ghost updates, 4 invariants (plus
+  `loop assigns`/`loop variant`), 8 lemmas, 10 assertions; Rocq proofs
+  for 2 lemmas (by computing all cases) and 1 assertion (`ring`).
+
+Wall-clock time for the experiments, from the first loop annotation
+(09:44) to both proved (12:16): about 2.5 hours, shared between A and B
+and including baseline runs, tooling fixes, and waiting on runs; the
+proof runs themselves take 8 and 13 minutes.
+
+Not yet done: a clean rerun of both from scratch (e.g., `make`
+targets), deleting the unused helper lemmas if any (e.g., `pow4_step`
+and `shift_pow4` may no longer be needed; I haven't checked), and a
+review of the added annotations by David.
+
+### 2026-12-01 12:16: summary of experiments A and B, and the human's role
+
+**Time.** About 2.5 hours of wall-clock time from the first loop
+annotation (09:44) to both functions fully proved (12:16), for A and B
+together. That includes the baselines (about 35 min of runs, partly
+overlapping my work), tooling fixes, and waiting on proof runs (the
+final runs take 8 and 13 min). Spec drafting and review came before
+this and aren't included.
+
+**How it went.** A went smoothly: one invariant fix (pointer
+arithmetic WP couldn't use), one lemma, and four assertions; Rocq only
+for two facts about bytes, each proved by computing all 256 cases. B
+was harder. My first plan, one large Rocq proof per hard loop goal, did
+work for one goal, but the next took about 80 s per attempt and kept
+failing. The approach that worked was to break the loop body into small
+assertions and lemmas, each easy for an SMT solver, and use Rocq only
+for the few pure facts left (computation over at most 64 cases, or
+`ring`). I think the lesson is that the AI's most valuable output was
+the *decomposition*, not the interactive proofs; the decomposition is
+what let the deterministic tools do the work.
+
+**The human's role.** David reviewed and froze the specs (he made no
+changes) and gave process direction: e.g., log effort, prefer automated
+tools over interactive proof, record AI contributions. He gave
+essentially no guidance on the proofs themselves. The one exception:
+when I proposed proving a general helper lemma for B, he agreed and
+encouraged going further (more helpers, smaller pieces). The invariants,
+lemmas, assertions, and Rocq proofs were all written by the AI.
+
+**Helper lemmas stay.** Some lemmas (e.g., `pow4_step`, `shift_pow4`) may
+no longer be needed for the current proof, but we're keeping them: they
+document facts about the algorithm and may help re-prove the code after
+it changes, and they cost little (each is proved by SMT in under 1 s).

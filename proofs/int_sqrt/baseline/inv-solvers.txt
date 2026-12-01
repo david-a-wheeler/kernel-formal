@@ -1,0 +1,272 @@
+[kernel] Parsing int_sqrt.c (with preprocessing)
+[wp] Running WP plugin...
+[wp] Warning: Skipped RTE guards: unaligned pointers (\aligned not supported)
+[wp] Warning: Skipped RTE guards: invalid function pointer calls (\valid_function not supported)
+[rte:annot] annotating function int_sqrt
+[wp] 32 goals scheduled
+[wp] [Timeout] typed_int_sqrt_assert_rte_shift (Qed 3ms) (Z3)
+[wp] [Timeout] typed_int_sqrt_loop_invariant_finished_preserved (Qed 25ms) (Z3)
+[wp] [Timeout] typed_int_sqrt_loop_invariant_m_power_of_4_established (Qed 4ms) (Alt-Ergo)
+[wp] [Timeout] typed_int_sqrt_loop_invariant_m_power_of_4_preserved (Qed 26ms) (Alt-Ergo)
+[wp] [Timeout] typed_int_sqrt_loop_invariant_scaled_established (Qed 5ms) (Z3)
+[wp] [Timeout] typed_int_sqrt_loop_invariant_scaled_preserved (Qed 36ms) (CVC5)
+[wp] Proved goals:   26 / 32
+  Qed:              14 (1ms-7ms-40ms)
+  Alt-Ergo 2.4.3:    2 (17ms-36ms)
+  CVC5 1.3.2:        3
+  Z3 4.13.3:         7 (9ms)
+  Timeout:           6
+  Smoke Tests:       9 / 9
+------------------------------------------------------------
+  Function int_sqrt
+------------------------------------------------------------
+
+Goal Assertion 'rte,shift' ("int_sqrt.c", line 15):
+Let x_1 = land(4294967294, tmp_0).
+Assume {
+  Type: is_uint32(tmp_0) /\ is_uint64(x).
+  (* Else *)
+  Have: 2 <= x.
+  (* Call '__fls' *)
+  Have: (x != 0) /\ (0 <= tmp_0) /\ (L_pow2(tmp_0) <= x) /\
+      (x < L_pow2(1 + tmp_0)) /\ (tmp_0 <= 63).
+}
+Prove: (0 <= x_1) /\ (x_1 <= 63).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:3ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:3ms)
+Prover Z3 4.13.3 returns Timeout (Qed:3ms) (8.7s)
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function int_sqrt
+------------------------------------------------------------
+
+Goal Preservation of Invariant 'finished' ("int_sqrt.c", lines 28-29):
+Let x_3 = L_pow2(2 * i).
+Let x_4 = 4 * (s_2 * x_3).
+Let x_5 = s_2 * s_2 * x_3.
+Let x_6 = 1 + s_2.
+Let x_7 = land(4294967294, __fls_0).
+Let x_8 = to_uint64(lsl(1, x_7)).
+Let x_9 = 1 + s.
+Assume {
+  Type: is_uint32(__fls_0) /\ is_uint64(s) /\ is_uint64(s_1) /\
+      is_uint64(s_2) /\ is_uint64(x) /\ is_uint64(x_2) /\ is_uint64(x_1) /\
+      is_uint64(y) /\ is_uint64(y_1) /\ is_uint64(x_3) /\ is_uint64(x_4) /\
+      is_uint64(lsr(x_4, 1)) /\ is_uint64(x_1 - (4 * x_5)).
+  (* Else *)
+  Have: 2 <= x_1.
+  (* Call '__fls' *)
+  Have: (x_1 != 0) /\ (0 <= __fls_0) /\ (L_pow2(__fls_0) <= x_1) /\
+      (x_1 < L_pow2(1 + __fls_0)) /\ (__fls_0 <= 63).
+  (* Assertion 'rte,shift' *)
+  Have: (0 <= x_7) /\ (x_7 <= 63).
+  (* Invariant 'm_power_of_4' *)
+  Have: (x_8 = 0) \/
+      (exists i_1 : Z. (x_8 = L_pow2(2 * i_1)) /\ (0 <= i_1) /\ (i_1 <= 31)).
+  (* Invariant 'scaled' *)
+  Have: ((x_8 != 0) -> (x_1 < (4 * x_8))).
+  (* Invariant 'finished' *)
+  Have: ((x_8 = 0) -> (x_1 <= 0)).
+  (* Invariant 'm_power_of_4' *)
+  Have: (0 <= i) /\ (i <= 31).
+  (* Invariant 's_nonneg' *)
+  Have: 0 <= s_2.
+  (* Invariant 'scaled' *)
+  Have: x_1 < (4 * (x_3 * x_6 * x_6)).
+  (* Then *)
+  Have: x_3 != 0.
+  If ((4 * x_5) + to_uint64(x_3 + x_4)) <= x_1
+  Then {
+    Have: (to_uint64(2 * s_2) = s_1) /\ (lsr(x_4, 1) = y_1) /\
+        ((x_2 + (4 * x_5)) = x_1).
+    Have: to_uint64(x_2 - to_uint64(x_3 + x_4)) = x.
+    Have: to_uint64(y_1 + x_3) = y.
+    Have: to_uint64(1 + s_1) = s.
+  }
+  Else {
+    Have: (to_uint64(2 * s_2) = s) /\ (lsr(x_4, 1) = y) /\
+        ((x + (4 * x_5)) = x_1).
+  }
+  Have: land(18446744073709551612, x_3) = 0.
+  (* Invariant 's_nonneg' *)
+  Have: 0 <= s.
+}
+Prove: (y = s) /\ ((x + (s * s)) = x_1) /\ (x_1 < (x_9 * x_9)).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:25ms) (10s)
+Prover CVC5 1.3.2 returns Timeout (Qed:25ms) (8.2s)
+Prover Z3 4.13.3 returns Timeout (Qed:25ms) (7.8s)
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function int_sqrt
+------------------------------------------------------------
+
+Goal Establishment of Invariant 'm_power_of_4' ("int_sqrt.c", line 22):
+Let x_1 = land(4294967294, __fls_0).
+Let x_2 = to_uint64(lsl(1, x_1)).
+Assume {
+  Type: is_uint32(__fls_0) /\ is_uint64(x).
+  (* Else *)
+  Have: 2 <= x.
+  (* Call '__fls' *)
+  Have: (x != 0) /\ (0 <= __fls_0) /\ (L_pow2(__fls_0) <= x) /\
+      (x < L_pow2(1 + __fls_0)) /\ (__fls_0 <= 63).
+  (* Assertion 'rte,shift' *)
+  Have: (0 <= x_1) /\ (x_1 <= 63).
+}
+Prove: (x_2 = 0) \/
+    (exists i : Z. (x_2 = L_pow2(2 * i)) /\ (0 <= i) /\ (i <= 31)).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:4ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:4ms)
+Prover Z3 4.13.3 returns Failed
+out of memory
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function int_sqrt
+------------------------------------------------------------
+
+Goal Preservation of Invariant 'm_power_of_4' ("int_sqrt.c", line 22):
+Let x_3 = L_pow2(2 * i).
+Let x_4 = 4 * (s * x_3).
+Let x_5 = s * s * x_3.
+Let x_6 = 1 + s.
+Let x_7 = land(4294967294, __fls_0).
+Let x_8 = to_uint64(lsl(1, x_7)).
+Let x_9 = lsr(x_3, 2).
+Assume {
+  Type: is_uint32(__fls_0) /\ is_uint64(s) /\ is_uint64(x) /\
+      is_uint64(x_1) /\ is_uint64(x_2) /\ is_uint64(x_3) /\ is_uint64(x_9) /\
+      is_uint64(x_4) /\ is_uint64(lsr(x_4, 1)) /\ is_uint64(x_2 - (4 * x_5)).
+  (* Else *)
+  Have: 2 <= x_2.
+  (* Call '__fls' *)
+  Have: (x_2 != 0) /\ (0 <= __fls_0) /\ (L_pow2(__fls_0) <= x_2) /\
+      (x_2 < L_pow2(1 + __fls_0)) /\ (__fls_0 <= 63).
+  (* Assertion 'rte,shift' *)
+  Have: (0 <= x_7) /\ (x_7 <= 63).
+  (* Invariant 'm_power_of_4' *)
+  Have: (x_8 = 0) \/
+      (exists i_1 : Z. (x_8 = L_pow2(2 * i_1)) /\ (0 <= i_1) /\ (i_1 <= 31)).
+  (* Invariant 'scaled' *)
+  Have: ((x_8 != 0) -> (x_2 < (4 * x_8))).
+  (* Invariant 'finished' *)
+  Have: ((x_8 = 0) -> (x_2 <= 0)).
+  (* Invariant 'm_power_of_4' *)
+  Have: (0 <= i) /\ (i <= 31).
+  (* Invariant 's_nonneg' *)
+  Have: 0 <= s.
+  (* Invariant 'scaled' *)
+  Have: x_2 < (4 * (x_3 * x_6 * x_6)).
+  (* Then *)
+  Have: x_3 != 0.
+  If ((4 * x_5) + to_uint64(x_3 + x_4)) <= x_2
+  Then {
+    Have: (x_1 + (4 * x_5)) = x_2.
+    Have: to_uint64(x_2 - (4 * x_5) - to_uint64(x_3 + x_4)) = x.
+  }
+  Else { Have: (x + (4 * x_5)) = x_2. }
+}
+Prove: (land(18446744073709551612, x_3) = 0) \/
+    (exists i_1 : Z. (x_9 = L_pow2(2 * i_1)) /\ (0 <= i_1) /\ (i_1 <= 31)).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:26ms) (10s)
+Prover CVC5 1.3.2 returns Timeout (Qed:26ms) (10s)
+Prover Z3 4.13.3 returns Failed
+out of memory
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function int_sqrt
+------------------------------------------------------------
+
+Goal Establishment of Invariant 'scaled' ("int_sqrt.c", lines 25-26):
+Let x_1 = land(4294967294, __fls_0).
+Let x_2 = to_uint64(lsl(1, x_1)).
+Assume {
+  Type: is_uint32(__fls_0) /\ is_uint64(x).
+  (* Goal *)
+  When: x_2 != 0.
+  (* Else *)
+  Have: 2 <= x.
+  (* Call '__fls' *)
+  Have: (x != 0) /\ (0 <= __fls_0) /\ (L_pow2(__fls_0) <= x) /\
+      (x < L_pow2(1 + __fls_0)) /\ (__fls_0 <= 63).
+  (* Assertion 'rte,shift' *)
+  Have: (0 <= x_1) /\ (x_1 <= 63).
+  (* Invariant 'm_power_of_4' *)
+  Have: (x_2 = L_pow2(2 * i)) /\ (0 <= i) /\ (i <= 31).
+}
+Prove: x < (4 * x_2).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:5ms) (10s)
+Prover CVC5 1.3.2 returns Unknown (Qed:5ms)
+Prover Z3 4.13.3 returns Timeout (Qed:5ms) (7.9s)
+
+------------------------------------------------------------
+------------------------------------------------------------
+  Function int_sqrt
+------------------------------------------------------------
+
+Goal Preservation of Invariant 'scaled' ("int_sqrt.c", lines 25-26):
+Let x_3 = L_pow2(2 * i).
+Let x_4 = lsr(x_3, 2).
+Let x_5 = 4 * (s_2 * x_3).
+Let x_6 = s_2 * s_2 * x_3.
+Let x_7 = 1 + s_2.
+Let x_8 = land(4294967294, __fls_0).
+Let x_9 = to_uint64(lsl(1, x_8)).
+Let x_10 = 1 + s.
+Assume {
+  Type: is_uint32(__fls_0) /\ is_uint64(s) /\ is_uint64(s_1) /\
+      is_uint64(s_2) /\ is_uint64(x) /\ is_uint64(x_2) /\ is_uint64(x_1) /\
+      is_uint64(y) /\ is_uint64(y_1) /\ is_uint64(x_3) /\ is_uint64(x_4) /\
+      is_uint64(x_5) /\ is_uint64(lsr(x_5, 1)) /\ is_uint64(x_1 - (4 * x_6)).
+  (* Goal *)
+  When: land(18446744073709551612, x_3) != 0.
+  (* Else *)
+  Have: 2 <= x_1.
+  (* Call '__fls' *)
+  Have: (x_1 != 0) /\ (0 <= __fls_0) /\ (L_pow2(__fls_0) <= x_1) /\
+      (x_1 < L_pow2(1 + __fls_0)) /\ (__fls_0 <= 63).
+  (* Assertion 'rte,shift' *)
+  Have: (0 <= x_8) /\ (x_8 <= 63).
+  (* Invariant 'm_power_of_4' *)
+  Have: (x_9 = 0) \/
+      (exists i_2 : Z. (x_9 = L_pow2(2 * i_2)) /\ (0 <= i_2) /\ (i_2 <= 31)).
+  (* Invariant 'scaled' *)
+  Have: ((x_9 != 0) -> (x_1 < (4 * x_9))).
+  (* Invariant 'finished' *)
+  Have: ((x_9 = 0) -> (x_1 <= 0)).
+  (* Invariant 'm_power_of_4' *)
+  Have: (0 <= i) /\ (i <= 31).
+  (* Invariant 's_nonneg' *)
+  Have: 0 <= s_2.
+  (* Invariant 'scaled' *)
+  Have: x_1 < (4 * (x_3 * x_7 * x_7)).
+  (* Then *)
+  Have: x_3 != 0.
+  If ((4 * x_6) + to_uint64(x_3 + x_5)) <= x_1
+  Then {
+    Have: (to_uint64(2 * s_2) = s_1) /\ (lsr(x_5, 1) = y_1) /\
+        ((x_2 + (4 * x_6)) = x_1).
+    Have: to_uint64(x_2 - to_uint64(x_3 + x_5)) = x.
+    Have: to_uint64(y_1 + x_3) = y.
+    Have: to_uint64(1 + s_1) = s.
+  }
+  Else {
+    Have: (to_uint64(2 * s_2) = s) /\ (lsr(x_5, 1) = y) /\
+        ((x + (4 * x_6)) = x_1).
+  }
+  (* Invariant 'm_power_of_4' *)
+  Have: (x_4 = L_pow2(2 * i_1)) /\ (0 <= i_1) /\ (i_1 <= 31).
+  (* Invariant 's_nonneg' *)
+  Have: 0 <= s.
+}
+Prove: ((4 * (s * x_4)) = y) /\ ((x + (4 * (s * s * x_4))) = x_1) /\
+    (x_1 < (4 * (x_4 * x_10 * x_10))).
+Prover Alt-Ergo 2.4.3 returns Timeout (Qed:36ms) (10s)
+Prover CVC5 1.3.2 returns Timeout (Qed:36ms) (8.5s)
+Prover Z3 4.13.3 returns Failed
+out of memory
+
+------------------------------------------------------------
