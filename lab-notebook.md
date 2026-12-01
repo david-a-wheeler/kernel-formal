@@ -1142,9 +1142,20 @@ formal methods, and since the AI can draft the specs (it did here), the
 remaining human work is review, not authoring.
 
 **Where the AI helped most.** Our starting hypothesis was that AI would
-write the interactive (Rocq) proofs that automated tools can't. That
-happened, but only for 5 goals, each small (mostly computing every
-case). The bigger contribution was the AI writing what makes the
+write the interactive (Rocq) proofs that automated tools can't. In the
+*final* proofs that happened for only 5 goals, each small (mostly
+computing every case). But the AI's first instinct was interactive
+proof, and it took a while to find the more efficient approach: for
+`int_sqrt` it first wrote a complete Rocq proof of one loop goal (later
+unnecessary, and dropped) and spent about 11 minutes on a brute-force
+Rocq proof of another that never worked, before switching to breaking
+the loop into small steps the solvers could prove (it proposed a
+general helper lemma; David encouraged going further). Later it wrote
+another Rocq proof (`shl4`, now in `archive/`) that wasn't needed. And
+the one-time realization of WP's bit theories took 15 hand-written Rocq
+proofs plus the tactic templates for the other 73. So the approach was
+learned during the experiment; I think a future run could start with it.
+The bigger contribution was the AI writing what makes the
 automated tools succeed: loop invariants, assertions that break a hard
 step into small ones, and lemmas stated in the form the tools need. I
 think that's the more important finding: AI makes the cheap,
