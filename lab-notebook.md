@@ -1189,3 +1189,35 @@ tactic runner).
 **In one sentence:** for these kernel functions, AI turned partial
 automated proofs into complete machine-checked ones with zero human time
 spent on the proofs; the human's role was reviewing the specifications.
+
+### 2026-12-01: review checklist, and closing two gaps
+
+David asked what to review to be sure these functions are really
+proved. The AI's annotations (invariants, assertions, lemmas, Rocq
+proofs) don't need review for soundness, since WP proves all of them;
+review should target what's *assumed*: the specs (preconditions, the
+trusted `__fls` contract, 64-bit `long`), that nothing else is assumed,
+that the proved code is the kernel's, WP's memory model, and our
+realization's definitions of the bit operations (5 goals rely on them).
+
+I'd flagged that WP's Typed memory model assumes `char` and `unsigned
+char` memory never alias; David pointed out that's no problem, since
+`no_overlap` is a stated precondition every caller must prove. Agreed.
+
+Two gaps closed:
+
+- **Hidden code.** `tools/check-unmodified.sh` deleted any line starting
+  with an ACSL comment, so C code after the comment's `*/` on the same
+  line would have been hidden from the comparison. It now fails if any
+  text follows an ACSL comment's closing `*/`. Tested with three plants
+  (one-line and multi-line comments followed by code, and code followed
+  by a comment); all are caught. `proofs/memchr/check-unmodified.sh` had
+  its own older copy (with the same weakness, and the one-line bug fixed
+  earlier for the shared tool); it now uses the shared tool.
+- **Assumed ACSL.** The prove scripts call `check_acsl_trust` (in
+  `tools/setup.sh`), which refuses `axiom`/`axiomatic` and `admit`
+  anywhere, and `requires`/`assumes` in the `.c` files, so the only
+  contracts are the reviewed ones in the `.h` files. (I'm not sure WP
+  leaves a statement contract's `requires` unproved, but banning it is
+  cheap.) Tested with a planted `admit`, statement `requires`, and
+  `axiom`; all are caught.

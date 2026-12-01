@@ -10,17 +10,41 @@ set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
 kernel="${KERNEL_DIR:-$root/linux}"
 krel="$1"; kfile="$kernel/$1"; ours="$2"; shift 2
-# Delete ACSL: one-line and multi-line /*@ ... */ blocks that start a
-# line, and //@ lines.
-strip_acsl() { sed -e '/^[[:space:]]*\/\*@.*\*\//d' -e '/^[[:space:]]*\/\*@/,/\*\//d' -e '/^[[:space:]]*\/\/@/d'; }
+# Delete ACSL: //@ lines, and /*@ ... */ comments (one line or several)
+# that start a line. Fail if any text follows an ACSL comment's closing
+# */ on the same line, since deleting that line would hide C code from
+# this comparison. (A line with C code *before* /*@ isn't deleted, so it
+# shows up as a mismatch.)
+strip_acsl() {
+  awk '
+    function after_close(s) { return substr(s, index(s, "*/") + 2) }
+    function check(s) {
+      if (after_close(s) ~ /[^ \t]/) {
+        printf "check-unmodified: %s:%d: text after an ACSL comment'"'"'s */\n", FILENAME, NR > "/dev/stderr"
+        bad = 1
+      }
+    }
+    inblock { if (index($0, "*/")) { check($0); inblock = 0 }; next }
+    /^[ \t]*\/\*@/ {
+      rest = substr($0, index($0, "/*@") + 3)
+      if (index(rest, "*/")) check(rest); else inblock = 1
+      next
+    }
+    /^[ \t]*\/\/@/ { next }
+    { print }
+    END { if (inblock) { printf "check-unmodified: %s: unclosed /*@\n", FILENAME > "/dev/stderr"; bad = 1 }
+          exit bad }
+  ' "$1"
+}
 fn() { sed -n "/^[a-z][a-z0-9_ *]*[ *]$1(/,/^}/p"; }
 mkdir -p "$root/.tmp"  # gitignored, so a fresh clone lacks it
 tmp="$(mktemp -d "$root/.tmp/check-unmodified.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
+strip_acsl "$ours" > "$tmp/stripped" || exit 1
 status=0
 for name in "$@"; do
   fn "$name" < "$kfile" > "$tmp/kernel"
-  strip_acsl < "$ours" | fn "$name" > "$tmp/ours"
+  fn "$name" < "$tmp/stripped" > "$tmp/ours"
   if [ ! -s "$tmp/kernel" ]; then
     echo "MISSING: $name not found in $kfile" >&2; status=1
   elif diff -u "$tmp/kernel" "$tmp/ours"; then

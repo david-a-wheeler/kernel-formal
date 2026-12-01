@@ -15,6 +15,7 @@ root="$(cd ../.. && pwd)"
 . "$root/tools/setup.sh"
 
 ./check-unmodified.sh
+check_acsl_trust memchr.c memchr.h
 out="$("$root/tools/memwatch.py" frama-c -cpp-extra-args="-I." memchr.c \
   -wp -wp-rte -wp-fct memchr -wp-model Bytes \
   -wp-prover alt-ergo,z3,cvc5 -wp-timeout 10 -wp-memlimit 1000 -wp-par "${KF_WP_PAR:-1}" -wp-cache none \

@@ -3,9 +3,9 @@
 # SMT solvers and WP's tactics, plus Rocq for goals with a proof script in
 # wp-session/interactive/ (using our realization of WP's bit theories).
 # WP counts an "Admitted." proof as proved, so we also check what each
-# Rocq proof assumes (rocq/tools/check-assumptions.sh). That check trusts
-# ACSL lemmas, which WP proves as separate goals, so we also refuse ACSL
-# axioms, which WP doesn't prove. Extra arguments go to frama-c (e.g.,
+# Rocq proof assumes (rocq/tools/check-assumptions.sh), and refuse ACSL
+# that would be assumed rather than proved (check_acsl_trust in
+# tools/setup.sh). Extra arguments go to frama-c (e.g.,
 # -wp-interactive update to create Rocq stubs). tools/memwatch.py stops
 # a run that uses too much memory in total (KF_MEM_MB); -wp-memlimit also
 # limits each prover, and -wp-par how many run at once.
@@ -18,9 +18,7 @@ root="$(cd ../.. && pwd)"
 name=int_sqrt
 timeout=30  # seconds per prover attempt
 ./check-unmodified.sh
-if grep -n -E '\<(axiom|axiomatic)\>' "$name.c" "$name.h"; then
-  echo "$name: ACSL axioms aren't allowed (they're unproved)" >&2; exit 1
-fi
+check_acsl_trust "$name.c" "$name.h"
 out="$("$root/tools/memwatch.py" frama-c -cpp-extra-args="-I." "$name.c" \
   -wp -wp-rte -wp-smoke-tests -wp-prover alt-ergo,z3,cvc5,coq \
   -wp-auto wp:bitrange,wp:bitshift,wp:bittestrange,wp:bitwised,wp:congruence,wp:range,wp:replace,wp:split \

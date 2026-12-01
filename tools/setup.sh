@@ -38,3 +38,21 @@ case "$WP_COQ_CONF" in
        exit 1 ;;
 esac
 export WP_COQ_CONF
+
+# check_acsl_trust C_FILE H_FILE: refuse ACSL that's assumed rather than
+# proved. Anywhere: "axiom"/"axiomatic" (WP doesn't prove axioms, and our
+# Rocq assumption check trusts what WP declares) and "admit" (Frama-C
+# assumes an admit annotation without proof). In C_FILE, which holds the
+# kernel code plus proof aids (loop annotations, assertions, ghost code,
+# lemmas), also "requires" and "assumes", so the only contracts are the
+# reviewed ones in H_FILE. (This matches words anywhere in the files,
+# comments included; rename a comment if it trips this.)
+check_acsl_trust() {
+  bad_lines="$(grep -n -E '\<(axiom|axiomatic|admit)\>' "$1" "$2" || true)
+$(grep -n -E '\<(requires|assumes)\>' "$1" | sed "s|^|$1:|" || true)"
+  if [ -n "$(printf '%s' "$bad_lines" | tr -d '[:space:]')" ]; then
+    printf '%s\n' "$bad_lines" | sed '/^$/d' >&2
+    echo "check_acsl_trust: ACSL that would be assumed, not proved (see above)" >&2
+    return 1
+  fi
+}
