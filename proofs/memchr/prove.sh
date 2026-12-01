@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 # Prove memchr.c against its ACSL contract in memchr.h with Frama-C/WP.
 # -wp-rte also generates and proves absence of runtime errors (C undefined
 # behavior such as invalid memory reads). Extra arguments go to frama-c.
@@ -11,10 +11,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 root="$(cd ../.. && pwd)"
-# shellcheck source=/dev/null
-[ -f "$root/,env.sh" ] && . "$root/,env.sh"
+# shellcheck source=../../tools/setup.sh
+. "$root/tools/setup.sh"
 
 ./check-unmodified.sh
-frama-c -cpp-extra-args="-I." memchr.c \
+out="$(frama-c -cpp-extra-args="-I." memchr.c \
   -wp -wp-rte -wp-fct memchr -wp-model Bytes \
-  -wp-prover alt-ergo,z3,cvc5 -wp-timeout 10 "$@"
+  -wp-prover alt-ergo,z3,cvc5 -wp-timeout 10 -wp-cache none "$@" 2>&1)"
+echo "$out"
+all_proved "$out" || { echo "memchr: not all goals proved" >&2; exit 1; }
+echo "memchr: OK"

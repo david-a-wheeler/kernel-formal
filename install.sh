@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 # Install a pinned Linux kernel source tree plus a deductive-verification
 # toolchain: Frama-C + WP, Why3, Alt-Ergo, Z3, CVC5, and (optionally) Rocq/Coq.
 # Everything installed must be OSS. In particular, Alt-Ergo >= 2.5 (opam

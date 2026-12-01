@@ -581,7 +581,57 @@ dead ends are below).
   import `lia`, so write `Coq.micromega.Lia.lia`; `List` resolves to Why3's
   `list` library, so use `Coq.Lists.List.forallb` etc.; only the text
   between `Proof.` and `Qed.` is kept across regenerations.
-- Open question: WP's `-wp-why3-config` defaults to `$HOME/.why3.conf`, and
-  it detects provers from `$PATH`. I haven't confirmed whether WP honors our
-  `WHY3CONFIG` (and thus our Alt-Ergo version fix). Worth checking before
-  the baseline runs.
+- Open question (answered below): does WP honor our `WHY3CONFIG`?
+
+### 2026-11-30 (later): do we run the tools we think we run?
+
+**WP honors `WHY3CONFIG`.** With it, `frama-c -wp-list-provers` shows
+Alt-Ergo 2.4.3; without it, WP's own detection can't parse "2.4.3-free",
+lists Alt-Ergo with no version, and picks a driver for a newer Alt-Ergo.
+Tracing the processes WP starts (`strace -e trace=execve`) on memchr and
+`toolcheck.c` confirmed, with the config:
+
+- Alt-Ergo gets native `.ae` input with `--timelimit` (Why3's `alt_ergo`
+  driver, right for 2.4.x). Z3 gets the standard `z3_487` command line;
+  CVC5 gets the plain `cvc5` driver. All binaries are the ones in our
+  config (`.opam/frama/bin/alt-ergo`, `/usr/bin/z3`, `/usr/bin/cvc5`).
+- WP's temporary files go to `$TMPDIR` (here the project's `.tmp/`), not
+  `/tmp`. On a machine without `TMPDIR` set, they'd go to `/tmp`.
+
+**Without the config, Alt-Ergo fails loudly, not unsoundly:** on memchr, the
+goals Alt-Ergo normally proves report "Failure". But in a baseline run that
+would look like "Alt-Ergo can't prove this", which would taint an
+experiment. So:
+
+- `tools/check-tools.sh` checks the pinned versions (Frama-C 33.0,
+  Why3 1.8.2, Alt-Ergo 2.4.3-free, Z3 4.13.3, CVC5 1.3.2, Coq 8.20.1) of the
+  binaries named in the Why3 config (what WP actually runs, not whatever's
+  first on `$PATH`), that `WHY3CONFIG` is set, that only the OSS
+  `alt-ergo-free` is installed, what WP lists, and that Alt-Ergo gets the
+  `alt_ergo` driver. Tested: passes normally; fails without `WHY3CONFIG`;
+  fails if Z3's version changes (simulated); ignores a decoy `z3` on
+  `$PATH`, correctly, since WP doesn't use it.
+- Every proof script sources `tools/setup.sh`, which loads `,env.sh` and
+  stops unless `check-tools.sh` passes, and then fails unless WP reports
+  every goal proved. Proof scripts pass `-wp-cache none` so a run never
+  reuses an old result.
+- The top-level `Makefile` records what to run, in order: `make all` runs
+  the tool check, memchr, and the Rocq tool check (which first rebuilds
+  `rocq/wpreal`). The Rocq tool check also requires `Print Assumptions` to
+  report no axioms. Checked: `make all` passes; a planted memchr bug makes
+  `prove.sh` fail (24 of 27 goals).
+- The Makefile is POSIX make (the generated `Makefile.coq` needs GNU make),
+  and all scripts are POSIX `sh` (Ubuntu's `/bin/sh` is dash). Verified with
+  `shellcheck -s sh` and `dash -n`, and by running them. We use `set -o
+  pipefail`, which is in POSIX.1-2024 and supported by dash 0.5.12;
+  `.shellcheckrc` silences shellcheck's older warning about it. Because
+  POSIX `sh` can't find a sourced file's path, proof scripts set `root`
+  before sourcing `tools/setup.sh`. `install.sh` now runs under `sh` too; it
+  passes the same checks, but I haven't rerun it.
+- More `check-tools.sh` tests after the POSIX rewrite: fails without
+  `WHY3CONFIG`; fails when the config's Z3 binary reports 4.15.0 (a fake);
+  passes with a decoy `z3` first on `$PATH`. Run from a bare environment,
+  `proofs/memchr/prove.sh` loads `,env.sh` itself and uses the right tools.
+- WP's default prover memory limit is 1000 MB (`-wp-memlimit`), relevant to
+  the earlier Z3 out-of-memory crash; I haven't checked whether Why3
+  enforces it.

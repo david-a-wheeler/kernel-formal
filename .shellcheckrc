@@ -1,0 +1,3 @@
+# Our scripts are POSIX sh. "set -o pipefail" is in POSIX.1-2024 and
+# Ubuntu's dash (0.5.12) supports it, but shellcheck predates that.
+disable=SC3040
