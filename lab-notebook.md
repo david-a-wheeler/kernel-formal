@@ -635,3 +635,49 @@ experiment. So:
 - WP's default prover memory limit is 1000 MB (`-wp-memlimit`), relevant to
   the earlier Z3 out-of-memory crash; I haven't checked whether Why3
   enforces it.
+
+### 2026-11-30 (later): restructured for upstream submission
+
+We'll do a lot of proof work that belongs in Frama-C, so it should be easy
+for them to take. Frama-C's `CONTRIBUTING.md` asks for an issue first for
+significant contributions, then a merge request against `master`, and a
+signed CLA for non-trivial contributions. The CLA is a non-exclusive
+license (you keep copyright; CEA may relicense), and it says that if you
+don't own the copyright in part of a contribution, you should contact them
+first. Since an AI wrote most of these proofs, the first issue should say
+so and ask how they want to handle it.
+
+What changed:
+
+- `contrib/frama-c/` mirrors Frama-C's source tree. The realization now
+  lives at `contrib/frama-c/plugins/wp/share/coqwp/` (where WP keeps it) and
+  evolves there as a commit series that touches only `contrib/`:
+  1. remove 21 stale copies of Why3's own Coq library (`BuiltIn.v`,
+     `int/`, `real/`, ...); they shadow Why3's maintained versions and
+     broke the build once in this directory;
+  2. port to Coq 8.20, now using current standard-library names instead of
+     our `Compat.v` shim (about 50 sites; `le_plus_minus` has no direct
+     replacement, so those became explicit `replace ... by lia`);
+  3. re-sync with WP 33.0's statements and add `wp-realized.drv` (same 88
+     stubs as before);
+  4. a `README.md` on building, using, and updating the realization.
+- `git format-patch --relative=contrib/frama-c` turns that into patches for
+  a Frama-C checkout. `make upstream-check` (`rocq/tools/
+  check-upstream-series.sh`) applies them with `git am` to Frama-C
+  34.0~beta's `coqwp` and confirms the result matches ours and `git diff
+  --check` is clean. Passes. (I fixed trailing whitespace on added lines
+  with `git rebase --whitespace=fix`.)
+- `rocq/tools/resync-realization.sh` redoes the re-sync in place (why3
+  realize, restore helpers, define new conversions, stub failures). It
+  reproduced exactly the same 15 failing-proof stubs, so the process is
+  repeatable; it's also how we'll update for WP 34.
+- **Dead end:** the first resync run "stubbed" a working proof, because
+  Why3 regenerates each file's leading `Require` block and dropped our
+  `Require Import Lia.` (`Compat.v` used to supply it). Now `Require Import
+  Lia.` sits next to `Require Import Qedlib.`, which Why3 keeps.
+- `rocq/wpcoq`, `rocq/wpcoq-merge`, and `rocq/wpreal` are gone (they're in
+  git history); paths in earlier entries refer to them.
+- For WP 34 (needed for a merge request against `master`): 34.0~beta drops
+  `qed.mlw`, adds `cdiv.mlw`, and changes `cbits.mlw` (drops
+  `bit_testb`/`bit_test_def`, adds 10 mask axioms). The `coqwp` sources are
+  identical in 33.0 and 34.0~beta.

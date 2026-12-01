@@ -72,7 +72,7 @@ while changed:
         if lines[k].startswith(('Lemma', 'Theorem', 'Definition')) and k > 0 \
                 and lines[k-1].startswith('(* Why3'):
             k -= 1
-        lines[k:k] = ['(* Helper restored from the old coqwp port (no longer a WP statement). *)'] + b + ['']
+        lines[k:k] = ["(* Helper lemma, not one of WP's statements. *)"] + b + ['']
         restored.append(name); pending.remove(name); changed = True
 
 open(out, 'w').write('\n'.join(lines))

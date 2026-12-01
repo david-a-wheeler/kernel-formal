@@ -2,7 +2,7 @@
 # Tool check for the WP -> Why3 -> Rocq path (see lab-notebook.md).
 # succ is proved by WP's simplifier; flip's postcondition is proved in Rocq
 # (wp-session/interactive/flip_ensures.v) through our realization of WP's bit
-# theories, so this also checks rocq/wpreal is built and wired in. WP counts
+# theories, so this also checks the realization is built and wired in. WP counts
 # an "Admitted." proof as proved, so we also require Print Assumptions to
 # report no axioms at all.
 set -euo pipefail

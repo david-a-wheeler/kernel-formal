@@ -1,6 +1,0 @@
-(* Tell Why3 that WP's integer/bit theories are realized in Rocq by the
-   ported coqwp files in this directory, so generated goals import the real
-   definitions (Cint.lor, etc.) instead of abstract Parameters + Axioms. *)
-theory frama_c_wp.qed.Qed meta "realized_theory" "frama_c_wp.qed.Qed", "Qed" end
-theory frama_c_wp.cint.Cint meta "realized_theory" "frama_c_wp.cint.Cint", "Cint" end
-theory frama_c_wp.cbits.Cbits meta "realized_theory" "frama_c_wp.cbits.Cbits", "Cbits" end

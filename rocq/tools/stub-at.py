@@ -19,7 +19,7 @@ while ls[e].strip() not in ('Qed.', 'Defined.', 'Admitted.'):
 if ls[e].strip() == 'Defined.':
     sys.exit(f'{f}:{line}: refusing to stub a Defined (transparent) proof')
 old = '\n'.join(ls[s+1:e]).replace('(*', '( *').replace('*)', '* )')
-name = next(l for l in reversed(ls[:s]) if l.split()[:1] in (['Lemma'], ['Theorem'], ['Definition'], ['Fact'])).split()[1]
+name = next(l for l in reversed(ls[:s]) if l.split()[:1] in (['Lemma'], ['Theorem'], ['Definition'], ['Fact'], ['Remark'], ['Corollary'])).split()[1]
 ls[s+1:e+1] = ['(* STUB: old proof fails; old script was:', old, '*)', 'Admitted.']
 open(f, 'w').write('\n'.join(ls))
 print(f'stubbed {name} ({f}:{line})')
