@@ -52,18 +52,16 @@ Lemma Assoc :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z) (z:Numbers.BinNums.Z),
   ((land (land x y) z) = (land x (land y z))).
 Proof.
-intros x y z.
-(* STUB: not yet proved *)
-Admitted.
+  intros; first [apply Zbits.land_assoc | apply Zbits.land_commut | apply Zbits.lor_assoc | apply Zbits.lor_commut | apply Zbits.lxor_assoc | apply Zbits.lxor_commut].
+Qed.
 
 (* Why3 goal *)
 Lemma Comm :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z),
   ((land x y) = (land y x)).
 Proof.
-intros x y.
-(* STUB: not yet proved *)
-Admitted.
+  intros; first [apply Zbits.land_assoc | apply Zbits.land_commut | apply Zbits.lor_assoc | apply Zbits.lor_commut | apply Zbits.lxor_assoc | apply Zbits.lxor_commut].
+Qed.
 
 (* Why3 goal *)
 Definition lxor :
@@ -76,18 +74,16 @@ Lemma Assoc1 :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z) (z:Numbers.BinNums.Z),
   ((lxor (lxor x y) z) = (lxor x (lxor y z))).
 Proof.
-intros x y z.
-(* STUB: not yet proved *)
-Admitted.
+  intros; first [apply Zbits.land_assoc | apply Zbits.land_commut | apply Zbits.lor_assoc | apply Zbits.lor_commut | apply Zbits.lxor_assoc | apply Zbits.lxor_commut].
+Qed.
 
 (* Why3 goal *)
 Lemma Comm1 :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z),
   ((lxor x y) = (lxor y x)).
 Proof.
-intros x y.
-(* STUB: not yet proved *)
-Admitted.
+  intros; first [apply Zbits.land_assoc | apply Zbits.land_commut | apply Zbits.lor_assoc | apply Zbits.lor_commut | apply Zbits.lxor_assoc | apply Zbits.lxor_commut].
+Qed.
 
 (* Why3 goal *)
 Definition lor : Numbers.BinNums.Z -> Numbers.BinNums.Z -> Numbers.BinNums.Z.
@@ -99,17 +95,15 @@ Lemma Assoc2 :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z) (z:Numbers.BinNums.Z),
   ((lor (lor x y) z) = (lor x (lor y z))).
 Proof.
-intros x y z.
-(* STUB: not yet proved *)
-Admitted.
+  intros; first [apply Zbits.land_assoc | apply Zbits.land_commut | apply Zbits.lor_assoc | apply Zbits.lor_commut | apply Zbits.lxor_assoc | apply Zbits.lxor_commut].
+Qed.
 
 (* Why3 goal *)
 Lemma Comm2 :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), ((lor x y) = (lor y x)).
 Proof.
-intros x y.
-(* STUB: not yet proved *)
-Admitted.
+  intros; first [apply Zbits.land_assoc | apply Zbits.land_commut | apply Zbits.lor_assoc | apply Zbits.lor_commut | apply Zbits.lxor_assoc | apply Zbits.lxor_commut].
+Qed.
 
 (* Why3 goal *)
 Definition lsl : Numbers.BinNums.Z -> Numbers.BinNums.Z -> Numbers.BinNums.Z.
@@ -132,9 +126,8 @@ Lemma land_idemp_bis :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z),
   ((land x (land x y)) = (land x y)).
 Proof.
-intros x y.
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold land; first [rewrite <- Zbits.land_assoc, Zbits.land_idemp | rewrite <- Zbits.lor_assoc, Zbits.lor_idemp]; reflexivity.
+Qed.
 
 (* Why3 goal *)
 Lemma land_0 : forall (x:Numbers.BinNums.Z), ((land 0%Z x) = 0%Z).
@@ -175,9 +168,8 @@ Lemma lor_idemp_bis :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z),
   ((lor x (lor x y)) = (lor x y)).
 Proof.
-intros x y.
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold lor; first [rewrite <- Zbits.land_assoc, Zbits.land_idemp | rewrite <- Zbits.lor_assoc, Zbits.lor_idemp]; reflexivity.
+Qed.
 
 (* Why3 goal *)
 Lemma lor_1 : forall (x:Numbers.BinNums.Z), ((lor (-1%Z)%Z x) = (-1%Z)%Z).

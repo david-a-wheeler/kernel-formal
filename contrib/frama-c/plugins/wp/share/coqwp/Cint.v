@@ -151,9 +151,8 @@ Lemma to_uint8'def :
    ((256%Z <= x)%Z -> ((to_uint8 x) = (to_uint8 (x - 256%Z)%Z))) /\
    (~ (256%Z <= x)%Z -> ((to_uint8 x) = x))).
 Proof.
-intros x.
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold to_uint8 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Definition to_sint8 : Numbers.BinNums.Z -> Numbers.BinNums.Z.
@@ -168,9 +167,8 @@ Lemma to_sint8'def :
    ((128%Z <= x)%Z -> ((to_sint8 x) = (to_sint8 (x - 256%Z)%Z))) /\
    (~ (128%Z <= x)%Z -> ((to_sint8 x) = x))).
 Proof.
-intros x.
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold to_sint8 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Definition to_uint16 : Numbers.BinNums.Z -> Numbers.BinNums.Z.
@@ -185,9 +183,8 @@ Lemma to_uint16'def :
    ((65536%Z <= x)%Z -> ((to_uint16 x) = (to_uint16 (x - 65536%Z)%Z))) /\
    (~ (65536%Z <= x)%Z -> ((to_uint16 x) = x))).
 Proof.
-intros x.
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold to_uint16 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Definition to_sint16 : Numbers.BinNums.Z -> Numbers.BinNums.Z.
@@ -202,9 +199,8 @@ Lemma to_sint16'def :
    ((32768%Z <= x)%Z -> ((to_sint16 x) = (to_sint16 (x - 65536%Z)%Z))) /\
    (~ (32768%Z <= x)%Z -> ((to_sint16 x) = x))).
 Proof.
-intros x.
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold to_sint16 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Definition to_uint32 : Numbers.BinNums.Z -> Numbers.BinNums.Z.
@@ -220,9 +216,8 @@ Lemma to_uint32'def :
     ((to_uint32 x) = (to_uint32 (x - 4294967296%Z)%Z))) /\
    (~ (4294967296%Z <= x)%Z -> ((to_uint32 x) = x))).
 Proof.
-intros x.
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold to_uint32 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Definition to_sint32 : Numbers.BinNums.Z -> Numbers.BinNums.Z.
@@ -239,9 +234,8 @@ Lemma to_sint32'def :
     ((to_sint32 x) = (to_sint32 (x - 4294967296%Z)%Z))) /\
    (~ (2147483648%Z <= x)%Z -> ((to_sint32 x) = x))).
 Proof.
-intros x.
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold to_sint32 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Definition to_uint64 : Numbers.BinNums.Z -> Numbers.BinNums.Z.
@@ -258,9 +252,8 @@ Lemma to_uint64'def :
     ((to_uint64 x) = (to_uint64 (x - 18446744073709551616%Z)%Z))) /\
    (~ (18446744073709551616%Z <= x)%Z -> ((to_uint64 x) = x))).
 Proof.
-intros x.
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold to_uint64 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Definition to_sint64 : Numbers.BinNums.Z -> Numbers.BinNums.Z.
@@ -277,9 +270,8 @@ Lemma to_sint64'def :
     ((to_sint64 x) = (to_sint64 (x - 18446744073709551616%Z)%Z))) /\
    (~ (9223372036854775808%Z <= x)%Z -> ((to_sint64 x) = x))).
 Proof.
-intros x.
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold to_sint64 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Definition to_uint128 : Numbers.BinNums.Z -> Numbers.BinNums.Z.
@@ -299,9 +291,8 @@ Lemma to_uint128'def :
    (~ (340282366920938463463374607431768211456%Z <= x)%Z ->
     ((to_uint128 x) = x))).
 Proof.
-intros x.
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold to_uint128 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Definition to_sint128 : Numbers.BinNums.Z -> Numbers.BinNums.Z.
@@ -321,9 +312,8 @@ Lemma to_sint128'def :
    (~ (170141183460469231731687303715884105728%Z <= x)%Z ->
     ((to_sint128 x) = x))).
 Proof.
-intros x.
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold to_sint128 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Definition two_power_abs : Numbers.BinNums.Z -> Numbers.BinNums.Z.
@@ -434,17 +424,15 @@ Qed.
 Lemma is_to_uint128 :
   forall (x:Numbers.BinNums.Z), is_uint128 (to_uint128 x).
 Proof.
-intros x.
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold is_uint128, to_uint128 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma is_to_sint128 :
   forall (x:Numbers.BinNums.Z), is_sint128 (to_sint128 x).
 Proof.
-intros x.
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold is_sint128, to_sint128 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (** * C-Integer Conversions are identity when in-range *)
 
@@ -522,80 +510,71 @@ Qed.
 Lemma id_uint128 :
   forall (x:Numbers.BinNums.Z), is_uint128 x -> ((to_uint128 x) = x).
 Proof.
-intros x h1.
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold is_uint128, to_uint128 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma id_sint128 :
   forall (x:Numbers.BinNums.Z), is_sint128 x -> ((to_sint128 x) = x).
 Proof.
-intros x h1.
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold is_sint128, to_sint128 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma id_uint8_inl :
   forall (x:Numbers.BinNums.Z), (0%Z <= x)%Z /\ (x < 256%Z)%Z ->
   ((to_uint8 x) = x).
 Proof.
-intros x (h1,h2).
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold to_uint8 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma id_sint8_inl :
   forall (x:Numbers.BinNums.Z), ((-128%Z)%Z <= x)%Z /\ (x < 128%Z)%Z ->
   ((to_sint8 x) = x).
 Proof.
-intros x (h1,h2).
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold to_sint8 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma id_uint16_inl :
   forall (x:Numbers.BinNums.Z), (0%Z <= x)%Z /\ (x < 65536%Z)%Z ->
   ((to_uint16 x) = x).
 Proof.
-intros x (h1,h2).
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold to_uint16 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma id_sint16_inl :
   forall (x:Numbers.BinNums.Z), ((-32768%Z)%Z <= x)%Z /\ (x < 32768%Z)%Z ->
   ((to_sint16 x) = x).
 Proof.
-intros x (h1,h2).
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold to_sint16 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma id_uint32_inl :
   forall (x:Numbers.BinNums.Z), (0%Z <= x)%Z /\ (x < 4294967296%Z)%Z ->
   ((to_uint32 x) = x).
 Proof.
-intros x (h1,h2).
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold to_uint32 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma id_sint32_inl :
   forall (x:Numbers.BinNums.Z),
   ((-2147483648%Z)%Z <= x)%Z /\ (x < 2147483648%Z)%Z -> ((to_sint32 x) = x).
 Proof.
-intros x (h1,h2).
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold to_sint32 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma id_uint64_inl :
   forall (x:Numbers.BinNums.Z),
   (0%Z <= x)%Z /\ (x < 18446744073709551616%Z)%Z -> ((to_uint64 x) = x).
 Proof.
-intros x (h1,h2).
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold to_uint64 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma id_sint64_inl :
@@ -603,9 +582,8 @@ Lemma id_sint64_inl :
   ((-9223372036854775808%Z)%Z <= x)%Z /\ (x < 9223372036854775808%Z)%Z ->
   ((to_sint64 x) = x).
 Proof.
-intros x (h1,h2).
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold to_sint64 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma id_uint128_inl :
@@ -613,9 +591,8 @@ Lemma id_uint128_inl :
   (0%Z <= x)%Z /\ (x < 340282366920938463463374607431768211456%Z)%Z ->
   ((to_uint128 x) = x).
 Proof.
-intros x (h1,h2).
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold to_uint128 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma id_sint128_inl :
@@ -623,9 +600,8 @@ Lemma id_sint128_inl :
   ((-170141183460469231731687303715884105728%Z)%Z <= x)%Z /\
   (x < 170141183460469231731687303715884105728%Z)%Z -> ((to_sint128 x) = x).
 Proof.
-intros x (h1,h2).
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold to_sint128 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (** * C-Integer Conversions are projections *)
 
@@ -735,9 +711,8 @@ Lemma proj_int128 :
   forall (x:Numbers.BinNums.Z),
   ((to_sint128 (to_uint128 x)) = (to_sint128 x)).
 Proof.
-intros x.
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold to_sint128, to_uint128 in *; unfold to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 Remark two_power_abs_increase: forall (n:Z), 0 <= n -> two_power_abs n < two_power_abs (n +1).
 Proof.

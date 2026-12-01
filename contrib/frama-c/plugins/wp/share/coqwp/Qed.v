@@ -29,9 +29,8 @@ Lemma eqb'def {a:Type} {a_WT:WhyType a} :
   ((x = y) -> ((eqb x y) = Init.Datatypes.true)) /\
   (~ (x = y) -> ((eqb x y) = Init.Datatypes.false)).
 Proof.
-intros x y.
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold eqb; repeat match goal with |- context [if ?c then _ else _] => destruct c end; split; intros; first [reflexivity | exfalso; tauto | tauto].
+Qed.
 
 (* Why3 goal *)
 Definition neqb {a:Type} {a_WT:WhyType a} : a -> a -> Init.Datatypes.bool.
@@ -44,9 +43,8 @@ Lemma neqb'def {a:Type} {a_WT:WhyType a} :
   (~ (x = y) -> ((neqb x y) = Init.Datatypes.true)) /\
   ((x = y) -> ((neqb x y) = Init.Datatypes.false)).
 Proof.
-intros x y.
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold neqb; repeat match goal with |- context [if ?c then _ else _] => destruct c end; split; intros; first [reflexivity | exfalso; tauto | tauto].
+Qed.
 
 (* Why3 goal *)
 Definition zlt :
@@ -92,9 +90,8 @@ Lemma rlt'def :
   ((x < y)%R -> ((rlt x y) = Init.Datatypes.true)) /\
   (~ (x < y)%R -> ((rlt x y) = Init.Datatypes.false)).
 Proof.
-intros x y.
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold rlt; repeat match goal with |- context [if ?c then _ else _] => destruct c end; split; intros; first [reflexivity | exfalso; tauto | tauto].
+Qed.
 
 (* Why3 goal *)
 Definition rleq :
@@ -108,9 +105,8 @@ Lemma rleq'def :
   ((x <= y)%R -> ((rleq x y) = Init.Datatypes.true)) /\
   (~ (x <= y)%R -> ((rleq x y) = Init.Datatypes.false)).
 Proof.
-intros x y.
-(* STUB: not yet proved *)
-Admitted.
+  intros; unfold rleq; repeat match goal with |- context [if ?c then _ else _] => destruct c end; split; intros; first [reflexivity | exfalso; tauto | tauto].
+Qed.
 
 (* Why3 assumption *)
 Definition real_of_int (x:Numbers.BinNums.Z) : Reals.Rdefinitions.R :=
