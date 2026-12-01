@@ -1051,9 +1051,8 @@ Lemma is_uint8_lxor_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_uint8 x ->
   Cint.is_uint8 y -> Cint.is_uint8 (lxor x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold lxor; unfold Cint.is_uint8 in *; apply (Zbits.Z_bitwise_in_uint_range xorb 8%nat x y Rx Ry); reflexivity.
+Qed.
 
 (** * Some C-Integer Bits Conversions are identity *)
 (** ** Unsigned conversions *)
@@ -1071,9 +1070,8 @@ Lemma is_uint8_lor_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_uint8 x ->
   Cint.is_uint8 y -> Cint.is_uint8 (lor x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold lor; unfold Cint.is_uint8 in *; apply (Zbits.Z_bitwise_in_uint_range orb 8%nat x y Rx Ry); reflexivity.
+Qed.
 
 (* Helper lemma, not one of WP's statements. *)
 Lemma is_uint_lor :
@@ -1096,9 +1094,8 @@ Lemma is_uint8_land_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_uint8 x ->
   Cint.is_uint8 y -> Cint.is_uint8 (land x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold land; unfold Cint.is_uint8 in *; apply (Zbits.Z_bitwise_in_uint_range andb 8%nat x y Rx Ry); reflexivity.
+Qed.
 
 (* Helper lemma, not one of WP's statements. *)
 Lemma is_uint_land :
@@ -1121,9 +1118,8 @@ Lemma is_uint8_lsr_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), (0%Z <= y)%Z ->
   Cint.is_uint8 x -> Cint.is_uint8 (lsr x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Ry Rx; unfold lsr; unfold Cint.is_uint8 in *; split; [apply Zbits.lsr_lower_bound | apply Zbits.lsr_upper_bound]; lia.
+Qed.
 
 (* Helper lemma, not one of WP's statements. *)
 Lemma is_uint_lsr :
@@ -1216,9 +1212,8 @@ Lemma is_uint16_lxor_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_uint16 x ->
   Cint.is_uint16 y -> Cint.is_uint16 (lxor x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold lxor; unfold Cint.is_uint16 in *; apply (Zbits.Z_bitwise_in_uint_range xorb 16%nat x y Rx Ry); reflexivity.
+Qed.
 
 (** ***  Cast to uint16 C type *)
 (* Why3 goal *)
@@ -1234,9 +1229,8 @@ Lemma is_uint16_lor_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_uint16 x ->
   Cint.is_uint16 y -> Cint.is_uint16 (lor x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold lor; unfold Cint.is_uint16 in *; apply (Zbits.Z_bitwise_in_uint_range orb 16%nat x y Rx Ry); reflexivity.
+Qed.
 
 (* Why3 goal *)
 Lemma is_uint16_lor :
@@ -1251,9 +1245,8 @@ Lemma is_uint16_land_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_uint16 x ->
   Cint.is_uint16 y -> Cint.is_uint16 (land x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold land; unfold Cint.is_uint16 in *; apply (Zbits.Z_bitwise_in_uint_range andb 16%nat x y Rx Ry); reflexivity.
+Qed.
 
 (* Why3 goal *)
 Lemma is_uint16_land :
@@ -1268,9 +1261,8 @@ Lemma is_uint16_lsr_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), (0%Z <= y)%Z ->
   Cint.is_uint16 x -> Cint.is_uint16 (lsr x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Ry Rx; unfold lsr; unfold Cint.is_uint16 in *; split; [apply Zbits.lsr_lower_bound | apply Zbits.lsr_upper_bound]; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma is_uint16_lsr :
@@ -1301,9 +1293,8 @@ Lemma is_uint32_lxor_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_uint32 x ->
   Cint.is_uint32 y -> Cint.is_uint32 (lxor x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold lxor; unfold Cint.is_uint32 in *; apply (Zbits.Z_bitwise_in_uint_range xorb 32%nat x y Rx Ry); reflexivity.
+Qed.
 
 (** *** Cast to uint32 C type *)
 (* Why3 goal *)
@@ -1319,9 +1310,8 @@ Lemma is_uint32_lor_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_uint32 x ->
   Cint.is_uint32 y -> Cint.is_uint32 (lor x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold lor; unfold Cint.is_uint32 in *; apply (Zbits.Z_bitwise_in_uint_range orb 32%nat x y Rx Ry); reflexivity.
+Qed.
 
 (* Why3 goal *)
 Lemma is_uint32_lor :
@@ -1336,9 +1326,8 @@ Lemma is_uint32_land_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_uint32 x ->
   Cint.is_uint32 y -> Cint.is_uint32 (land x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold land; unfold Cint.is_uint32 in *; apply (Zbits.Z_bitwise_in_uint_range andb 32%nat x y Rx Ry); reflexivity.
+Qed.
 
 (* Why3 goal *)
 Lemma is_uint32_land :
@@ -1353,9 +1342,8 @@ Lemma is_uint32_lsr_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), (0%Z <= y)%Z ->
   Cint.is_uint32 x -> Cint.is_uint32 (lsr x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Ry Rx; unfold lsr; unfold Cint.is_uint32 in *; split; [apply Zbits.lsr_lower_bound | apply Zbits.lsr_upper_bound]; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma is_uint32_lsr :
@@ -1386,9 +1374,8 @@ Lemma is_uint64_lxor_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_uint64 x ->
   Cint.is_uint64 y -> Cint.is_uint64 (lxor x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold lxor; unfold Cint.is_uint64 in *; apply (Zbits.Z_bitwise_in_uint_range xorb 64%nat x y Rx Ry); reflexivity.
+Qed.
 
 (** *** Cast to uint64 C type *)
 (* Why3 goal *)
@@ -1404,9 +1391,8 @@ Lemma is_uint64_lor_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_uint64 x ->
   Cint.is_uint64 y -> Cint.is_uint64 (lor x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold lor; unfold Cint.is_uint64 in *; apply (Zbits.Z_bitwise_in_uint_range orb 64%nat x y Rx Ry); reflexivity.
+Qed.
 
 (* Why3 goal *)
 Lemma is_uint64_lor :
@@ -1421,9 +1407,8 @@ Lemma is_uint64_land_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_uint64 x ->
   Cint.is_uint64 y -> Cint.is_uint64 (land x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold land; unfold Cint.is_uint64 in *; apply (Zbits.Z_bitwise_in_uint_range andb 64%nat x y Rx Ry); reflexivity.
+Qed.
 
 (* Why3 goal *)
 Lemma is_uint64_land :
@@ -1438,9 +1423,8 @@ Lemma is_uint64_lsr_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), (0%Z <= y)%Z ->
   Cint.is_uint64 x -> Cint.is_uint64 (lsr x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Ry Rx; unfold lsr; unfold Cint.is_uint64 in *; split; [apply Zbits.lsr_lower_bound | apply Zbits.lsr_upper_bound]; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma is_uint64_lsr :
@@ -1498,19 +1482,16 @@ Lemma is_sint8_lnot :
   forall (x:Numbers.BinNums.Z), Cint.is_sint8 x ->
   ((Cint.to_sint8 (lnot x)) = (lnot x)).
 Proof.
-(* STUB: old proof fails; old script was:
-  is_sint_lnot 128.
-*)
-Admitted.
+  intros; unfold lnot in *; unfold Cint.is_sint8, Cint.to_sint8 in *; unfold Cint.to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma is_sint8_lxor_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_sint8 x ->
   Cint.is_sint8 y -> Cint.is_sint8 (lxor x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold lxor; unfold Cint.is_sint8 in *; apply (Zbits.Z_bitwise_in_sint_range xorb 7%nat x y Rx Ry).
+Qed.
 
 (* Why3 goal *)
 Lemma is_sint8_lxor :
@@ -1525,9 +1506,8 @@ Lemma is_sint8_lor_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_sint8 x ->
   Cint.is_sint8 y -> Cint.is_sint8 (lor x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold lor; unfold Cint.is_sint8 in *; apply (Zbits.Z_bitwise_in_sint_range orb 7%nat x y Rx Ry).
+Qed.
 
 (* Why3 goal *)
 Lemma is_sint8_lor :
@@ -1542,9 +1522,8 @@ Lemma is_sint8_land_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_sint8 x ->
   Cint.is_sint8 y -> Cint.is_sint8 (land x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold land; unfold Cint.is_sint8 in *; apply (Zbits.Z_bitwise_in_sint_range andb 7%nat x y Rx Ry).
+Qed.
 
 (* Why3 goal *)
 Lemma is_sint8_land :
@@ -1559,9 +1538,8 @@ Lemma is_sint8_lsr_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), (0%Z <= y)%Z ->
   Cint.is_sint8 x -> Cint.is_sint8 (lsr x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Ry Rx; unfold lsr; unfold Cint.is_sint8 in *; split; [apply Zbits.lsr_lower_bound | apply Zbits.lsr_upper_bound]; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma is_sint8_lsr :
@@ -1651,19 +1629,16 @@ Lemma is_sint16_lnot :
   forall (x:Numbers.BinNums.Z), Cint.is_sint16 x ->
   ((Cint.to_sint16 (lnot x)) = (lnot x)).
 Proof.
-(* STUB: old proof fails; old script was:
-  is_sint_lnot 32768.
-*)
-Admitted.
+  intros; unfold lnot in *; unfold Cint.is_sint16, Cint.to_sint16 in *; unfold Cint.to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma is_sint16_lxor_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_sint16 x ->
   Cint.is_sint16 y -> Cint.is_sint16 (lxor x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold lxor; unfold Cint.is_sint16 in *; apply (Zbits.Z_bitwise_in_sint_range xorb 15%nat x y Rx Ry).
+Qed.
 
 (* Why3 goal *)
 Lemma is_sint16_lxor :
@@ -1678,9 +1653,8 @@ Lemma is_sint16_lor_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_sint16 x ->
   Cint.is_sint16 y -> Cint.is_sint16 (lor x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold lor; unfold Cint.is_sint16 in *; apply (Zbits.Z_bitwise_in_sint_range orb 15%nat x y Rx Ry).
+Qed.
 
 (* Why3 goal *)
 Lemma is_sint16_lor :
@@ -1695,9 +1669,8 @@ Lemma is_sint16_land_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_sint16 x ->
   Cint.is_sint16 y -> Cint.is_sint16 (land x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold land; unfold Cint.is_sint16 in *; apply (Zbits.Z_bitwise_in_sint_range andb 15%nat x y Rx Ry).
+Qed.
 
 (* Why3 goal *)
 Lemma is_sint16_land :
@@ -1712,9 +1685,8 @@ Lemma is_sint16_lsr_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), (0%Z <= y)%Z ->
   Cint.is_sint16 x -> Cint.is_sint16 (lsr x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Ry Rx; unfold lsr; unfold Cint.is_sint16 in *; split; [apply Zbits.lsr_lower_bound | apply Zbits.lsr_upper_bound]; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma is_sint16_lsr :
@@ -1752,19 +1724,16 @@ Lemma is_sint32_lnot :
   forall (x:Numbers.BinNums.Z), Cint.is_sint32 x ->
   ((Cint.to_sint32 (lnot x)) = (lnot x)).
 Proof.
-(* STUB: old proof fails; old script was:
-  is_sint_lnot 2147483648.
-*)
-Admitted.
+  intros; unfold lnot in *; unfold Cint.is_sint32, Cint.to_sint32 in *; unfold Cint.to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma is_sint32_lxor_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_sint32 x ->
   Cint.is_sint32 y -> Cint.is_sint32 (lxor x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold lxor; unfold Cint.is_sint32 in *; apply (Zbits.Z_bitwise_in_sint_range xorb 31%nat x y Rx Ry).
+Qed.
 
 (* Why3 goal *)
 Lemma is_sint32_lxor :
@@ -1779,9 +1748,8 @@ Lemma is_sint32_lor_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_sint32 x ->
   Cint.is_sint32 y -> Cint.is_sint32 (lor x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold lor; unfold Cint.is_sint32 in *; apply (Zbits.Z_bitwise_in_sint_range orb 31%nat x y Rx Ry).
+Qed.
 
 (* Why3 goal *)
 Lemma is_sint32_lor :
@@ -1796,9 +1764,8 @@ Lemma is_sint32_land_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_sint32 x ->
   Cint.is_sint32 y -> Cint.is_sint32 (land x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold land; unfold Cint.is_sint32 in *; apply (Zbits.Z_bitwise_in_sint_range andb 31%nat x y Rx Ry).
+Qed.
 
 (* Why3 goal *)
 Lemma is_sint32_land :
@@ -1813,9 +1780,8 @@ Lemma is_sint32_lsr_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), (0%Z <= y)%Z ->
   Cint.is_sint32 x -> Cint.is_sint32 (lsr x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Ry Rx; unfold lsr; unfold Cint.is_sint32 in *; split; [apply Zbits.lsr_lower_bound | apply Zbits.lsr_upper_bound]; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma is_sint32_lsr :
@@ -1853,19 +1819,16 @@ Lemma is_sint64_lnot :
   forall (x:Numbers.BinNums.Z), Cint.is_sint64 x ->
   ((Cint.to_sint64 (lnot x)) = (lnot x)).
 Proof.
-(* STUB: old proof fails; old script was:
-  is_sint_lnot 9223372036854775808. 
-*)
-Admitted.
+  intros; unfold lnot in *; unfold Cint.is_sint64, Cint.to_sint64 in *; unfold Cint.to_range in *; repeat split; intros; Z.div_mod_to_equations; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma is_sint64_lxor_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_sint64 x ->
   Cint.is_sint64 y -> Cint.is_sint64 (lxor x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold lxor; unfold Cint.is_sint64 in *; apply (Zbits.Z_bitwise_in_sint_range xorb 63%nat x y Rx Ry).
+Qed.
 
 (* Why3 goal *)
 Lemma is_sint64_lxor :
@@ -1880,9 +1843,8 @@ Lemma is_sint64_lor_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_sint64 x ->
   Cint.is_sint64 y -> Cint.is_sint64 (lor x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold lor; unfold Cint.is_sint64 in *; apply (Zbits.Z_bitwise_in_sint_range orb 63%nat x y Rx Ry).
+Qed.
 
 (* Why3 goal *)
 Lemma is_sint64_lor :
@@ -1897,9 +1859,8 @@ Lemma is_sint64_land_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_sint64 x ->
   Cint.is_sint64 y -> Cint.is_sint64 (land x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Rx Ry; unfold land; unfold Cint.is_sint64 in *; apply (Zbits.Z_bitwise_in_sint_range andb 63%nat x y Rx Ry).
+Qed.
 
 (* Why3 goal *)
 Lemma is_sint64_land :
@@ -1914,9 +1875,8 @@ Lemma is_sint64_lsr_closure :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), (0%Z <= y)%Z ->
   Cint.is_sint64 x -> Cint.is_sint64 (lsr x y).
 Proof.
-intros x y h1 h2.
-(* STUB: not yet proved *)
-Admitted.
+  intros x y Ry Rx; unfold lsr; unfold Cint.is_sint64 in *; split; [apply Zbits.lsr_lower_bound | apply Zbits.lsr_upper_bound]; lia.
+Qed.
 
 (* Why3 goal *)
 Lemma is_sint64_lsr :
