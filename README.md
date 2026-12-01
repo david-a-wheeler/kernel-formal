@@ -1,0 +1,69 @@
+# kernel-formal: can AI make formal proofs of Linux kernel code practical?
+
+This is a small experiment, not a product. I wanted to see whether an AI
+system (Claude Code) could take small, unmodified Linux kernel functions
+and *completely* prove them correct against a human-reviewed
+specification, using only open source software tools and no human proof
+effort.
+
+For two functions, it did:
+
+| Function | Kernel source | Goals proved | Needed Rocq |
+|----------|---------------|--------------|-------------|
+| `hex_to_bin`, `hex2bin` | `lib/hexdump.c` | 97 of 97 | 2 small goals |
+| `int_sqrt` | `lib/math/int_sqrt.c` | 50 of 50 | 3 small goals |
+
+The human (me) reviewed and froze the specifications and gave process
+direction; the AI wrote the loop invariants, assertions, helper lemmas,
+and the few Rocq proofs. It took about 2.5 hours. Two functions are a tiny
+sample, and these tools handle sequential code only; see the notebook for
+the caveats.
+
+## Documents
+
+- [Lab notebook](lab-notebook.md): the full record (setup, plan,
+  protocol, every attempt with times, results, conclusions, caveats, and
+  open items). Start with "Conclusions from experiments A and B".
+- [Draft article](linkedin-article.md): a summary for people who aren't
+  familiar with formal methods.
+- Draft Frama-C issues (not yet filed):
+  [updated Rocq realizations of WP's theories](frama-c-issue-1-coqwp-realizations.md)
+  and [WP counts `Admitted` proofs as proved](frama-c-issue-2-admitted.md).
+- [Archive](archive/README.md): work we did but didn't use, and why.
+- [Realization README](contrib/frama-c/plugins/wp/share/coqwp/README.md):
+  building and using our Rocq realization of WP's `Qed`, `Cint`, and
+  `Cbits` theories.
+
+## Tools
+
+Frama-C 33.0 with WP, Why3 1.8.2, Alt-Ergo (free version) 2.4.3, Z3,
+CVC5, and Rocq (Coq) 8.20.1. Why3 is the core; Frama-C/WP is its C front
+end (Creusot is the Rust one). All are OSS.
+
+## Layout
+
+- `proofs/NAME/`: each verified function. `NAME.c` is the kernel code
+  plus ACSL annotations (`check-unmodified.sh` checks that the C code is
+  identical to the kernel's), `NAME.h` is the specification, and
+  `prove.sh` runs the proof. `wp-session/` holds the Rocq proofs, and
+  `baseline/` what the automated tools prove alone, with and without
+  the AI's annotations.
+- `contrib/frama-c/`: our update of WP's Rocq realizations, laid out as
+  a patch to Frama-C's source tree.
+- `rocq/`: scripts used to build and check the realization, including
+  `check-assumptions.sh`, which confirms no proof relies on an
+  unexpected axiom.
+- `tools/`: setup, tool and trust checks, timing, and a memory watchdog.
+
+## Reproducing
+
+On Ubuntu (I used 26.04), run `./install.sh` to fetch the kernel source
+(v7.3.7) and install the tools into this directory, then `make all`.
+`make help` lists the targets; `make fresh-check` reruns everything from
+a clean clone of the last commit. A full run takes about 35 minutes on 2
+vCPUs.
+
+## License
+
+The kernel code in `proofs/` is GPL-2.0, as in the kernel. The files in
+`contrib/frama-c/` are LGPL-2.1, as in Frama-C.
