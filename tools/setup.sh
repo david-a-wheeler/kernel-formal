@@ -25,9 +25,16 @@ all_proved() {
 }
 
 # Why3 needs absolute paths in the config that makes WP's Rocq goals use
-# our realization, so generate it for this checkout. (Not with a "," prefix:
-# Frama-C splits this option's value at commas.)
-WP_COQ_CONF="$root/rocq/.wp-coq-realized.conf"
+# our realization, so generate it for this checkout. Frama-C splits the
+# value of -wp-why3-extra-config at commas, so $WP_COQ_CONF is relative to
+# the current directory (the checkout's own path may contain a comma,
+# e.g., ,fresh/ from "make fresh-check").
 sed "s|@COQWP@|$root/contrib/frama-c/plugins/wp/share/coqwp|g" \
-  "$root/rocq/wp-coq-realized.conf.in" > "$WP_COQ_CONF"
+  "$root/rocq/wp-coq-realized.conf.in" > "$root/rocq/.wp-coq-realized.conf"
+WP_COQ_CONF="$(python3 -I -c 'import os, sys; print(os.path.relpath(sys.argv[1]))' \
+  "$root/rocq/.wp-coq-realized.conf")"
+case "$WP_COQ_CONF" in
+  *,*) echo "setup: can't use $WP_COQ_CONF: Frama-C splits it at the comma" >&2
+       exit 1 ;;
+esac
 export WP_COQ_CONF

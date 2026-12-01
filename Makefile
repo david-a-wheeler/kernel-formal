@@ -72,7 +72,7 @@ fresh-check:
 	cp ,env.sh ,fresh/
 	ln -s "$$(pwd)/linux" ,fresh/linux
 	cd ,fresh && git log -1 --format='fresh-check: commit %h %s' && \
-	  { date; $(MAKE) all; s=$$?; date; exit $$s; } > ,make-all.log 2>&1; \
+	  ( date; $(MAKE) all; s=$$?; date; exit $$s ) > ,make-all.log 2>&1; \
 	  s=$$?; grep -E '^(check-tools|OK|MISMATCH|spec-test|proof-times|[a-z0-9_]+): ' ,make-all.log; \
 	  grep -E 'Proved goals' ,make-all.log; exit $$s
 
