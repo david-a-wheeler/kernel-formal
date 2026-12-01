@@ -14,6 +14,7 @@ krel="$1"; kfile="$kernel/$1"; ours="$2"; shift 2
 # line, and //@ lines.
 strip_acsl() { sed -e '/^[[:space:]]*\/\*@.*\*\//d' -e '/^[[:space:]]*\/\*@/,/\*\//d' -e '/^[[:space:]]*\/\/@/d'; }
 fn() { sed -n "/^[a-z][a-z0-9_ *]*[ *]$1(/,/^}/p"; }
+mkdir -p "$root/.tmp"  # gitignored, so a fresh clone lacks it
 tmp="$(mktemp -d "$root/.tmp/check-unmodified.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 status=0
