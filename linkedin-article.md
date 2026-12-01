@@ -1,6 +1,8 @@
 # Can AI Make Formal Methods Practical? A Small Experiment on the Linux Kernel
 
 Can AI make it economically practical to *prove* that programs are correct?
+I've done some small experiments that suggest that it can.
+Here's the background.
 
 AI systems have recently become remarkably good at math proofs.
 Google DeepMind's AlphaProof and AlphaGeometry 2 reached
@@ -28,31 +30,37 @@ I learned along the way.
 
 ## What "proving" means here
 
-???
-
-Most of us show that software works by testing it. Testing is valuable,
-but as Edsger Dijkstra put it in his 1970
+Today we show that software works by testing it.
+As Edsger Dijkstra said in the 1970
 [*Notes on Structured Programming*](https://www.cs.utexas.edu/users/EWD/ewd02xx/EWD249.PDF),
 "Program testing can be used to show the presence of bugs, but never to
-show their absence!" A test checks the
-inputs you thought to try.
+show their absence!" A test only checks the inputs you used.
 
-*Formal methods* take a different approach: you write a precise
-*specification* (a statement of what the code must do), and tools
-mathematically prove that the code meets it for *every* possible input. In
-these experiments that included the functions' intended results, that they
-never trigger undefined behavior (e.g., out-of-bounds memory accesses or
-integer overflow), and that they always terminate.
+In *formal methods* you at least write a
+*specification*, unambiguously stating what the code must do.
+You could stop there, but the real power comes from using
+formal methods to mathematically prove that the program (or a model of it)
+meets the specification for *every* possible input.
+That is, that the program always produces correct results,
+never triggers undefined behavior, and always terminates.
 
-This isn't new. Formal methods for programs go back to the late 1960s
-(e.g., Robert Floyd in 1967 and Tony Hoare in 1969), and there are
-impressive successes, e.g., the seL4 operating system kernel and the
-CompCert C compiler. The catch has always been cost. Automated tools (e.g.,
+Formal methods aren't new; they go back to the late 1960s.
+There are even some successes, such as the
+[seL4 operating system kernel](https://sel4.systems/).
+The problem has always been its astronomical cost.
+Developing the original seL4 kernel took 2.2 person-years and
+its proofs took
+[about 20 person-years](https://sel4.systems/Research/pdfs/comprehensive-formal-verification-os-microkernel.pdf),
+all for about
+[9,300 lines of code](https://www.sigops.org/s/conferences/sosp/2009/papers/klein-sosp09.pdf).
+The Linux kernel has *millions* of lines of code.
+
+???
+
+Automated tools (e.g.,
 SMT solvers) can prove many claims, but not all, and for the rest a human
 expert must write hints or full proofs, sometimes in an *interactive proof
 assistant* such as Rocq (formerly Coq). That expertise is rare and slow.
-Developing the seL4 kernel took 2.2 person-years; proving it correct took
-[about 20](https://sel4.systems/Research/pdfs/comprehensive-formal-verification-os-microkernel.pdf).
 That's a big reason formal methods aren't used more widely.
 
 ## Program proofs aren't like math proofs
