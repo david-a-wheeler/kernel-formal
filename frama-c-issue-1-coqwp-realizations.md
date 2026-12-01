@@ -22,8 +22,18 @@ I've updated them (realizing the `Qed`, `Cint`, and `Cbits` theories of
 WP 33.0, with Why3 1.8.2 and Coq 8.20.1), plus a small Why3 driver and
 `prover_modifiers` config so WP's Coq goals `Require` them. With that, a
 small test goal (`(x ^ 255) == 255 - x` for `x <= 255`) proves through
-`-wp-interactive=batch`, and `Print Assumptions` reports no axioms. It's a
-patch series against `plugins/wp/share/coqwp/`:
+`-wp-interactive=batch`, and `Print Assumptions` reports no axioms.
+
+I've since used them to fully prove two Linux kernel functions with WP:
+`hex2bin` (and `hex_to_bin`; 97 of 97 goals) and `int_sqrt` (50 of 50).
+The SMT solvers and `-wp-auto` handle all but 5 goals; those 5 are small
+bit facts, including the one above, that Rocq proves by computing every
+case (e.g., all 256 values of a `u8`). That only works because the
+realized `land`, `lor`, `lsl`, and `lsr` are real definitions that Rocq
+can evaluate. `Print Assumptions` on each of the 5 shows only the
+realization's base axioms listed below.
+
+It's a patch series against `plugins/wp/share/coqwp/`:
 
 1. remove the 21 stale copies of Why3's own Coq library (`BuiltIn.v`,
    `int/`, `real/`, ...), which shadow Why3's maintained versions;
