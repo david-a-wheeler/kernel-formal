@@ -449,11 +449,12 @@ Lemma lnot_extraction_bool :
   forall (x:Z) (i:Z), (0%Z <= i)%Z ->
   ((bit_testb (lnot x) i) = (Init.Datatypes.negb (bit_testb x i))).
 Proof. 
-(* STUB: old proof fails; old script was:
-  intros x i h1. unfold_bit_testb h1.
+  intros x i h1. unfold lnot.
+  replace (- x - 1) with (Zbits.lnot x)
+    by (rewrite Zbits.lnot_zlnot_equiv; unfold Bits.zlnot; lia).
+  unfold_bit_testb h1.
   apply Zbits.lnot_extraction.
-*)
-Admitted.
+Qed.
 
 (* Why3 goal *)
 Lemma lnot_extraction :
@@ -661,45 +662,42 @@ Lemma lsl1_extraction_bool :
   forall (i:Z) (j:Z), (0%Z <= i)%Z -> (0%Z <= j)%Z ->
   ((bit_testb (lsl 1%Z i) j) = (Qed.eqb i j)).
 Proof.
-(* STUB: old proof fails; old script was:
   intros i j h1 h2.
   unfold lsl. unfold Zbits.lsl.  rewrite (Zle_imp_le_bool _ _ h1).
   unfold_bit_testb h2.
   unfold Zbits.lsl_def.
-
   rewrite Zbits.lsl_arithmetic_shift; unfold Zbits.lsl_arithmetic_def.
   replace (1 * two_power_nat (Z.abs_nat i))
   with (two_power_nat (Z.abs_nat i)) by ring.
-
   unfold Zbits.zbit_test_def; rewrite Bits.Zbit_power.
-  rewrite Zabs2Nat.abs_nat_nonneg; auto. 
   rewrite Zabs2Nat.abs_nat_nonneg; auto.
-
+  rewrite Zabs2Nat.abs_nat_nonneg; auto.
   case_eq i j.
-  ( ** i = j * )
+  (** i = j *)
   + intro EQ; rewrite EQ; rewrite Nat.eqb_refl.
-    symmetry. apply Qed.eqb1 ; auto.
-  ( ** i <> j * )
+    symmetry. apply (proj1 (Qed.eqb'def j j)); auto.
+  (** i <> j *)
   + intro NEQ.
     assert (Qed.eqb i j = false) as EQB.
-    { apply Qed.eqb_false. assumption. }
+    { apply (proj2 (Qed.eqb'def i j)). assumption. }
     rewrite EQB.
     rewrite -> Nat.eqb_neq.
     contradict NEQ.
     rewrite Z2Nat.inj_iff in NEQ; auto.
-*)
-Admitted.
+Qed.
 
 (* Why3 goal *)
 Lemma lsl1_extraction :
   forall (i:Numbers.BinNums.Z) (j:Numbers.BinNums.Z), (0%Z <= i)%Z ->
   (0%Z <= j)%Z -> bit_test (lsl 1%Z i) j <-> (i = j).
 Proof.
-(* STUB: old proof fails; old script was:
   intros i j h1 h2.
-  unfold bit_test; rewrite lsl1_extraction_bool; auto. apply Qed.eqb1.
-*)
-Admitted.
+  unfold bit_test; rewrite lsl1_extraction_bool by auto.
+  split; intro H.
+  - destruct (Z.eq_dec i j) as [E|E]; [exact E|].
+    rewrite (proj2 (Qed.eqb'def i j) E) in H; discriminate.
+  - apply (proj1 (Qed.eqb'def i j)); exact H.
+Qed.
 
 (** * Link between Bit extraction and C type conversions *)
 (** ** Unsigned conversions *)
@@ -1184,7 +1182,7 @@ Qed.
 Lemma is_uint16_lxor :
   forall (x:Numbers.BinNums.Z) (y:Numbers.BinNums.Z), Cint.is_uint16 x ->
   Cint.is_uint16 y -> ((Cint.to_uint16 (lxor x y)) = (lxor x y)).
-Proof. 
+Proof.
   intros; rewrite Cint.to_uint_16; apply is_uint_lxor; trivial.
 Qed.
 
@@ -1421,10 +1419,9 @@ Lemma is_sint_lnot :
   forall (n:Z) (x:Z), (Cint.is_sint n x) ->
   ((Cint.to_sint n (lnot x)) = (lnot x)).
 Proof.
-(* STUB: old proof fails; old script was:
-  intros n; is_sint_lnot (Cint.two_power_abs n).
-*)
-Admitted.
+  intros n x Hx; unfold Cint.is_sint in Hx.
+  unfold Cint.to_sint; apply Cint.id_to_range; unfold lnot; lia.
+Qed.
 
 Local Ltac is_sint_lnot b :=
   intros x Rx; unfold_hyp Rx; apply Cint.id_to_range;
@@ -1524,23 +1521,20 @@ Lemma is_sint_lsl1_inf :
   forall (n:Z) (y:Z), ((0%Z <= y)%Z /\ (y < n)%Z) ->
   ((Cint.to_sint n (lsl 1%Z y)) = (lsl 1%Z y)).
 Proof.
-(* STUB: old proof fails; old script was:
   intros n y (h1,h2).
-  apply Cint.id_sint.
+  unfold Cint.to_sint; apply Cint.id_to_range.
   unfold lsl; unfold Zbits.lsl; rewrite (Zle_imp_le_bool _ _ h1);
   unfold Zbits.lsl_def;
   rewrite Zbits.lsl_arithmetic_shift; unfold Zbits.lsl_arithmetic_def;
   (replace (1 * two_power_nat (Z.abs_nat y))
-   with (two_power_nat (Z.abs_nat y)) by (auto with zarith)).
-  unfold Cint.is_sint.
+   with (two_power_nat (Z.abs_nat y)) by ring).
   generalize (Cint.two_power_abs_is_positive y);
   generalize (Cint.two_power_abs_is_positive n);
   unfold Cint.two_power_abs; intros.
   split; [lia|].
   apply Bits.two_power_nat_increase_strict.
   apply Zabs_nat_lt; lia.
-*)
-Admitted.
+Qed.
 
 (* Why3 goal *)
 Lemma is_sint8_lsl1_inf :
