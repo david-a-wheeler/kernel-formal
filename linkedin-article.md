@@ -1,25 +1,34 @@
 # Can AI Make Formal Methods Practical? A Small Experiment on the Linux Kernel
 
-AI systems have recently produced some startling mathematical proofs. For
-example, Google DeepMind's AlphaProof and AlphaGeometry 2 reached
-[silver-medal standard at the 2024 International Mathematical Olympiad](https://deepmind.google/discover/blog/ai-solves-imo-problems-at-silver-medal-level/),
-and a year later an advanced version of Gemini
-[officially achieved gold-medal standard](https://deepmind.google/blog/advanced-version-of-gemini-with-deep-think-officially-achieves-gold-medal-standard-at-the-international-mathematical-olympiad/),
-solving five of six problems. That made me wonder: can AI also help prove
-things about *programs*?
+Can AI make it economically practical to *prove* that programs are correct?
 
-So I recently ran some small experiments: could an AI system, using today's
-open source tools, *completely* prove that some real Linux kernel functions
-are correct, with no human writing any of the proofs? For the functions I
-tried, the answer was yes. That's a small sample, and the tools are rough
-in places. Still, I think it suggests something important: AI may move
+AI systems have recently become remarkably good at math proofs.
+Google DeepMind's AlphaProof and AlphaGeometry 2 reached
+[silver-medal standard at the 2024 International Mathematical Olympiad](https://deepmind.google/discover/blog/ai-solves-imo-problems-at-silver-medal-level/),
+and a year later Gemini
+[officially achieved gold-medal standard](https://deepmind.google/blog/advanced-version-of-gemini-with-deep-think-officially-achieves-gold-medal-standard-at-the-international-mathematical-olympiad/).
+That made me wonder: can AI also prove claims about *programs*, without
+requiring humans to create the proofs?
+
+I recently ran some small experiments to find out.
+if today's open source tools could
+*completely* prove that some real Linux kernel functions
+are correct, without asking a human to create any proofs.
+For the functions I tried, the answer was **yes**.
+I only tried a small sample, and the tools are rough
+in places.
+
+Still, I think it suggests something important: AI may move
 formal methods from "humans must write the hard proofs" to "humans review
 the specification, and AI with tools does the proving".
+This would make it *economically practical* to prove that programs are correct.
 
 Here's what I did, what worked, what turned out to be unnecessary, and what
 I learned along the way.
 
 ## What "proving" means here
+
+???
 
 Most of us show that software works by testing it. Testing is valuable,
 but as Edsger Dijkstra put it in his 1970
@@ -85,7 +94,8 @@ I wrote no proofs, and gave essentially no proof guidance.
 
 ## Step 1: Fix the tools first
 
-Before proving anything, we had to get the tools working, and some parts
+Before proving anything, we had to get the tools installed and working.
+I discovered some parts
 were stale. WP ships Rocq definitions of C's bit operations (e.g., `&`,
 `|`, and `<<`), which you need to prove claims about them in Rocq, but
 they no longer built with current Rocq and hadn't kept up with WP's own
@@ -98,7 +108,7 @@ Alt-Ergo aren't OSS, so we used an older version that is.
 
 **Lesson:** the tools work, but they aren't mature, and AI can help mature
 them. None of these repairs have been reviewed upstream yet, but they show
-it's practical.
+it's practical to have an AI develop workarounds so tools can be used.
 
 ## Step 2: Let the AI draft and critique the specification
 
@@ -156,7 +166,9 @@ automated tools could then prove nearly everything themselves.
 
 What remained were five small, pure facts (e.g., the `(hi << 4) | lo`
 fact above). Claude Code proved those in Rocq, mostly by having Rocq
-compute every case (for that fact, there are only 256). The final result: **97 of 97 and
+compute every case (for that fact, there are only 256).
+
+The final result: **97 of 97 and
 50 of 50 goals proved**, all machine-checked, with the kernel code
 unchanged. That includes the original `(hi << 4) | lo` code that VerKer had
 to rewrite.
@@ -169,8 +181,10 @@ deterministic tools go much further.
 
 ## Step 6: Make it repeatable (and don't overreact)
 
-A proof you can't rerun isn't worth much, especially since programs
-change, so we added a single command that clones the repository and reruns
+A proof you can't rerun isn't worth much.
+Others need to verify that your claim is true, and
+programs change.
+So we added a single command that clones the repository and reruns
 everything from scratch. (We also kept some helper lemmas the final proof
 no longer needs, since they may help re-prove the code after it changes.) That check
 promptly found several hidden dependencies, e.g., a configuration file with
@@ -195,13 +209,15 @@ You don't have to. That's the beauty of this approach. Every invariant,
 assertion, lemma, and Rocq proof the AI wrote is checked by deterministic
 tools; if any is wrong, the proof simply fails. The proof checker doesn't
 care how confident the AI sounds. We also closed the loopholes we found:
-the scripts reject `Admitted` proofs, axioms (unproved assumptions), and
+the deterministic
+scripts reject `Admitted` proofs, axioms (unproved assumptions), and
 similar escape hatches, and they check that the proved code is the
 kernel's.
 
 What you *do* have to trust is the usual list for formal methods: the
 specification, the tools themselves, and some stated assumptions (e.g.,
-64-bit `long`, and the trusted specification of a compiler built-in).
+64-bit `long`, that the CPU works correctly,
+and the trusted specification of a compiler built-in).
 
 ## Caveats
 
@@ -235,7 +251,8 @@ For a long time the answer to "should we formally prove this?" has been
 experiments suggest that, at least in some cases, AI can do the proving
 while humans review specifications that the AI also helps draft and
 critique. The tools need maturing, and AI can help with that too. I think
-that makes formal methods worth a fresh look, and maturing the tools worth
+that makes formal methods worth a fresh look, and that
+maturing the tools may be worth
 the investment. I'd like to see how far this goes.
 
 *Note: Claude Code helped me draft this article, as well as doing the work
