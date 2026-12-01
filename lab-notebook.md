@@ -46,6 +46,26 @@ that are already done are skipped.
   <https://github.com/gregkh/linux.git>. git.kernel.org refused our clone
   (HTTP 403) from this environment.
 
+### Why Why3 (and Frama-C/WP)
+
+(Recorded 2026-12-01 to state the original rationale explicitly.) David
+chose **Why3** as the core of the toolchain. Why3 is a platform that sends
+proof goals to many automated provers (here Alt-Ergo, Z3, and CVC5) and to
+interactive provers such as Rocq, and it has front ends for both of the
+kernel's languages: Frama-C's WP plugin for C (with ACSL specifications),
+and Creusot for Rust (with Pearlite specifications). So the back end we set
+up and learn (Why3, the solvers, Rocq, and techniques such as breaking goals
+into pieces the solvers can prove) should carry over to kernel Rust. We
+then added **Frama-C/WP** as the way to handle C so that it can use Why3;
+it's the established deductive verifier for C, and VerKer used it.
+
+Limits: Frama-C/WP proves sequential C. (Conc2Seq, an experimental Frama-C
+plugin for concurrent code, isn't actively developed and assumes a
+sequentially consistent memory model, which the kernel doesn't have.)
+Creusot is also aimed at sequential code. Specs, proofs, and WP-specific
+work (e.g., our realization of WP's bit theories) wouldn't carry over to
+Rust; the back end and the experience would.
+
 ### Tools
 
 | Tool | Version | Source | License |
@@ -99,8 +119,9 @@ default it's a *bounded* model checker: it unrolls loops a fixed number of
 times. That shows absence of errors up to a bound, not for all inputs, which
 isn't practical for many real-world loops. (CBMC has added loop and function
 contracts, but deductive verification with ACSL is the more established way
-to get full functional correctness of C code.) So we're starting with
-Frama-C/WP.
+to get full functional correctness of C code.) So we're using deductive
+verification through Why3, with Frama-C/WP as its C front end (see "Why
+Why3 (and Frama-C/WP)" above).
 
 ## Plan
 
