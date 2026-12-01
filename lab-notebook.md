@@ -729,3 +729,38 @@ Economics note: the deterministic runner did 83% of the stubs. I wrote
 about a dozen tactic templates instead of 73 proofs, which I think is the
 cheaper split for library work like this. This doesn't affect experiments
 A and B, which remain AI-written proofs without the runner.
+
+### 2026-11-30 (later): draft specifications (not yet reviewed or frozen)
+
+Drafted ACSL contracts for experiment A (`proofs/hex2bin/hex2bin.h`:
+`hex_to_bin`, `hex2bin`) and B (`proofs/int_sqrt/int_sqrt.h`: `int_sqrt`,
+plus a trusted contract for `__fls`), written to be readable by people new
+to formal methods. The code files are extracted verbatim from the kernel;
+`tools/check-unmodified.sh` (now shared) confirms it, and checks
+`EINVAL`.
+
+Checks done without running any prover (so the specs aren't shaped by
+what's easy to prove): Frama-C parses them; and a **spec test**
+(`spec-test.sh` in each directory) runs the real kernel code on many
+inputs and checks each contract clause, restated by hand in C:
+`hex_to_bin` on all 256 bytes; `hex2bin` on every 2-byte input plus
+targeted cases (including bad characters in each position, for the
+partial-write clause); `int_sqrt` on 0 to 1,000,000, powers of 2,
+neighbors of the largest perfect squares, `ULONG_MAX`, and 2,000,000
+pseudo-random values; and `__fls`'s contract against the kernel's generic
+`__fls`. All pass with both signed and unsigned `char`, under UBSan and
+ASan. Planted bugs (swapped nibbles, a wrong letter value, an off-by-one
+square root) are each caught.
+
+Dead end: I first tried Frama-C's E-ACSL, which checks the ACSL text
+itself at run time (better than a hand restatement), but it assumes x86:
+`e-acsl-gcc` always passes `-m64`, its default memory model needs
+`asm/prctl.h`, and with the "bittree" model the instrumented program
+crashed in E-ACSL's own allocator on arm64. So the C restatement must be
+compared with the ACSL by a reviewer.
+
+Open questions for review: the `no_overlap` precondition (the code also
+works in place); requiring all 2*count characters readable (the code stops
+at the first bad one); and whether the baseline should include the AI's
+loop invariants (I think it should, so leftover goals reflect solver
+limits, not missing annotations).
