@@ -62,7 +62,7 @@ CANDIDATES = [
 
 CONV = re.compile(r'\b(?:Cint\.)?((?:to|is)_(?:u|s)int\d+|to_bool|is_bool)\b')
 OPS = re.compile(r'\b(lnot|land|lor|lxor|lsl|lsr)\b')
-STUB = re.compile(r'Proof\.\n((?:intros?[^\n]*\n)?)\(\* STUB(?:[^*]|\*(?!\)))*\*\)\nAdmitted\.')
+STUB = re.compile(r'Proof\.[ ]*\n((?:intros?[^\n]*\n)?)\(\* STUB(?:[^*]|\*(?!\)))*\*\)\nAdmitted\.')
 HEAD = re.compile(r'^(?:Lemma|Theorem|Remark|Fact|Corollary) (\S+)', re.M)
 
 
