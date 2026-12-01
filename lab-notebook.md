@@ -66,6 +66,53 @@ Creusot is also aimed at sequential code. Specs, proofs, and WP-specific
 work (e.g., our realization of WP's bit theories) wouldn't carry over to
 Rust; the back end and the experience would.
 
+### Limits: concurrent code
+
+(Added 2026-12-01; sources checked on the web that day.) Proving
+concurrent code is much harder than proving sequential code, and that
+matters for the kernel:
+
+- *Interleavings.* Every interleaving of threads' steps is a possible
+  execution, so proofs must account for what other threads may change
+  between any two steps. That takes heavier techniques (e.g.,
+  rely-guarantee reasoning or concurrent separation logic) that are
+  harder to automate than WP's sequential reasoning.
+- *Weak memory.* CPUs and compilers reorder memory accesses, so threads
+  can see each other's writes out of order. The kernel has its own formal
+  model of what's allowed, the Linux Kernel Memory Model (LKMM, in
+  `tools/memory-model/`), which the `herd7` tool uses to exhaustively
+  check small "litmus tests" (our tree has 36). That checks small
+  patterns, not whole programs; proving whole programs under weak memory
+  is still largely research.
+- *Kernel specifics:* interrupts, preemption, RCU, per-CPU data, and
+  lock-free code.
+
+Tools exist, mostly needing more expertise than WP:
+[VerCors](https://vercors.ewi.utwente.nl/) (Java, C, OpenCL, and
+OpenMP, using permission-based separation logic, built on Viper and Z3);
+[VeriFast](https://arxiv.org/abs/2505.04500) (single- and multithreaded
+C, Java, and Rust, including fine-grained concurrency, but it needs an
+experienced user); and [Iris](https://iris-project.org/) (a higher-order
+concurrent separation logic framework in Rocq, powerful but demanding).
+Model checkers can find concurrency bugs within bounds, but don't prove
+their absence.
+
+seL4 shows the difficulty: its verification is limited to single-core
+configurations, with the kernel running with interrupts mostly disabled
+([Klein et al.](https://read.seas.harvard.edu/~kohler/class/cs260r-17/klein10sel4.pdf)).
+As of the most recent sources found (2022 to 2024), only single-core
+configurations are verified, and the multicore verification project is
+[on hold](https://trustworthy.systems/projects/OLD/multicore-sel4) for
+lack of funding; a 2024 paper verifies the
+[lock used on multicore](https://arxiv.org/abs/2407.20559), not the
+whole multicore kernel. I couldn't confirm its status in late 2026.
+
+So I think the practical path for the kernel is to prove the large
+sequential parts with tools like WP, and isolate concurrency behind a
+small number of primitives (locks, atomics, RCU) with trusted contracts,
+verifying those primitives separately (e.g., with LKMM litmus tests).
+Whether AI helps with concurrent proofs themselves is untested here.
+
 ### Tools
 
 | Tool | Version | Source | License |
