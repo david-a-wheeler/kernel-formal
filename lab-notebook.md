@@ -1108,3 +1108,15 @@ results independent of machine speed and load; also untried.
 still be covered by WP's tactics. It also notes that WP's report only
 records the prover that succeeded; to audit every prover's margin on
 every goal, run with `-wp-run-all-provers`.
+
+Note on timeouts (David): for reruns of known-good proofs we could use a
+generous default timeout (e.g., 600 s), since every goal is expected to
+prove; a longer timeout costs nothing then and only guards against slow
+machines. Short timeouts matter while iterating, when most failing
+goals are genuinely unprovable. Caveats if we do it: a broken goal
+(e.g., after a tool upgrade) would take that long to report; if WP tries
+provers on a goal one after another (unverified), a goal only the last
+prover proves waits out the others first; and longer runs use more
+memory (memwatch guards that). Not done; recorded for later. Limiting
+provers by steps (`-wp-steps`) instead of time is another option for
+reproducibility, also untried.
