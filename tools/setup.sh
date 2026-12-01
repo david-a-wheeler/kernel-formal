@@ -1,6 +1,9 @@
 # Source me from proof scripts after setting $root to the project root:
 # loads the tool environment and stops unless tools/check-tools.sh passes,
 # so a script can't run with the wrong tools or Why3 config.
+# The proof scripts run one prover at a time (-wp-par "${KF_WP_PAR:-1}") to
+# limit memory use on small machines and keep timings clean; set
+# KF_WP_PAR=2 or more to run provers in parallel.
 # shellcheck shell=sh
 : "${root:?set root before sourcing tools/setup.sh}"
 if [ ! -f "$root/,env.sh" ]; then
@@ -20,3 +23,11 @@ all_proved() {
   ap_m="$(printf '%s\n' "$ap_line" | sed -E 's/.*Proved goals: *([0-9]+) \/ ([0-9]+).*/\2/')"
   [ "$ap_n" = "$ap_m" ]
 }
+
+# Why3 needs absolute paths in the config that makes WP's Rocq goals use
+# our realization, so generate it for this checkout. (Not with a "," prefix:
+# Frama-C splits this option's value at commas.)
+WP_COQ_CONF="$root/rocq/.wp-coq-realized.conf"
+sed "s|@COQWP@|$root/contrib/frama-c/plugins/wp/share/coqwp|g" \
+  "$root/rocq/wp-coq-realized.conf.in" > "$WP_COQ_CONF"
+export WP_COQ_CONF

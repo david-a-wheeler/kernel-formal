@@ -15,9 +15,11 @@ root="$(cd ../.. && pwd)"
 . "$root/tools/setup.sh"
 
 ./check-unmodified.sh
-out="$(frama-c -cpp-extra-args="-I." memchr.c \
+out="$("$root/tools/memwatch.py" frama-c -cpp-extra-args="-I." memchr.c \
   -wp -wp-rte -wp-fct memchr -wp-model Bytes \
-  -wp-prover alt-ergo,z3,cvc5 -wp-timeout 10 -wp-cache none "$@" 2>&1)"
+  -wp-prover alt-ergo,z3,cvc5 -wp-timeout 10 -wp-memlimit 1000 -wp-par "${KF_WP_PAR:-1}" -wp-cache none \
+  -wp-report-json ,report.json "$@" 2>&1)"
 echo "$out"
+"$root/tools/proof-times.py" ,report.json 10
 all_proved "$out" || { echo "memchr: not all goals proved" >&2; exit 1; }
 echo "memchr: OK"

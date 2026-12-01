@@ -1025,3 +1025,48 @@ lemmas, assertions, and Rocq proofs were all written by the AI.
 no longer be needed for the current proof, but we're keeping them: they
 document facts about the algorithm and may help re-prove the code after
 it changes, and they cost little (each is proved by SMT in under 1 s).
+
+### 2026-12-01 12:20 to 12:45: repeatability, timing margins, and memory
+
+David asked for `make` targets that let anyone repeat everything,
+including a rerun from a fresh checkout, and asked two good questions:
+can't we *see* how close each proof is to the timeout, and how do we
+avoid out-of-memory crashes?
+
+- **Timing margins.** WP's summary already shows per-prover
+  min/mean/max times; in the final runs the slowest successful proof
+  took about 10 s (CVC5), against a 30 s timeout. The prove scripts now
+  also write WP's JSON report and run `tools/proof-times.py`, which
+  lists the slowest *successful* goals and warns if any took over a
+  third of the timeout.
+- **Memory.** WP limits each prover (`-wp-memlimit`, default 1000 MB)
+  and runs 2 at a time by default, but that doesn't cover Frama-C
+  itself or `coqc`, and I haven't verified every prover honors it.
+  `tools/memwatch.py` now wraps every WP and Rocq run: it sums the
+  memory of all processes in the run and kills them if the total passes
+  `KF_MEM_MB` (default 3000 MB), and reports the peak. My first version
+  watched the process group, but checking a live run showed Why3's
+  server puts each prover in its own process group (I saw an Alt-Ergo
+  at 469 MB it would have missed), so it now tracks the session. Tested
+  by killing a 500 MB allocation, including from a child in its own
+  process group.
+- **Sequential provers.** At David's suggestion, proof runs now use one
+  prover at a time (`-wp-par 1`, override with `KF_WP_PAR`): it
+  prevents memory problems instead of recovering from them (a killed
+  run would report false "unproved" goals), and timings aren't inflated
+  by two provers competing for this 2-core VM. The cost is wall-clock
+  time.
+- **Hidden dependencies found.** The tracked
+  `rocq/wp-coq-realized.conf` had absolute paths into this checkout, so
+  a clone would silently use *this* tree's realization. It's now a
+  template (`.conf.in`) that `tools/setup.sh` fills in per checkout. My
+  first try wrote it to `,wp-coq-realized.conf`, which broke: Frama-C
+  splits `-wp-why3-extra-config` at commas, so the path became two
+  entries, one of them a directory ("Sys_error: Is a directory"). It's
+  now `rocq/.wp-coq-realized.conf` (gitignored).
+- **Makefile.** New targets: `spec-tests`, `hex2bin`, `int_sqrt` (all
+  part of `make all`), `baseline` (slow; not in `all`), and
+  `fresh-check`, which clones the last commit into `,fresh/` and runs
+  `make all` there, reusing this checkout's installed tools and kernel
+  tree. (For a fully independent check: clone, `./install.sh`, `make
+  all`.)

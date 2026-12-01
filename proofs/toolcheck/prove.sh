@@ -11,12 +11,12 @@ root="$(cd ../.. && pwd)"
 # shellcheck source=../../tools/setup.sh
 . "$root/tools/setup.sh"
 
-out="$(frama-c toolcheck.c -wp -wp-prover qed,coq -wp-interactive batch \
-  -wp-session wp-session -wp-cache none -wp-timeout 60 \
-  -wp-why3-extra-config "$root/rocq/wp-coq-realized.conf" "$@" 2>&1)"
+out="$("$root/tools/memwatch.py" frama-c toolcheck.c -wp -wp-prover qed,coq -wp-interactive batch \
+  -wp-session wp-session -wp-cache none -wp-timeout 60 -wp-memlimit 1000 -wp-par "${KF_WP_PAR:-1}" \
+  -wp-why3-extra-config "$WP_COQ_CONF" "$@" 2>&1)"
 echo "$out"
 all_proved "$out" || { echo "toolcheck: not all goals proved" >&2; exit 1; }
 
-"$root/rocq/tools/check-assumptions.sh" wp-session ||
+"$root/tools/memwatch.py" "$root/rocq/tools/check-assumptions.sh" wp-session ||
   { echo "toolcheck: some Rocq proof relies on unexpected assumptions" >&2; exit 1; }
 echo "toolcheck: OK"

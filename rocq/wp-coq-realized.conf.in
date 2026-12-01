@@ -1,0 +1,11 @@
+# Extra Why3 config: make WP's Rocq goals import our realization of WP's
+# Qed, Cint, and Cbits theories (contrib/frama-c/plugins/wp/share/coqwp) instead of declaring their operations
+# as abstract Parameters with axioms.
+# This is a template: Why3 needs absolute paths, so tools/setup.sh
+# replaces @COQWP@ with this checkout's absolute path and writes the
+# result to rocq/.wp-coq-realized.conf (as $WP_COQ_CONF) for the proof scripts.
+# Use with: frama-c ... -wp-why3-extra-config "$WP_COQ_CONF"
+[prover_modifiers]
+name = "Coq"
+option = "-R @COQWP@ \"\""
+driver = "@COQWP@/wp-realized.drv"

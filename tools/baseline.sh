@@ -10,7 +10,8 @@
 # (default "solvers auto"). Reports go in DIR/baseline/MODE-RUN.txt.
 # -wp-rte adds goals for C undefined behavior; -wp-smoke-tests checks that
 # no precondition or loop invariant is contradictory (a contradiction
-# would make everything "provable").
+# would make everything "provable"). tools/memwatch.py stops a run that
+# uses too much memory in total (KF_MEM_MB).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 dir="$1"; file="$2"; mode="$3"; shift 3
@@ -30,9 +31,9 @@ strategies=wp:bitrange,wp:bitshift,wp:bittestrange,wp:bitwised
 strategies=$strategies,wp:congruence,wp:range,wp:replace,wp:split
 run() {
   name="$mode-$1"; shift
-  frama-c -cpp-extra-args="-I." "$src" \
+  "$root/tools/memwatch.py" frama-c -cpp-extra-args="-I." "$src" \
     -wp -wp-rte -wp-smoke-tests -wp-prover alt-ergo,z3,cvc5 \
-    -wp-timeout 10 -wp-cache none -wp-status "$@" \
+    -wp-timeout 10 -wp-memlimit 1000 -wp-par "${KF_WP_PAR:-1}" -wp-cache none -wp-status "$@" \
     >"baseline/$name.txt" 2>&1 || true
   grep -E -i '^\[wp\] \[(timeout|unknown|failed)|proved goals|smoke|error|abort' \
     "baseline/$name.txt" | sed "s/^/$name: /" || true
