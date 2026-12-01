@@ -65,5 +65,19 @@ vCPUs.
 
 ## License
 
-The kernel code in `proofs/` is GPL-2.0, as in the kernel. The files in
-`contrib/frama-c/` are LGPL-2.1, as in Frama-C.
+Files derived from other projects keep those projects' licenses; the
+license texts are in [`LICENSES/`](LICENSES/).
+
+- [GPL-2.0](LICENSES/GPL-2.0) (derived from Linux kernel code):
+  - `proofs/hex2bin/hex2bin.c`, `proofs/int_sqrt/int_sqrt.c`, and
+    `proofs/memchr/memchr.c` (kernel code plus our annotations);
+  - `proofs/int_sqrt/spec-test.c` (includes the kernel's generic
+    `__fls`);
+  - `proofs/hex2bin/wp-session/` and `proofs/int_sqrt/wp-session/`
+    (Rocq goals generated from that code, plus our proofs);
+  - `archive/2026-12-01-hex2bin-shl4/` (a diff of `hex2bin.c` and a
+    proof of one of its goals).
+- [LGPL-2.1](LICENSES/LGPL-2.1) (derived from Frama-C): everything in
+  `contrib/frama-c/`.
+- [MIT](LICENSES/MIT): everything else, i.e., my own material (the
+  specifications, other tests, scripts, notebook, and drafts).

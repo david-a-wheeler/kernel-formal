@@ -16,6 +16,8 @@
 # Override defaults with environment variables, e.g.:
 #   KERNEL_TAG=v7.3.7 FRAMAC_VERSION=33.0 INSTALL_ROCQ=0 ./install.sh
 
+# pipefail is POSIX only since POSIX.1-2024, and dash only recently gained
+# it (Ubuntu 26.04's dash has it); an older /bin/sh may reject this line.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
