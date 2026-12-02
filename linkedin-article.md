@@ -26,19 +26,20 @@ unnecessary, and what I learned along the way.
 
 ## What "proving" means here
 
-First, context. Today we show that software works by testing it.
-As Edsger Dijkstra said in the 1970
-[*Notes on Structured Programming*](https://www.cs.utexas.edu/users/EWD/ewd02xx/EWD249.PDF),
+First, context. Today we show that software works by testing it,
+but a test *only* checks the specific inputs used.
+As Edsger Dijkstra said in
+[*Notes on Structured Programming* (page 7)](https://www.cs.utexas.edu/users/EWD/ewd02xx/EWD249.PDF),
 "Program testing can be used to show the presence of bugs, but never to
-show their absence!" A test only checks the inputs you used.
+show their absence!"
 
-In *formal methods* you at least write a
+In *formal methods* you write a
 *specification*, unambiguously stating what the code must do.
-You could stop there, but the real power comes from using
-formal methods to mathematically prove that the program (or a model of it)
+You could stop there, but their true power is using them
+to mathematically prove that the program (or a model of it)
 meets the specification for *every* possible input.
-That is, that the program always produces correct results,
-never triggers undefined behavior, and always terminates.
+This could show that the program *always* produces correct results,
+*never* triggers undefined behavior, and *always* terminates when it should.
 
 Formal methods aren't new; they go back to the late 1960s.
 There are even some successes, such as the
@@ -86,7 +87,7 @@ I intentionally used only open source software
 (OSS) tools. The core is Why3, a platform that sends claims to prove
 (called *goals*) to automated solvers (such as Alt-Ergo, Z3, and CVC5) and to
 an interactive prover (Rocq).
-I chose Why3 partly because it has front ends for both of the LInux kernel's
+I chose Why3 partly because it has front ends for both of the Linux kernel's
 languages: Frama-C's WP plugin for C, and Creusot for Rust. Since these
 functions are C, I used Frama-C/WP, which turns C code plus a specification
 into goals for Why3. The AI was Claude Code with Opus 5.5. The functions were
@@ -278,7 +279,10 @@ critique. The tools need maturing, and AI can help with that too.
 
 I think this makes formal methods worth a fresh look, and that
 maturing the tools may be worth
-the investment. I'd like to see how far this goes.
+the investment.
+I'm not saying it's *easy* or could prove *anything*, but I think
+there's been a fundamental shift in what is economically practical.
+I'd like to see how far this goes.
 
 *Note: Claude Code helped me draft this article, as well as doing the work
 it describes. The conclusions, and any errors, are mine.*
