@@ -15,12 +15,6 @@ My experiments also showed that the tools I used are rough in some places.
 Still, I think these initial results suggest something important: AI may have
 moved formal methods from *uneconomical* to *practical* in more situations.
 
-Here I'll first explain what I mean by proving, and how proofs about
-programs differ from math proofs.
-Then I'll discuss what I did in my experiment,
-including what worked, what turned out to be
-unnecessary, and what I learned along the way.
-
 ## What "proving" means here
 
 Today we show that software works by testing it,
@@ -63,10 +57,6 @@ Most math proofs are meant to be read.
 Few expect humans to read the detailed proof about a program; it just needs
 to be deterministically verified.
 
-Proofs don't eliminate all risk. The specification might be wrong, the tools
-might have bugs, and hardware can still fail (cosmic rays flip bits!).
-But proofs still vastly reduce risk.
-
 Programs change, and every change can invalidate a proof. So a
 practical approach must make re-proving cheap. If AI plus automated
 tools can do the proving, proofs can keep up with the code.
@@ -78,15 +68,11 @@ to try to prove two small functions from Linux 7.3.7:
 `hex_to_bin()` and `hex2bin()` (convert hexadecimal text to bytes) and
 `int_sqrt()` (integer square root).
 
-I intentionally used only open source software
-(OSS) tools. The core is Why3, a platform that sends claims to prove
-(called *goals*) to automated solvers (such as Alt-Ergo, Z3, and CVC5) and to
-an interactive prover (Rocq).
-I chose Why3 partly because it has front ends for both of the Linux kernel's
-languages: Frama-C's WP plugin for C, and Creusot for Rust. Since these
-functions are C, I used Frama-C/WP, which turns C code plus a specification
-into goals for Why3. The AI was Claude Code with Opus 5.5. The functions were
-copied into separate files for proving.
+I used only OSS tools. The core is Why3, which sends claims to prove
+(*goals*) to automated solvers (Alt-Ergo, Z3, and CVC5) and to the
+interactive prover Rocq. I chose it partly because it has front ends for
+both of the kernel's languages: Frama-C's WP plugin for C, and Creusot for
+Rust. The AI was Claude Code with Opus 5.5.
 
 I deliberately limited my own role. I reviewed the specifications and gave
 direction on process (e.g., "log the effort", "prefer automated tools").
@@ -112,10 +98,8 @@ I verified that the tools work by re-proving the function
 `memchr()`. A proof of it was already public, but for slightly changed
 code; ours is for the kernel's code unchanged.
 
-**Lesson:** the tools work, but they aren't necessarily
-mature, and AI can help mature
-them. None of these repairs have been reviewed upstream yet, but they show
-it's practical to have an AI develop workarounds so tools can be used.
+**Lesson:** the tools work but aren't fully mature, and AI can help
+mature them (our repairs haven't been reviewed upstream yet).
 
 ### Step 2: Let the AI draft and critique the specification
 
@@ -143,17 +127,14 @@ proof its meaning, but it's much easier.
 With only the specifications, the automated tools proved 51 of 71 goals
 for `hex2bin()`/`hex_to_bin()`, and 19 of 22 for `int_sqrt()`.
 
-That's the impressive result of decades of effort to automate proofs.
-However, "almost proved" isn't proved.
-Historically, closing this gap is the expensive human part.
+That's impressive, but "almost proved" isn't proved.
 
 ### Step 4: AI writes the hints
 
-Loops are where automated tools usually need help. Most tools can't easily
-reason about "every iteration" unless someone states a *loop invariant*: a
-fact that's true every time around the loop.
-Humans can learn over time to write loop invariants, but this art
-can take a long time to learn.
+Loops usually need help: tools can't easily reason about "every
+iteration" unless someone states a *loop invariant*, a fact that's true
+every time around the loop. Writing them is a skill that takes humans a
+long time to learn.
 
 Claude Code wrote loop invariants, and
 the totals jumped to 90 of 92 and 28 of 32 goals.
@@ -163,7 +144,7 @@ be proved. The tools don't take hints on faith!
 ### Step 5: The hard part, and a detour
 
 The last few goals involved bit manipulation and nonlinear arithmetic.
-Many automated tools find these difficult to do.
+Many automated tools find these hard.
 Here's an example: WP doesn't give
 solvers C's bit operations directly; it describes them with a few axioms.
 As a result,
@@ -201,20 +182,15 @@ meet its specification, the proof fails: a bug we planted in `memchr()`
 left 3 of its 27 goals unproved, and the specification tests caught every
 bug we planted in the other two functions.
 
-**Lesson:** AI *can* create proofs using more sophisticated
-interactive provers. However, the AI's biggest contribution in this
-case wasn't writing interactive proofs. It was writing the invariants,
-assertions, and lemmas that let the fast, automated, and deterministic
-tools do most of the work.
-Interactive proof was needed only at the edges. I think that's good
-news: it means AI makes the cheap, deterministic tools go *much* further.
+**Lesson:** the AI's biggest contribution wasn't interactive proofs; it
+was writing the invariants, assertions, and lemmas that let the fast,
+deterministic tools do nearly all the work.
 
 ### Step 6: Make it repeatable (and don't overreact)
 
 A proof you can't rerun isn't worth as much.
-Others need to verify that your claim is true, and
-programs change.
-So we added a single command that clones the repository and reruns
+Others need to check your claim, and programs change, so we added a
+single command that clones the repository and reruns
 everything from scratch. We also kept some helper lemmas the final proof
 no longer needs, since they may help re-prove the code after it changes.
 The full rerun takes about 35 minutes on a modest 2-CPU virtual machine,
@@ -248,8 +224,8 @@ anything from a contradiction.
 
 What you *do* have to trust is the usual list for formal methods: the
 specification, the tools themselves, and some stated assumptions (e.g.,
-64-bit `long`, that the CPU works correctly,
-and the trusted specification of a compiler built-in).
+64-bit `long`, the trusted specification of a compiler built-in, and the
+hardware (cosmic rays flip bits!)).
 
 ## Caveats
 
@@ -276,12 +252,9 @@ all inputs.
 
 ## So what?
 
-For a long time the answer to "should we formally prove this?" has been
-"only if it's critical enough to justify a lot of time from
-expensive experts". These
-experiments suggest that, at least in some cases, AI can do the proving
-while humans review specifications that the AI also helps draft and
-critique.
+For decades, formal proof meant "only if it justifies a lot of expert
+time". These experiments suggest that, at least in some cases, AI can do
+the proving while humans review specifications the AI helps write.
 I've posted my [experimental results](https://github.com/david-a-wheeler/kernel-formal).
 
 I think this makes formal methods worth a fresh look, and that
