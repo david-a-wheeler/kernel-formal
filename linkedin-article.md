@@ -18,8 +18,8 @@ My experiments also showed that the tools I used are rough in some places.
 Still, I think these initial results suggest something important: AI may have
 moved formal methods from *uneconomical* to *practical* in more situations.
 
-Here I'll first explain what I mean by proving, and how they differ
-from math proofs.
+Here I'll first explain what I mean by proving, and how proofs about
+programs differ from math proofs.
 Then I'll discuss what I did in my experiment,
 including what worked, what turned out to be
 unnecessary, and what I learned along the way.
@@ -35,7 +35,7 @@ show their absence!"
 
 In *formal methods* you write a
 *specification*, unambiguously stating what the code must do.
-You could stop there, but their true power is using them
+You could stop there, but their true power is using the specifications
 to mathematically prove that the program (or a model of it)
 meets the specification for *every* possible input.
 This could show that the program *always* produces correct results,
@@ -44,13 +44,13 @@ This could show that the program *always* produces correct results,
 Formal methods aren't new; they go back to the late 1960s.
 There are even some successes, such as the
 [seL4 operating system kernel](https://sel4.systems/).
-The problem has always been its astronomical cost.
+The problem has always been their astronomical cost.
 Developing the original seL4 kernel took 2.2 person-years and
 its proofs took
 [about 20 person-years](https://sel4.systems/Research/pdfs/comprehensive-formal-verification-os-microkernel.pdf),
 all for about
 [9,300 lines of code](https://www.sigops.org/s/conferences/sosp/2009/papers/klein-sosp09.pdf).
-The Linux kernel has *millions* of lines of code.
+The Linux kernel has *tens of millions* of lines of code.
 
 Historically the solution has been to try to create deterministic
 automated tools (such as "SMT solvers") that can prove claims.
@@ -110,12 +110,12 @@ were stale. WP ships Rocq definitions of C's bit operations (e.g., `&`,
 `|`, and `<<`), which you need to prove claims about them in Rocq, but
 they no longer built with current Rocq and hadn't kept up with WP's own
 changes. Claude Code repaired them: 88 lemmas needed proofs,
-73 of which were proved by a deterministic script it wrote, and the rest by
-hand. We also found that WP reports a Rocq proof that ends in `Admitted`
-(i.e., "trust me") as *proved*, that the runtime checking tool E-ACSL
+73 of which were proved by a deterministic script it wrote, and Claude
+Code wrote the other 15 individually. We also found that WP reports a Rocq proof that ends in `Admitted`
+(i.e., "trust me") as *proved*, and that the runtime checking tool E-ACSL
 assumed an x86 machine (we were on ARM).
 
-I verified that the tools works by re-proving the function
+I verified that the tools work by re-proving the function
 `memchr()`; this proof was already public.
 
 **Lesson:** the tools work, but they aren't necessarily
@@ -198,8 +198,8 @@ What remained were five small, pure facts (e.g., the `(hi << 4) | lo`
 fact above). Claude Code proved those in Rocq, mostly by having Rocq
 compute every case (for that fact, there are only 256 cases).
 
-The final result: **EVERYTHING was proven automatically: 97 of 97 and
-50 of 50 goals**, all machine-checked, with the kernel code
+The final result: **every goal was proved, with no human-written proofs:
+97 of 97 and 50 of 50 goals**, all machine-checked, with the kernel code
 unchanged. That includes the original `(hi << 4) | lo` code that VerKer had
 to rewrite.
 A human did *not* need to create *any* proof.
@@ -251,8 +251,11 @@ and the trusted specification of a compiler built-in).
 This was a small experiment: a few small functions, chosen partly because
 they seemed tractable. It shows this can be done, not how often it works.
 It took about 2.5 hours of wall-clock time, much of it waiting on proof runs.
+That doesn't include the one-time tool work in Step 1: repairing WP's Rocq
+definitions took about another 1.5 hours the evening before (not counting
+installing the tools).
 It took *0* human time to write the proofs; a human reviewed
-the specificiations and provided abstract recommendations.
+the specifications and provided abstract recommendations.
 
 More fundamentally, these tools prove *sequential* code. That's a serious
 limitation for a kernel, which is full of concurrency.
