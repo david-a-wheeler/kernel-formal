@@ -4,7 +4,7 @@ AI systems have become good at math proofs.
 Can AI economically prove claims about *programs*?
 
 I just completed some small experiments suggesting
-**yes, at least sometimes**: AI *can* use formal methods tools to
+**yes, at least sometimes**. AI *can* use formal methods tools to
 economically prove claims about real-world programs, *without* humans
 creating any proofs.
 
@@ -29,8 +29,8 @@ for only
 [9,300 lines of code](https://www.sigops.org/s/conferences/sosp/2009/papers/klein-sosp09.pdf).
 The Linux kernel has *tens of millions* of lines of code.
 
-Researchers have created automated tools that can prove many, but not
-all, claims. Historically, a human expert must handle the rest, writing
+Researchers have created automated tools that can prove many but *not*
+all claims. Historically, a human expert must handle the rest, writing
 hints or full proofs, sometimes with an *interactive proof assistant*.
 That expertise is rare, slow, and expensive.
 
@@ -65,7 +65,7 @@ tool E-ACSL assumed an x86 machine (we were on ARM).
 I verified the tools by re-proving `memchr()`. A proof already existed,
 but for slightly changed code; ours is for the unchanged kernel code.
 
-**Lesson:** the tools work but some aren't fully mature. AI could help
+**Lesson:** the tools work but some aren't fully mature. AI can help
 mature them.
 
 ### Step 2: Have AI draft the specification
@@ -74,7 +74,7 @@ A proof only shows that code matches its specification; a wrong
 specification gets proved just as happily. So the specification is where
 human judgment matters most.
 
-Writing specifications is hard work, and here the AI greatly sped things
+Writing specifications is hard work, and the AI sped things
 up. Claude Code drafted readable specs in ACSL (Frama-C's specification
 language for C), reviewed its own drafts, and flagged decisions for me.
 It also *tested* the specifications by running the real kernel code on
@@ -93,7 +93,7 @@ That's impressive, but "almost proved" isn't proved.
 ### Step 4: Have AI write hints
 
 Loops usually need help: tools can't easily reason about "every
-iteration" without a *loop invariant*, a fact that's true every time
+iteration" without a *loop invariant*, a useful fact that's true every time
 around the loop. Writing them is a hard skill for humans to master.
 
 Claude Code wrote loop invariants, and the totals jumped to 90 of 92 and
@@ -103,10 +103,11 @@ must be proved.)
 ### Step 5: The hard part, and a detour
 
 The remaining goals involved bit manipulation and nonlinear arithmetic,
-which many automated tools find hard. For example, WP doesn't give
-the automated tools C's bit operations directly, so they can't even show that
+which many automated tools find hard. WP doesn't give
+the automated tools C's bit operations directly, so they can't even
+confirm simple statements like
 `(hi << 4) | lo` equals `hi * 16 + lo`. A prior research project
-(VerKer, from ISP RAS) had to *change the kernel code* to avoid exactly
+(VerKer, from ISP RAS) had to *change the kernel code* to avoid
 that expression.
 
 Claude Code first tried interactive Rocq proofs. That worked for one
@@ -114,7 +115,7 @@ goal, then bogged down: a brute-force proof of another took over a
 minute per attempt and kept failing. It then proposed proving a general
 helper fact first.
 
-I agreed, and suggested breaking the problem into small pieces more
+I agreed, and suggested breaking the problem into smaller pieces more
 generally. That worked far better. It added small, readable assertions
 inside the loop, each a short step from the previous one, plus a few
 general lemmas. The automated tools then proved nearly everything.
@@ -129,7 +130,7 @@ The final result: **every goal was proved, with no human-written proofs:
 
 The proofs found no kernel bugs; these functions meet their
 specifications. When code doesn't, the proof fails, as a bug we planted
-in `memchr()` showed.
+in `memchr()` demonstrated.
 
 **Lesson:** maximize use of the automated tools, adding hints to help
 them, and use an interactive prover only when necessary. The AI's
@@ -141,15 +142,15 @@ tools do nearly all the work.
 
 A proof you can't rerun isn't worth as much: others need to check your
 claim, and programs change. So we added a single command that
-re-verifies everything. It takes about 35 minutes on a modest 2-CPU
+re-verifies everything. It took about 35 minutes on a modest 2-CPU
 virtual machine, with no human involvement.
 
 ## Can you trust an AI-written proof?
 
-AIs are fallible, but that's okay: deterministic tools verify everything
-the AI did, and they don't care how confident it sounds.
+AIs are fallible, but that's okay. Deterministic tools verify everything
+the AI did, and they don't care how confident the AI sounds.
 
-An AI could still "cheat", e.g., by quietly assuming what it should
+An AI could try to "cheat", e.g., by quietly assuming what it should
 prove, adding preconditions, or changing the code. Automated checks
 prevent that. Scripts confirm the code is byte-for-byte the kernel's and
 that proof files have no axioms, admitted claims, or preconditions
@@ -189,7 +190,7 @@ time". These experiments suggest that, at least in some cases, AI can do
 the proving while humans review specifications the AI helps write.
 I've posted my [experimental results](https://github.com/david-a-wheeler/kernel-formal).
 
-I think this makes formal methods worth a fresh look, and that maturing
-the tools may be worth the investment. It's not *easy*, and it can't
-prove *anything*, but I think there's been a shift in what's
-economically practical. I'd like to see how far this goes.
+I think AI makes formal methods worth a fresh look, and that maturing
+the tools may be worth the investment. It's not *easy*,
+but there's been a shift in what's economically practical.
+I'd like to see how far this goes.
