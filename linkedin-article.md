@@ -223,9 +223,9 @@ tests" check that no precondition is contradictory, since you can prove
 anything from a contradiction.
 
 What you *do* have to trust is the usual list for formal methods: the
-specification, the tools themselves, and some stated assumptions (e.g.,
-64-bit `long`, the trusted specification of a compiler built-in, and the
-hardware (cosmic rays flip bits!)).
+specification, the tools themselves, the hardware (cosmic rays flip
+bits!), and some stated assumptions (e.g., 64-bit `long` and the trusted
+specification of a compiler built-in).
 
 ## Caveats
 
