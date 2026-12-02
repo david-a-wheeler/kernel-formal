@@ -1,18 +1,18 @@
 # Can AI Make Formal Methods Practical? A Small Experiment on the Linux Kernel
 
-AI systems have recently become remarkably good at math proofs.
-That made me wonder: can AI economically prove claims about *programs*?
+AI systems have become good at math proofs.
+Can AI economically prove claims about *programs*?
 
-I've just completed some small experiments that suggest
-the answer is **yes, at least sometimes**: AI can use today's
-open source software (OSS) formal methods tools to economically prove
+I just completed some small experiments that suggest
+that **yes, at least sometimes**.
+AI *can* use formal methods tools to economically prove
 claims about real-world programs, *without* humans creating the proofs.
 
-First, a caveat: my small experiments were very limited.
-I only tried a few small functions from the Linux kernel, and
-I *only* focused on sequential program correctness.
-My experiments also showed that the tools I used are rough in some places.
-Still, I think these initial results suggest something important: AI may have
+First, a caveat: my small experiments were limited.
+I merely tried a few small functions from the Linux kernel, focusing
+*only* on sequential correctness.
+My experiments also showed that the tools I used are sometimes rough.
+Still, these initial results suggest something important: AI may have
 moved formal methods from *uneconomical* to *practical* in more situations.
 
 ## What "proving" means here
@@ -28,14 +28,14 @@ In *formal methods* you write a
 *specification*, unambiguously stating what the code must do.
 You could stop there, but their true power is then
 mathematically proving that the program (or a model of it)
-meets the specification for *every* possible input.
+*always* meets the specification.
 That is, the program *always* produces correct results,
 *never* triggers undefined behavior, and *always* terminates when it should.
 
 Formal methods aren't new; they go back to the 1960s.
-There are even some successes, such as the
+There are some successes such as the
 [seL4 operating system kernel](https://sel4.systems/).
-The problem has always been their astronomical cost.
+The problem has been their astronomical cost.
 Developing the original seL4 kernel code and its proofs took
 [about 22 person-years](https://sel4.systems/Research/pdfs/comprehensive-formal-verification-os-microkernel.pdf),
 for only
@@ -43,23 +43,16 @@ for only
 The Linux kernel has *tens of millions* of lines of code.
 
 Researchers have created deterministic
-automated tools (such as "SMT solvers") that can prove many claims.
-These tools help, but they often can't prove all the claims.
-For the rest, a human
+automated tools that can prove many but not all claims.
+For the rest, historically a human
 expert must write hints or full proofs, sometimes using an *interactive proof
-assistant* such as Rocq (formerly named Coq). That expertise is rare, slow,
-and expensive.
-The result: formal methods aren't used widely.
+assistant*. That expertise is rare, slow, and expensive.
 
-## Program proofs aren't like math proofs
-
-Most math proofs are meant to be read.
-Few expect humans to read the detailed proof about a program; it just needs
-to be deterministically verified.
-
-Programs change, and every change can invalidate a proof. So a
-practical approach must make re-proving cheap. If AI plus automated
-tools can do the proving, proofs can keep up with the code.
+Program proofs *are* different from math proofs.
+Most math proofs are meant to be read, but
+detailed proofs just need to be verified as correct.
+Also, programs change; a
+practical approach must make it cheap to re-prove modified programs.
 
 ## The experiment
 
