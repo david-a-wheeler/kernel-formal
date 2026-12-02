@@ -1,9 +1,10 @@
 # Can AI Make Formal Methods Practical? A Small Experiment on the Linux Kernel
 
 AI systems have recently become remarkably good at math proofs.
-That made me wonder: can AI also economically prove claims about *programs*?
+That made me wonder: can AI economically prove claims about *programs*?
 
-I've completed some small experiments that suggest the answer is **yes**.
+I've just completed some small experiments that suggest that
+the answer is **yes**.
 They suggest AI *can* use today's
 open source software (OSS) formal methods tools to economically prove
 claims about real-world programs.
@@ -11,13 +12,16 @@ Most important, AI can manage this *without*
 requiring humans to create the proofs.
 
 First, a caveat: my small experiments were very limited.
-I only tried a few small functions from the Linux kernel.
+I only tried a few small functions from the Linux kernel, and
 I *only* focused on sequential program correctness.
 My experiments also showed that the tools I used are rough in some places.
-Still, I think these small results suggest something important: AI may have
-moved formal methods from *uneconomical* to *practical* in many more situations.
+Still, I think these initial results suggest something important: AI may have
+moved formal methods from *uneconomical* to *practical* in more situations.
 
-Here's what I did. I'll discuss what worked, what turned out to be
+Here I'll first explain what I mean by proving, and how they differ
+from math proofs.
+Then I'll discuss what I did in my experiment,
+including what worked, what turned out to be
 unnecessary, and what I learned along the way.
 
 ## What "proving" means here
@@ -64,19 +68,17 @@ Few expect humans to read the detailed proof about a program; we only
 need to ensure it's verified by some deterministic program.
 
 Proofs don't eliminate all risk. The specification might be wrong, the tools
-might have bugs, and hardware can still fail (cosmic rays do flip bits).
+might have bugs, and hardware can still fail (cosmic rays flip bits!).
 But proofs remove whole classes of defects, which vastly reduces risk.
 
-Programs also change, and every change can invalidate a proof. So a
+Programs change, and every change can invalidate a proof. So a
 practical approach must make re-proving cheap. If AI plus automated
 tools can do the proving, proofs can keep up with the code.
 
 ## The experiment
 
-I first verified that the tools works by re-proving the function
-`memchr()`; this proof was already public.
-
-I then used the tools to try to prove two small functions from Linux 7.3.7:
+I installed and used the tools
+to try to prove two small functions from Linux 7.3.7:
 `hex_to_bin()` and `hex2bin()` (convert hexadecimal text to bytes) and
 `int_sqrt()` (integer square root).
 
@@ -95,9 +97,13 @@ I deliberately limited my own role. I reviewed the specifications and gave
 direction on process (e.g., "log the effort", "prefer automated tools").
 I wrote no proofs, and gave essentially no proof guidance.
 
+Here are the specific steps I took.
+
 ### Step 1: Fix the tools first
 
 Before proving anything, we had to get the tools installed and working.
+Newer versions of Alt-Ergo aren't OSS, so we used an older version that is.
+
 I discovered some parts
 were stale. WP ships Rocq definitions of C's bit operations (e.g., `&`,
 `|`, and `<<`), which you need to prove claims about them in Rocq, but
@@ -106,10 +112,13 @@ changes. Claude Code repaired them: 88 lemmas needed proofs,
 73 of which were proved by a deterministic script it wrote, and the rest by
 hand. We also found that WP reports a Rocq proof that ends in `Admitted`
 (i.e., "trust me") as *proved*, that the runtime checking tool E-ACSL
-assumed an x86 machine (we were on ARM), and that newer versions of
-Alt-Ergo aren't OSS, so we used an older version that is.
+assumed an x86 machine (we were on ARM).
 
-**Lesson:** the tools work, but they aren't mature, and AI can help mature
+I verified that the tools works by re-proving the function
+`memchr()`; this proof was already public.
+
+**Lesson:** the tools work, but they aren't necessarily
+mature, and AI can help mature
 them. None of these repairs have been reviewed upstream yet, but they show
 it's practical to have an AI develop workarounds so tools can be used.
 
@@ -119,83 +128,100 @@ A proof only shows that code matches its specification. A wrong
 specification gets proved just as happily. So the specification is where
 human judgment matters most.
 
-Writing specifications is also hard work, and here the AI helped a lot.
-Claude Code drafted them in ACSL (Frama-C's specification language),
-wrote them to be readable by people new to formal methods, and then
-critiqued its own drafts before I saw them, flagging decisions for me to
-make (e.g., "should we allow the input and output buffers to overlap?").
+Writing specifications is also hard work, and here the AI greatly sped things.
+I had
+Claude Code craft specs in ACSL (Frama-C's specification language for C),
+emphasizing readability, and had it review its own drafts.
+I asked it to flag decisions for me to make, speeding specification development.
 Before proving anything, it also *tested* the specifications by running
 the real kernel code on millions of inputs and checking each clause, and
 planted bugs to make sure those tests could fail. I reviewed the result
-and approved it without changes.
+and approved it.
 
-**Lesson:** the human role shifts from *writing* specifications to
+**Lesson:** the human role in formal methods for existing code
+shifts from *writing* specifications to
 *reviewing* them. That's still real work, and it's the work that gives a
 proof its meaning, but it's much easier.
 
 ### Step 3: How far do automated tools get alone?
 
 With only the specifications, the automated tools proved 51 of 71 goals
-for `hex2bin()`/`hex_to_bin()`, and 19 of 22 for `int_sqrt()`. That's good
-but not done, and "almost proved" isn't proved. Historically, closing that
-gap is the expensive human part.
+for `hex2bin()`/`hex_to_bin()`, and 19 of 22 for `int_sqrt()`.
+
+That's the impressive result of decades of effort to automate proofs.
+However, "almost proved" isn't proved.
+Historically, closing this gap is the expensive human part.
 
 ### Step 4: AI writes the hints
 
-Loops are where automated tools usually need help. A tool can't easily
+Loops are where automated tools usually need help. Most tools can't easily
 reason about "every iteration" unless someone states a *loop invariant*: a
-fact that's true every time around the loop. Claude Code wrote them, and
-the totals jumped to 90 of 92 and 28 of 32 goals. (The number of goals
-grows because each hint is itself a claim that must be proved. The tools
-don't take hints on faith.)
+fact that's true every time around the loop.
+Humans can learn over time to write loop invariants, but this art
+can take a long time to learn.
+
+Claude Code wrote loop invariants, and
+the totals jumped to 90 of 92 and 28 of 32 goals.
+The number of goals grows because each hint is itself a claim that must
+be proved. The tools don't take hints on faith!
+All by itself this is impressive; no human did this.
 
 ### Step 5: The hard part, and a detour
 
-The last few goals involved bit manipulation and nonlinear arithmetic,
-which automated tools find hard. Here's an example: WP doesn't give
-solvers C's bit operations directly; it describes them with a few axioms,
-so a solver can't even show that `(hi << 4) | lo` equals `hi * 16 + lo`
-for small values. A prior research project (VerKer, from ISP RAS) had to
+The last few goals involved bit manipulation and nonlinear arithmetic.
+Many automated tools find these difficult to do.
+Here's an example: WP doesn't give
+solvers C's bit operations directly; it describes them with a few axioms.
+As a result,
+a solver can't even show that `(hi << 4) | lo` equals `hi * 16 + lo`
+for small values, a fact already known by any developer who does
+bit manipulation.
+A prior research project (VerKer, from ISP RAS) had to
 *change the kernel code* to avoid exactly that expression.
 
 Claude Code's first instinct was to write interactive Rocq proofs for the
-remaining goals. That worked for one goal, then bogged down: a brute-force
+remaining goals. That worked for one goal, but then got bogged down.
+A brute-force
 proof of another took over a minute per attempt and kept failing. It then
-proposed proving a general helper fact first; I suggested going further
+proposed proving a general helper fact first.
+
+I suggested going further
 and breaking the problem into small pieces generally. That worked far
 better. It added small, readable assertions inside the loop, each a short
 step from the previous one, plus a few lemmas stating general facts. The
 automated tools could then prove nearly everything themselves.
+This means that the human did suggest some general approaches, but the
+human did *not* give any specific proof construct.
 
 What remained were five small, pure facts (e.g., the `(hi << 4) | lo`
 fact above). Claude Code proved those in Rocq, mostly by having Rocq
-compute every case (for that fact, there are only 256).
+compute every case (for that fact, there are only 256 cases).
 
-The final result: **97 of 97 and
-50 of 50 goals proved**, all machine-checked, with the kernel code
+The final result: **EVERYTHING was proven automatically: 97 of 97 and
+50 of 50 goals**, all machine-checked, with the kernel code
 unchanged. That includes the original `(hi << 4) | lo` code that VerKer had
 to rewrite.
+A human did *not* need to create *any* proof.
 
-**Lesson:** the AI's biggest contribution wasn't writing interactive
-proofs. It was writing the invariants, assertions, and lemmas that let the
-fast, automated tools do the work. Interactive proof was needed only at
-the edges. I think that's good news: it means AI makes the cheap,
-deterministic tools go much further.
+**Lesson:** AI *can* create proofs using more sophisticated
+interactive provers.  However, the AI's biggest contribution in this
+case wasn't writing interactive proofs. It was writing the invariants,
+assertions, and lemmas that let the fast, automated, and deterministic
+tools do most of the work.
+Interactive proof was needed only at the edges. I think that's good
+news: it means AI makes the cheap, deterministic tools go *much* further.
 
 ### Step 6: Make it repeatable (and don't overreact)
 
-A proof you can't rerun isn't worth much.
+A proof you can't rerun isn't worth as much.
 Others need to verify that your claim is true, and
 programs change.
 So we added a single command that clones the repository and reruns
-everything from scratch. (We also kept some helper lemmas the final proof
-no longer needs, since they may help re-prove the code after it changes.) That check
-promptly found several hidden dependencies, e.g., a configuration file with
-absolute paths into the original directory, and a tool that splits
-option values at commas (our temporary directory names start with a comma;
-it ended well for nobody).
+everything from scratch. We also kept some helper lemmas the final proof
+no longer needs, since they may help re-prove the code after it changes.
+This helps detect problems in re-verification.
 
-The rerun also flagged one goal that took 28.4 seconds against a 30 second
+The rerun flagged that one goal took 28.4 seconds against our 30 second
 timeout. Claude Code promptly wrote another Rocq proof to make it faster. I
 asked whether that was really necessary, since raising a timeout takes far
 less effort than writing a proof. It wasn't even that: when the solvers
@@ -203,15 +229,15 @@ time out on that goal, WP's built-in tactics prove it in 0.06 seconds. The
 unneeded proof is now in an archive.
 
 **Lesson:** try the cheap fix first. Check for an existing automated
-fallback, then a longer timeout, then hints the automated tools can use,
-and only then an interactive proof.
+fallback, then a longer timeout, then hints the automated tools can use.
+Only have the AI use an interactive prover when necessary.
 
 ## Can you trust an AI-written proof?
 
 You don't have to trust an AI-written proof;
 that's the beauty of this approach. Everything the AI did was
 checked by deterministic tools. If anything was wrong, the deterministic
-programs reported failures, which the AI can then address.
+programs reported failures, which the AI could then try to address.
 The proof checker doesn't care how confident the AI sounds.
 
 What you *do* have to trust is the usual list for formal methods: the
@@ -224,11 +250,13 @@ and the trusted specification of a compiler built-in).
 This was a small experiment: a few small functions, chosen partly because
 they seemed tractable. It shows this can be done, not how often it works.
 It took about 2.5 hours of wall-clock time, much of it waiting on proof runs.
+It took *0* human time to write the proofs; a human reviewed
+the specificiations and provided abstract recommendations.
 
 More fundamentally, these tools prove *sequential* code. That's a serious
 limitation for a kernel, which is full of concurrency.
 Proving concurrent code is much
-harder, and largely still a research problem.
+harder; at scale it's largely still a research problem.
 Even the famously verified
 seL4 kernel is verified only in single-core configurations. Real kernel
 code also has other complications these functions avoid, e.g., inline assembly.
