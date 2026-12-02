@@ -106,7 +106,8 @@ The remaining goals involved bit manipulation and nonlinear arithmetic,
 which many automated tools find hard. WP doesn't give
 the automated tools C's bit operations directly, so they can't even
 confirm simple statements like
-`(hi << 4) | lo` equals `hi * 16 + lo`. A prior research project
+`(hi << 4) | lo` equals `hi * 16 + lo` when `lo` is 0..15.
+A prior research project
 (VerKer, from ISP RAS) had to *change the kernel code* to avoid
 that expression.
 
@@ -178,11 +179,12 @@ code at scale is largely still a research problem; even seL4 is verified
 only in single-core configurations. Real kernel code also has other
 complications these functions avoid, e.g., inline assembly.
 
-Still, proving sequential parts is *useful*. Most code, including Linux,
-has a lot of
+Still, proving sequential parts is *useful*. Many programs, including Linux,
+have a lot of
 sequential logic between the points where concurrency matters, and many
 serious bugs and vulnerabilities live there. A proof ensures *whole
-classes* of defects don't exist for *all* inputs.
+classes* of defects don't exist for *all* inputs; e.g., it can show that
+C or unsafe Rust code is memory safe.
 
 ## So what?
 
@@ -195,3 +197,7 @@ I think AI makes formal methods worth a fresh look, and that maturing
 the tools may be worth the investment. It's not *easy*,
 but there's been a shift in what's economically practical.
 I'd like to see how far this goes.
+
+I work at the [OpenSSF](https://openssf.org/) on improving OSS security.
+See our [courses](https://openssf.org/training/) and
+[guides](https://openssf.org/resources/guides/)!
