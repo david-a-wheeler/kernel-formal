@@ -3,13 +3,10 @@
 AI systems have recently become remarkably good at math proofs.
 That made me wonder: can AI economically prove claims about *programs*?
 
-I've just completed some small experiments that suggest that
-the answer is **yes, at least sometimes**.
-They suggest AI *can* use today's
+I've just completed some small experiments that suggest
+the answer is **yes, at least sometimes**: AI can use today's
 open source software (OSS) formal methods tools to economically prove
-claims about real-world programs.
-Most important, AI can manage this *without*
-requiring humans to create the proofs.
+claims about real-world programs, *without* humans creating the proofs.
 
 First, a caveat: my small experiments were very limited.
 I only tried a few small functions from the Linux kernel, and
@@ -26,7 +23,7 @@ unnecessary, and what I learned along the way.
 
 ## What "proving" means here
 
-First, context. Today we show that software works by testing it,
+Today we show that software works by testing it,
 but a test *only* checks the specific inputs used.
 As Edsger Dijkstra said in
 [*Notes on Structured Programming* (page 7)](https://www.cs.utexas.edu/users/EWD/ewd02xx/EWD249.PDF),
@@ -63,14 +60,13 @@ That's a big reason formal methods aren't used more widely.
 
 ## Program proofs aren't like math proofs
 
-Proofs about programs differ from traditional mathematical proofs.
 Most math proofs are meant to be read.
 Few expect humans to read the detailed proof about a program; we only
 need to ensure it's verified by some deterministic program.
 
 Proofs don't eliminate all risk. The specification might be wrong, the tools
 might have bugs, and hardware can still fail (cosmic rays flip bits!).
-But proofs remove whole classes of defects, which vastly reduces risk.
+But proofs still vastly reduce risk.
 
 Programs change, and every change can invalidate a proof. So a
 practical approach must make re-proving cheap. If AI plus automated
@@ -91,14 +87,12 @@ I chose Why3 partly because it has front ends for both of the Linux kernel's
 languages: Frama-C's WP plugin for C, and Creusot for Rust. Since these
 functions are C, I used Frama-C/WP, which turns C code plus a specification
 into goals for Why3. The AI was Claude Code with Opus 5.5. The functions were
-copied into separate files for proving, and a script mechanically checked
-that the code is byte-for-byte what's in the kernel.
+copied into separate files for proving.
 
 I deliberately limited my own role. I reviewed the specifications and gave
 direction on process (e.g., "log the effort", "prefer automated tools").
-I wrote no proofs, and gave essentially no proof guidance.
-
-Here are the specific steps I took.
+I wrote no proofs and gave no specific proof guidance (once, I suggested
+a general approach, described below).
 
 ### Step 1: Fix the tools first
 
@@ -166,7 +160,6 @@ Claude Code wrote loop invariants, and
 the totals jumped to 90 of 92 and 28 of 32 goals.
 The number of goals grows because each hint is itself a claim that must
 be proved. The tools don't take hints on faith!
-No human wrote these.
 
 ### Step 5: The hard part, and a detour
 
@@ -192,8 +185,6 @@ and breaking the problem into small pieces generally. That worked far
 better. It added small, readable assertions inside the loop, each a short
 step from the previous one, plus a few lemmas stating general facts. The
 automated tools could then prove nearly everything themselves.
-This means that the human did suggest some general approaches, but the
-human did *not* give any specific proof construct.
 
 What remained were five small, pure facts (e.g., the `(hi << 4) | lo`
 fact above). Claude Code proved those in Rocq, mostly by having Rocq
@@ -203,7 +194,6 @@ The final result: **every goal was proved, with no human-written proofs:
 97 of 97 and 50 of 50 goals**, all machine-checked, with the kernel code
 unchanged. That includes the original `(hi << 4) | lo` code that VerKer had
 to rewrite.
-A human did *not* need to create *any* proof.
 
 The proofs found no kernel bugs: these functions do what their
 specifications say. That's the expected outcome for small, long-used
@@ -213,7 +203,7 @@ left 3 of its 27 goals unproved, and the specification tests caught every
 bug we planted in the other two functions.
 
 **Lesson:** AI *can* create proofs using more sophisticated
-interactive provers.  However, the AI's biggest contribution in this
+interactive provers. However, the AI's biggest contribution in this
 case wasn't writing interactive proofs. It was writing the invariants,
 assertions, and lemmas that let the fast, automated, and deterministic
 tools do most of the work.
@@ -228,7 +218,6 @@ programs change.
 So we added a single command that clones the repository and reruns
 everything from scratch. We also kept some helper lemmas the final proof
 no longer needs, since they may help re-prove the code after it changes.
-This helps detect problems in re-verification.
 The full rerun takes about 35 minutes on a modest 2-CPU virtual machine,
 with no human involvement.
 
@@ -245,11 +234,8 @@ Only have the AI use an interactive prover when necessary.
 
 ## Can you trust an AI-written proof?
 
-You don't have to trust an AI-written proof;
-that's the beauty of this approach. Everything the AI did was
-checked by deterministic tools. If anything was wrong, the deterministic
-programs reported failures, which the AI could then try to address.
-The proof checker doesn't care how confident the AI sounds.
+You don't have to trust an AI-written proof; deterministic tools check
+everything the AI did, and they don't care how confident the AI sounds.
 
 An AI could still try to "cheat", e.g., by quietly assuming what it
 should prove, adding preconditions, or changing the code. So automated
@@ -274,8 +260,6 @@ It took about 2.5 hours of wall-clock time, much of it waiting on proof runs.
 That doesn't include the one-time tool work in Step 1: repairing WP's Rocq
 definitions took about another 1.5 hours the evening before (not counting
 installing the tools).
-It took *0* human time to write the proofs; a human reviewed
-the specifications and provided abstract recommendations.
 
 More fundamentally, these tools prove *sequential* code. That's a serious
 limitation for a kernel, which is full of concurrency.
@@ -298,7 +282,7 @@ For a long time the answer to "should we formally prove this?" has been
 expensive experts". These
 experiments suggest that, at least in some cases, AI can do the proving
 while humans review specifications that the AI also helps draft and
-critique. The tools need maturing, and AI can help with that too.
+critique.
 
 I think this makes formal methods worth a fresh look, and that
 maturing the tools may be worth
