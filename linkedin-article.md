@@ -178,10 +178,11 @@ code at scale is largely still a research problem; even seL4 is verified
 only in single-core configurations. Real kernel code also has other
 complications these functions avoid, e.g., inline assembly.
 
-Still, proving sequential parts is *useful*. Kernel code has a lot of
+Still, proving sequential parts is *useful*. Most code, including Linux,
+has a lot of
 sequential logic between the points where concurrency matters, and many
-serious bugs and vulnerabilities live there. A proof eliminates *whole
-classes* of problems in the code it covers, for all inputs.
+serious bugs and vulnerabilities live there. A proof ensures *whole
+classes* of defects don't exist for *all* inputs.
 
 ## So what?
 
