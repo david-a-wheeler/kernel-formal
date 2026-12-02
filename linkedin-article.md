@@ -32,37 +32,36 @@ show their absence!"
 
 In *formal methods* you write a
 *specification*, unambiguously stating what the code must do.
-You could stop there, but their true power is using the specifications
-to mathematically prove that the program (or a model of it)
+You could stop there, but their true power is then
+mathematically proving that the program (or a model of it)
 meets the specification for *every* possible input.
-This could show that the program *always* produces correct results,
+That is, the program *always* produces correct results,
 *never* triggers undefined behavior, and *always* terminates when it should.
 
-Formal methods aren't new; they go back to the late 1960s.
+Formal methods aren't new; they go back to the 1960s.
 There are even some successes, such as the
 [seL4 operating system kernel](https://sel4.systems/).
 The problem has always been their astronomical cost.
-Developing the original seL4 kernel took 2.2 person-years and
-its proofs took
-[about 20 person-years](https://sel4.systems/Research/pdfs/comprehensive-formal-verification-os-microkernel.pdf),
-all for about
+Developing the original seL4 kernel code and its proofs took
+[about 22 person-years](https://sel4.systems/Research/pdfs/comprehensive-formal-verification-os-microkernel.pdf),
+for only
 [9,300 lines of code](https://www.sigops.org/s/conferences/sosp/2009/papers/klein-sosp09.pdf).
 The Linux kernel has *tens of millions* of lines of code.
 
-Historically the solution has been to try to create deterministic
-automated tools (such as "SMT solvers") that can prove claims.
-These automated tools help, but often they can't prove all the claims.
-For the rest, typically a human
-expert must write hints or full proofs, sometimes in an *interactive proof
+Researchers have created deterministic
+automated tools (such as "SMT solvers") that can prove many claims.
+These tools help, but they often can't prove all the claims.
+For the rest, a human
+expert must write hints or full proofs, sometimes using an *interactive proof
 assistant* such as Rocq (formerly named Coq). That expertise is rare, slow,
 and expensive.
-That's a big reason formal methods aren't used more widely.
+The result: formal methods aren't used widely.
 
 ## Program proofs aren't like math proofs
 
 Most math proofs are meant to be read.
-Few expect humans to read the detailed proof about a program; we only
-need to ensure it's verified by some deterministic program.
+Few expect humans to read the detailed proof about a program; it just needs
+to be deterministically verified.
 
 Proofs don't eliminate all risk. The specification might be wrong, the tools
 might have bugs, and hardware can still fail (cosmic rays flip bits!).
@@ -283,17 +282,11 @@ expensive experts". These
 experiments suggest that, at least in some cases, AI can do the proving
 while humans review specifications that the AI also helps draft and
 critique.
+I've posted my [experimental results](https://github.com/david-a-wheeler/kernel-formal).
 
 I think this makes formal methods worth a fresh look, and that
-maturing the tools may be worth
-the investment.
+maturing the tools may be worth the investment.
 I'm not saying it's *easy* or could prove *anything*, but I think
-there's been a fundamental shift in what is economically practical.
+there's been a shift in what is economically practical.
 I'd like to see how far this goes.
 
-Everything is public: the code, specifications, proofs, scripts, and a
-detailed lab notebook of every step (including the dead ends) are at
-<https://github.com/david-a-wheeler/kernel-formal>. You can rerun it all yourself.
-
-*Note: Claude Code helped me draft this article, as well as doing the work
-it describes. The conclusions, and any errors, are mine.*
