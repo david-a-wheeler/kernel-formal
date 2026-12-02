@@ -17,8 +17,8 @@ in more situations.
 ## What "proving" means here
 
 In *formal methods* you write a *specification* stating unambiguously
-what the code must do. Their real power comes from then mathematically
-proving that the program (or a model of it) *always* meets it.
+what the code must do. Their real power comes if you then mathematically
+prove that the program (or a model) *always* meets the specification.
 
 Formal methods go back to the 1960s and have some successes, such as the
 [seL4 operating system kernel](https://sel4.systems/).
@@ -51,6 +51,7 @@ general direction on process, but wrote no proofs.
 
 ### Step 1: Install tools
 
+AI helped me install the tools.
 Newer versions of Alt-Ergo aren't OSS, so we used an older one that is.
 
 Some parts were stale. WP ships Rocq definitions of C's bit operations
@@ -64,7 +65,7 @@ tool E-ACSL assumed an x86 machine (we were on ARM).
 I verified the tools by re-proving `memchr()`. A proof already existed,
 but for slightly changed code; ours is for the unchanged kernel code.
 
-**Lesson:** the tools work but some aren't fully mature, and AI can help
+**Lesson:** the tools work but some aren't fully mature. AI could help
 mature them.
 
 ### Step 2: Have AI draft the specification
@@ -81,8 +82,7 @@ millions of inputs and checking each clause, and planted bugs to make
 sure those tests could fail. I reviewed and approved the result.
 
 **Lesson:** for existing code, the human role shifts from *writing*
-specifications to *reviewing* them. That's still real work, and it gives
-a proof its meaning, but it's much easier.
+specifications to *reviewing* them. That's still real work, but it's easier.
 
 ### Step 3: Use automated tools by themselves
 
@@ -104,7 +104,7 @@ must be proved.)
 
 The remaining goals involved bit manipulation and nonlinear arithmetic,
 which many automated tools find hard. For example, WP doesn't give
-solvers C's bit operations directly, so a solver can't even show that
+the automated tools C's bit operations directly, so they can't even show that
 `(hi << 4) | lo` equals `hi * 16 + lo`. A prior research project
 (VerKer, from ISP RAS) had to *change the kernel code* to avoid exactly
 that expression.
