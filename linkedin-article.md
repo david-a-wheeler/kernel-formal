@@ -6,7 +6,7 @@ Can AI economically prove claims about *programs*?
 I just completed some small experiments that suggest
 that **yes, at least sometimes**.
 AI *can* use formal methods tools to economically prove
-claims about real-world programs, *without* humans creating the proofs.
+claims about real-world programs, *without* humans creating any proofs.
 
 First, a caveat: my small experiments were limited.
 I merely tried a few small functions from the Linux kernel, focusing
