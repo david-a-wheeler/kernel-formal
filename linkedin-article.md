@@ -4,7 +4,7 @@ AI systems have recently become remarkably good at math proofs.
 That made me wonder: can AI economically prove claims about *programs*?
 
 I've just completed some small experiments that suggest that
-the answer is **yes**.
+the answer is **yes, at least sometimes**.
 They suggest AI *can* use today's
 open source software (OSS) formal methods tools to economically prove
 claims about real-world programs.
@@ -116,7 +116,8 @@ Code wrote the other 15 individually. We also found that WP reports a Rocq proof
 assumed an x86 machine (we were on ARM).
 
 I verified that the tools work by re-proving the function
-`memchr()`; this proof was already public.
+`memchr()`. A proof of it was already public, but for slightly changed
+code; ours is for the kernel's code unchanged.
 
 **Lesson:** the tools work, but they aren't necessarily
 mature, and AI can help mature
@@ -165,7 +166,7 @@ Claude Code wrote loop invariants, and
 the totals jumped to 90 of 92 and 28 of 32 goals.
 The number of goals grows because each hint is itself a claim that must
 be proved. The tools don't take hints on faith!
-All by itself this is impressive; no human did this.
+No human wrote these.
 
 ### Step 5: The hard part, and a detour
 
@@ -204,6 +205,13 @@ unchanged. That includes the original `(hi << 4) | lo` code that VerKer had
 to rewrite.
 A human did *not* need to create *any* proof.
 
+The proofs found no kernel bugs: these functions do what their
+specifications say. That's the expected outcome for small, long-used
+functions, but it wasn't a foregone conclusion. When a function doesn't
+meet its specification, the proof fails: a bug we planted in `memchr()`
+left 3 of its 27 goals unproved, and the specification tests caught every
+bug we planted in the other two functions.
+
 **Lesson:** AI *can* create proofs using more sophisticated
 interactive provers.  However, the AI's biggest contribution in this
 case wasn't writing interactive proofs. It was writing the invariants,
@@ -221,6 +229,8 @@ So we added a single command that clones the repository and reruns
 everything from scratch. We also kept some helper lemmas the final proof
 no longer needs, since they may help re-prove the code after it changes.
 This helps detect problems in re-verification.
+The full rerun takes about 35 minutes on a modest 2-CPU virtual machine,
+with no human involvement.
 
 The rerun flagged that one goal took 28.4 seconds against our 30 second
 timeout. Claude Code promptly wrote another Rocq proof to make it faster. I
@@ -240,6 +250,16 @@ that's the beauty of this approach. Everything the AI did was
 checked by deterministic tools. If anything was wrong, the deterministic
 programs reported failures, which the AI could then try to address.
 The proof checker doesn't care how confident the AI sounds.
+
+An AI could still try to "cheat", e.g., by quietly assuming what it
+should prove, adding preconditions, or changing the code. So automated
+checks reject that. A script confirms the code is byte-for-byte the
+kernel's. The proof files may not contain axioms, admitted claims, or
+preconditions beyond the reviewed specification. Every Rocq proof must
+depend only on a known list of basic axioms (we found that WP accepts an
+unfinished Rocq proof as proved, so this check matters). And WP's "smoke
+tests" check that no precondition is contradictory, since you can prove
+anything from a contradiction.
 
 What you *do* have to trust is the usual list for formal methods: the
 specification, the tools themselves, and some stated assumptions (e.g.,
@@ -286,6 +306,10 @@ the investment.
 I'm not saying it's *easy* or could prove *anything*, but I think
 there's been a fundamental shift in what is economically practical.
 I'd like to see how far this goes.
+
+Everything is public: the code, specifications, proofs, scripts, and a
+detailed lab notebook of every step (including the dead ends) are at
+<https://github.com/david-a-wheeler/kernel-formal>. You can rerun it all yourself.
 
 *Note: Claude Code helped me draft this article, as well as doing the work
 it describes. The conclusions, and any errors, are mine.*
