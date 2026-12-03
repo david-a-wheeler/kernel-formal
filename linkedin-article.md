@@ -6,7 +6,7 @@ Can AI economically prove claims about *programs*?
 I just completed some small experiments suggesting
 **yes, at least sometimes**. AI *can* use formal methods tools to
 economically prove claims about real-world programs, *without* humans
-creating any proofs.
+creating specifications or proofs.
 
 First, a caveat: my experiments were limited.
 I tried only a few small Linux kernel functions, and only for
@@ -16,16 +16,15 @@ in more situations.
 
 ## What "proving" means here
 
-In *formal methods* you write a *specification* stating unambiguously
-what the code must do. Their real power comes if you then mathematically
+*Formal methods* start with a *specification* stating unambiguously
+what the code must do. Their *real* power comes if you mathematically
 prove that the program (or a model) *always* meets the specification.
 
 Formal methods go back to the 1960s and have some successes, such as the
 [seL4 operating system kernel](https://sel4.systems/).
-The problem has been their astronomical cost.
+Their problem has been their astronomical cost.
 The original seL4 kernel code and its proofs took
-[about 22 person-years](https://sel4.systems/Research/pdfs/comprehensive-formal-verification-os-microkernel.pdf),
-for only
+[about 22 person-years](https://sel4.systems/Research/pdfs/comprehensive-formal-verification-os-microkernel.pdf) for only
 [9,300 lines of code](https://www.sigops.org/s/conferences/sosp/2009/papers/klein-sosp09.pdf).
 Linux has *tens of millions*.
 
