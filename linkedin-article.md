@@ -123,8 +123,8 @@ What remained were five small, pure facts, such as `(hi << 4) | lo`.
 Claude Code proved them in Rocq, mostly by having Rocq compute
 every case (256 for that fact).
 
-**Result: Every goal was proved, with no human-written proofs.**
-All 97 of 97 and 50 of 50 goals were machine-verified for
+**Result: All goals were proved with *no* human-written proofs.**
+All goals (97 of 97 and 50 of 50) were machine-verified for the
 *unchanged* kernel code.
 
 The proofs found no kernel bugs; these functions meet their
