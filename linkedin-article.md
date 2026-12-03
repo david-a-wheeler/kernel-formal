@@ -119,7 +119,8 @@ generally. That worked far better. It added small, readable assertions
 inside the loop, each a short step from the previous one, plus a few
 general lemmas. The automated tools then proved nearly everything.
 
-What remained were five small, pure facts, such as the fact about `(hi << 4) | lo`.
+What remained were five small, pure facts,
+such as a fact about `(hi << 4) | lo`.
 Claude Code proved them in Rocq, mostly by having Rocq compute
 every case (256 for that fact).
 
