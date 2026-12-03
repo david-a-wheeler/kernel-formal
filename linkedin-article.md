@@ -192,7 +192,7 @@ the proving while humans review specifications the AI helps write.
 I've posted my [experimental results](https://github.com/david-a-wheeler/kernel-formal).
 
 I think AI makes formal methods worth a fresh look, and that maturing
-the tools may be worth the investment. It's not *easy*,
+their tools may be worth the investment. It's not *easy*,
 but there's been a shift in what's economically practical.
 I'd like to see how far this goes.
 
