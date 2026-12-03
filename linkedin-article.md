@@ -16,9 +16,9 @@ in more situations.
 
 ## What “proving” means here
 
-*Formal methods* start with a *specification* stating unambiguously
+*Formal methods* start with a formal *specification* stating unambiguously
 what the code must do. Their *real* power comes if you mathematically
-prove that the program (or a model) *always* meets the specification.
+prove that the program (or a model) *always* meets that specification.
 
 Formal methods go back to the 1960s and have some successes, such as the
 [seL4 operating system kernel](https://sel4.systems/).
@@ -119,13 +119,13 @@ generally. That worked far better. It added small, readable assertions
 inside the loop, each a short step from the previous one, plus a few
 general lemmas. The automated tools then proved nearly everything.
 
-What remained were five small, pure facts, such as the `(hi << 4) | lo`
-fact. Claude Code proved them in Rocq, mostly by having Rocq compute
+What remained were five small, pure facts, such as `(hi << 4) | lo`.
+Claude Code proved them in Rocq, mostly by having Rocq compute
 every case (256 for that fact).
 
-The final result: **every goal was proved, with no human-written proofs:
-97 of 97 and 50 of 50 goals**, all machine-checked, with the kernel code
-*unchanged*.
+**Result: Every goal was proved, with no human-written proofs.**
+All 97 of 97 and 50 of 50 goals were machine-verified for
+*unchanged* kernel code.
 
 The proofs found no kernel bugs; these functions meet their
 specifications. When code doesn’t, the proof fails, as a bug we planted
@@ -165,8 +165,8 @@ specification of a compiler built-in).
 
 ## Caveats
 
-This was a small experiment: a few small functions, chosen partly because
-they seemed tractable. It shows this can be done, not how often it works.
+This was a small experiment: a few small functions, chosen because
+they seemed tractable. It shows this *can* be done, not how often it works.
 It took about 2.5 wall-clock hours, much of it waiting on proof
 runs, plus about 1.5 hours the evening before to repair WP’s Rocq
 definitions (Step 1), not counting tool installation.
@@ -174,21 +174,20 @@ definitions (Step 1), not counting tool installation.
 More fundamentally, these tools prove *sequential* code. That’s a serious
 limitation for a kernel, which is full of concurrency. Proving concurrent
 code at scale is largely still a research problem; even seL4 is verified
-only in single-core configurations. Real kernel code also has other
+only in single-core configurations. Real kernel code sometimes have other
 complications these functions avoid, e.g., inline assembly.
 
 Still, proving sequential parts is *useful*. Many programs, including Linux,
 have much
-sequential logic between the points where concurrency matters, and many
-serious bugs and vulnerabilities live there. A proof ensures *whole
-classes* of defects don’t exist for *all* inputs; e.g., it can prove
-C or unsafe Rust code memory safe.
+sequential logic between the points where concurrency matters.
+Proofs ensure important truths and eliminate *whole classes* of defects,
+e.g., they can prove C or unsafe Rust code memory safe.
 
 ## So what?
 
-For decades, formal proof meant “only if it justifies a lot of expert
-time”. These experiments suggest that, at least in some cases, AI can do
-the proving while humans review specifications the AI helps write.
+For decades, formal methods have usually been too costly.
+These experiments suggest that costs have dropped, at least sometimes.
+AI can draft specifications, humans can review them, and AI can do the proving.
 I’ve posted my [experimental results](https://github.com/david-a-wheeler/kernel-formal).
 
 I think AI makes formal methods worth a fresh look, and that maturing
