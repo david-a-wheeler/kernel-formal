@@ -22,7 +22,7 @@ prove that the program (or a model) *always* meets that specification.
 
 Formal methods go back to the 1960s and have some successes, such as the
 [seL4 operating system kernel](https://sel4.systems/).
-Their problem has been their astronomical cost.
+The problem has been their astronomical cost.
 The original seL4 kernel code and its proofs took
 [about 22 person-years](https://sel4.systems/Research/pdfs/comprehensive-formal-verification-os-microkernel.pdf) for only
 [9,300 lines of code](https://www.sigops.org/s/conferences/sosp/2009/papers/klein-sosp09.pdf).
@@ -119,7 +119,7 @@ generally. That worked far better. It added small, readable assertions
 inside the loop, each a short step from the previous one, plus a few
 general lemmas. The automated tools then proved nearly everything.
 
-What remained were five small, pure facts, such as `(hi << 4) | lo`.
+What remained were five small, pure facts, such as the fact about `(hi << 4) | lo`.
 Claude Code proved them in Rocq, mostly by having Rocq compute
 every case (256 for that fact).
 
@@ -161,11 +161,11 @@ contradiction.
 You *do* have to trust the usual list for formal methods: the
 specification, the tools themselves, the hardware (cosmic rays flip
 bits!), and some stated assumptions (e.g., 64-bit `long` and the trusted
-specification of a compiler built-in).
+specification of one helper function).
 
 ## Caveats
 
-This was a small experiment: a few small functions, chosen because
+This was a small experiment: a few small functions, chosen partly because
 they seemed tractable. It shows this *can* be done, not how often it works.
 It took about 2.5 wall-clock hours, much of it waiting on proof
 runs, plus about 1.5 hours the evening before to repair WP’s Rocq
@@ -174,7 +174,7 @@ definitions (Step 1), not counting tool installation.
 More fundamentally, these tools prove *sequential* code. That’s a serious
 limitation for a kernel, which is full of concurrency. Proving concurrent
 code at scale is largely still a research problem; even seL4 is verified
-only in single-core configurations. Real kernel code sometimes have other
+only in single-core configurations. Real kernel code sometimes has other
 complications these functions avoid, e.g., inline assembly.
 
 Still, proving sequential parts is *useful*. Many programs, including Linux,
