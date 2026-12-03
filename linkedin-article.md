@@ -23,11 +23,11 @@ prove that the program (or a model) *always* meets the specification.
 Formal methods go back to the 1960s and have some successes, such as the
 [seL4 operating system kernel](https://sel4.systems/).
 The problem has been their astronomical cost.
-Developing the original seL4 kernel code and its proofs took
+The original seL4 kernel code and its proofs took
 [about 22 person-years](https://sel4.systems/Research/pdfs/comprehensive-formal-verification-os-microkernel.pdf),
 for only
 [9,300 lines of code](https://www.sigops.org/s/conferences/sosp/2009/papers/klein-sosp09.pdf).
-The Linux kernel has *tens of millions* of lines of code.
+Linux has *tens of millions*.
 
 Researchers have created automated tools that can prove many but *not*
 all claims. Historically, a human expert must handle the rest, writing
@@ -63,7 +63,7 @@ proofs, a deterministic script it wrote proved 73, and it wrote the other
 tool E-ACSL assumed an x86 machine (we were on ARM).
 
 I verified the tools by re-proving `memchr()`. A proof already existed,
-but for slightly changed code; ours is for the unchanged kernel code.
+but for slightly changed code; ours is for the unchanged code.
 
 **Lesson:** the tools work but some aren't fully mature. AI can help
 mature them.
@@ -86,7 +86,7 @@ specifications to *reviewing* them. That's still real work, but it's easier.
 
 ### Step 3: Use automated tools by themselves
 
-With only the specifications, the automated tools proved 51 of 71 goals
+With only the specifications, automated tools proved 51 of 71 goals
 for `hex2bin()`/`hex_to_bin()`, and 19 of 22 for `int_sqrt()`.
 That's impressive, but "almost proved" isn't proved.
 
@@ -104,10 +104,9 @@ must be proved.)
 
 The remaining goals involved bit manipulation and nonlinear arithmetic,
 which many automated tools find hard. WP doesn't give
-the automated tools C's bit operations directly, so they can't even
-confirm simple statements like
+them C's bit operations directly, so they can't even confirm that
 `(hi << 4) | lo` equals `hi * 16 + lo` when `lo` is 0..15.
-A prior research project
+An earlier project
 (VerKer, from ISP RAS) had to *change the kernel code* to avoid
 that expression.
 
@@ -142,14 +141,14 @@ tools do nearly all the work.
 ### Step 6: Make it repeatable
 
 A proof you can't rerun isn't worth as much: others need to check your
-claim, and programs change. So we added a single command that
-re-verifies everything. It took about 35 minutes on a modest 2-CPU
+claim, and programs change. So a single command
+re-verifies everything, in about 35 minutes on a modest 2-CPU
 virtual machine, with no human involvement.
 
 ## Can you trust an AI-written proof?
 
 AIs are fallible, but that's okay. Deterministic tools verify everything
-the AI did, and they don't care how confident the AI sounds.
+the AI did, and they don't care how confident it sounds.
 
 An AI could try to "cheat", e.g., by quietly assuming what it should
 prove, adding preconditions, or changing the code. Automated checks
@@ -160,7 +159,7 @@ a known list of basic axioms. WP's "smoke tests" check that no
 precondition is contradictory, since you can prove anything from a
 contradiction.
 
-What you *do* have to trust is the usual list for formal methods: the
+You *do* have to trust the usual list for formal methods: the
 specification, the tools themselves, the hardware (cosmic rays flip
 bits!), and some stated assumptions (e.g., 64-bit `long` and the trusted
 specification of a compiler built-in).
@@ -169,7 +168,7 @@ specification of a compiler built-in).
 
 This was a small experiment: a few small functions, chosen partly because
 they seemed tractable. It shows this can be done, not how often it works.
-It took about 2.5 hours of wall-clock time, much of it waiting on proof
+It took about 2.5 wall-clock hours, much of it waiting on proof
 runs, plus about 1.5 hours the evening before to repair WP's Rocq
 definitions (Step 1), not counting tool installation.
 
@@ -180,11 +179,11 @@ only in single-core configurations. Real kernel code also has other
 complications these functions avoid, e.g., inline assembly.
 
 Still, proving sequential parts is *useful*. Many programs, including Linux,
-have a lot of
+have much
 sequential logic between the points where concurrency matters, and many
 serious bugs and vulnerabilities live there. A proof ensures *whole
-classes* of defects don't exist for *all* inputs; e.g., it can show that
-C or unsafe Rust code is memory safe.
+classes* of defects don't exist for *all* inputs; e.g., it can prove
+C or unsafe Rust code memory safe.
 
 ## So what?
 
