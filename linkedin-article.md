@@ -1,5 +1,8 @@
 # Can AI Make Formal Methods Practical? A Small Experiment on the Linux Kernel
 
+NOTE: This is an OBSOLETE VERSION. See:
+https://docs.google.com/document/d/1m6n7oTjjGHAKjg9mGcrhw3TuX_XZkYKlNLvhgsHiIp0/edit?tab=t.0
+
 AI systems have become good at math proofs.
 Can AI economically prove claims about *programs*?
 
