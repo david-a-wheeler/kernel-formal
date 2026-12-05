@@ -1,16 +1,18 @@
 Greg, here's more info about ihex_validate_fw(),
-after further analysis from Claude Code.
+after further analysis from Claude Code using Why3.
 
 I'm pretty sure the bug you meant was the 16-bit truncation in
 ihex_binrec_size(), which you've applied to usb-next as a874e67c09c4f.
+That said, I'd love confirmation from you!
 
-Below is the Claude Code output, suggesting 2 more really minor bugs
-though they aren't security vulnerabilities, and if you want to fix that
-you could add this to ihex_validate_fw(). Change the test to `(!fw || ...)`
-if that isn't a presumption on callers:
+Below is the Claude Code output. It identified 2 more really minor bugs
+that are NOT security vulnerabilities. If you want to fix them
+you could add this to ihex_validate_fw():
 
-	if (fw->size <= sizeof(*end))
-		return -EINVAL;
+    if (fw->size <= sizeof(*end))
+        return -EINVAL;
+
+Change the test to `(!fw || ...)` if that isn't a precondition on callers.
 
 --- David A. Wheeler
 
