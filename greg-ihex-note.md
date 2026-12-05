@@ -1,12 +1,22 @@
-<!-- DRAFT for David to review; not sent. Plain text, for email. -->
+Greg, here's more info about ihex_validate_fw(),
+after further analysis from Claude Code.
 
-Subject: Re: ihex_validate_fw() challenge: found it, plus two small leftovers
+I'm pretty sure the bug you meant was the 16-bit truncation in
+ihex_binrec_size(), which you've applied to usb-next as a874e67c09c4f.
 
-Greg,
+Below is the Claude Code output, suggesting 2 more really minor bugs
+though they aren't security vulnerabilities, and if you want to fix that
+you could add this to ihex_validate_fw(). Change the test to `(!fw || ...)`
+if that isn't a presumption on callers:
 
-Short version: we found the bug you meant (the 16-bit truncation in
-ihex_binrec_size(), which you've applied to usb-next as a874e67c09c4f),
-and checking your fixed version found two more small problems in
+	if (fw->size <= sizeof(*end))
+		return -EINVAL;
+
+--- David A. Wheeler
+
+================================================
+
+Checking your fixed version found two more small problems in
 ihex_validate_fw(). I don't think either is a security vulnerability:
 both need a crafted firmware file, so whoever can trigger them can
 already load arbitrary firmware into the device. They're robustness
@@ -18,7 +28,7 @@ how all nine in-tree callers use them, then tried to prove the unmodified
 code meets it with Frama-C/WP. The proof of ihex_binrec_size() failed on
 exactly `6 + len == (u16)(6 + len)`, which is the truncation. We didn't
 look at your trees until afterward. On your fixed version everything about
-ihex_binrec_size(), __ihex_next_binrec(), and ihex_next_binrec() proves,
+ihex_binrec_size(), `__ihex_next_binrec()`, and ihex_next_binrec() proves,
 so the truncation fix is right. What's left:
 
 1. Images of 1 to 5 bytes. `&fw->data[fw->size - sizeof(*end)]`
@@ -55,15 +65,3 @@ any image that passes validation. The argument is short (the next-record
 step is deterministic, so the walk follows the same chain the validator
 checked and stops before the end marker), but we haven't machine-checked
 that last step yet, so take it as likely rather than proved.
-
-The specs, proofs, and a log of every step are at
-https://github.com/david-a-wheeler/kernel-formal (proofs/ihex/ for the
-original code, proofs/ihex-fixed/ for yours).
-
-Along the way we also hit a soundness bug in Frama-C's experimental
-"Bytes" memory model (it treats void * arithmetic as stepping by 4
-bytes), which I'll report to them.
-
-Thanks for the challenge; it was a good test.
-
-David
