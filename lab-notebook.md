@@ -1405,11 +1405,47 @@ Result, in about 20 minutes of AI time and no human proof effort:
   that record's data then overflows the buffer (heap-buffer-overflow
   read). With len `0xFFFA` the size wraps to 0, the loop never advances,
   and validation never returns (a hang).
-- Minor: for images under 6 bytes, `fw->size - sizeof(*end)` underflows;
-  that's undefined pointer arithmetic in C, though in practice the
-  pointer wraps below `rec` and the function returns `-EINVAL`.
+- For images under 6 bytes, `fw->size - sizeof(*end)` underflows;
+  that's undefined pointer arithmetic in C. With a real buffer the
+  pointer wraps below `rec` and the function returns `-EINVAL`, but
+  with `size == 0` and `data == NULL` (see below) `end` lands far above
+  `rec`, so the loop reads `rec->len` through a NULL pointer. Our spec
+  allows that input (its `\valid_read` precondition is empty when
+  `size == 0`), so a full proof would have to flag it; I missed the NULL
+  case when reasoning by hand.
 - Not a concurrency bug: it's ordinary sequential integer truncation.
 - Still open: one goal in `__ihex_next_binrec()`, that the kernel's
   `ALIGN` mask equals rounding up to a multiple of 4. That's true, and
   a bit fact like `nibbles` (a small Rocq lemma would do). We haven't
   yet written loop invariants for `ihex_validate_fw()` itself.
+
+Then (15:49 to 15:51 EST, after the above) we looked for the fix Greg
+meant. git.kernel.org and lore.kernel.org refuse us (HTTP 403), so we
+couldn't read his development trees directly; we used a mailing-list
+mirror (ratatoskr.run) and GitHub's API instead.
+
+- "ihex: Fix 16 bit truncation in ihex_binrec_size()" by Vasileios
+  Almpanis, 2026-09-02: exactly the bug we found (same cause, same
+  65530 threshold, the same hang and accepted-bad-image effects; their
+  reproducer hit a KASAN out-of-bounds read in the emi26 USB driver).
+  Greg reviewed v1 (which returned `size_t`), questioned whether it was
+  a real issue since it needs root and a fake firmware image, and asked
+  for a fixed-width type; v2 returns `uint32_t`. Fixes 9fb4ab4d3dd6
+  ("ihex: Simplify next record offset calculation", 2019).
+- "[PATCH RFC] ihex: Fix integer underflow and out-of-bounds read",
+  syzbot, 2026-08-03 (AI-assisted, no replies): the `size == 0`
+  underflow and NULL dereference, fixed by rejecting images smaller
+  than one record header. A related patch, "firmware_loader: Reject
+  0-size firmware in batched requests" (2026-08-05, driver core, where
+  Greg is a maintainer), stops the firmware loader from passing such
+  an image in the first place.
+- Neither ihex fix is in mainline yet (GitHub's history for
+  `include/linux/ihex.h` ends in 2020), and we found no "applied to
+  tree" notice, so we can't confirm which one Greg applied. Greg's
+  engagement with the truncation patch suggests that's the one he
+  meant; if so, our spec and proof attempt found it independently.
+
+Sources: <https://ratatoskr.run/lkml/2026/09/17497201/t>,
+<https://ratatoskr.run/lkml/2026/09/17498601>,
+<https://ratatoskr.run/syzbot/2026/08/17356770>,
+<https://ratatoskr.run/syzbot/2026/08/17369115>.
