@@ -1368,3 +1368,48 @@ decided that's enough for now.
 - Upstream: update the realization for WP 34 before offering it; David
   decides whether to post the two issue drafts (in the outbox): the
   realization offer, and WP counting `Admitted` proofs as proved.
+
+### 2026-12-05: experiment C, GregKH's `ihex_validate_fw()` challenge
+
+Greg Kroah-Hartman pointed us at `include/linux/ihex.h`, said
+`ihex_validate_fw()` (and what it calls) has a bug fixed in one of his
+development trees, and asked whether proving it finds the bug. We
+didn't look at his trees or the mailing lists. (I can't rule out that
+the fix is in my training data, but I don't recall it.)
+
+Setup (`proofs/ihex/ihex.c`): the kernel code verbatim, plus stubs for
+`be16_to_cpu` (trusted: byte swap on little-endian), `ALIGN` (the
+kernel's macros), and `struct firmware`. Specs say what the functions
+are *meant* to do: `ihex_binrec_size()` returns the 6-byte header size
+plus the record's data length; `__ihex_next_binrec()` returns the next
+4-byte-aligned record; `ihex_validate_fw()` returns 0 only if the image
+is a chain of complete records (header *and* data inside the image)
+ending with a zero-length record exactly at the end, and must not read
+outside the image or loop forever, for any image. Two tool notes:
+Frama-C needs `-machdep gcc_x86_64` to accept GNU C's `void *`
+arithmetic, and we used WP's experimental `Bytes` memory model, since
+the code reinterprets a byte buffer as a packed struct.
+
+Result, in about 20 minutes of AI time and no human proof effort:
+
+- WP couldn't prove `ihex_binrec_size()`: its goal reduces to
+  `6 + len == to_uint16(6 + len)`. The function returns `uint16_t`, so
+  for `len >= 65530` the size wraps to 0 to 5. With an added
+  precondition `len <= 65529` it proves; with the return type widened to
+  `unsigned int` (a scratch copy, not the kernel) it proves 8 of 8 with
+  no extra precondition. So the failure is the bug, not prover weakness.
+- Running the unmodified code under ASan (`,test.c`, not committed)
+  confirms the effects. A 10-byte image whose first record has len
+  `0xFFFB` passes validation (size wraps to 1, aligned to 4, so the
+  "next record" is the zero-length one at the end), and a driver reading
+  that record's data then overflows the buffer (heap-buffer-overflow
+  read). With len `0xFFFA` the size wraps to 0, the loop never advances,
+  and validation never returns (a hang).
+- Minor: for images under 6 bytes, `fw->size - sizeof(*end)` underflows;
+  that's undefined pointer arithmetic in C, though in practice the
+  pointer wraps below `rec` and the function returns `-EINVAL`.
+- Not a concurrency bug: it's ordinary sequential integer truncation.
+- Still open: one goal in `__ihex_next_binrec()`, that the kernel's
+  `ALIGN` mask equals rounding up to a multiple of 4. That's true, and
+  a bit fact like `nibbles` (a small Rocq lemma would do). We haven't
+  yet written loop invariants for `ihex_validate_fw()` itself.
