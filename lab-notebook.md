@@ -1465,3 +1465,70 @@ Neither the syzbot underflow RFC nor the firmware-loader 0-size patch
 is in those trees, so the `size < 6` underflow (undefined behavior; a
 NULL dereference when `size == 0` and `data == NULL`) appears to remain
 in `ihex.h` itself.
+
+### 2026-12-05 16:48 to 17:31: experiment C, Greg's *fixed* `ihex.h`
+
+`proofs/ihex-fixed/ihex.c` holds the record functions from Greg's
+usb-next `ihex.h` (commit `a874e67c09c4f`; only `ihex_binrec_size()`
+changed, to return `uint32_t`), verbatim, with a spec of what they're
+*meant* to do. `proofs/ihex/` keeps the original code where the
+truncation bug was found.
+
+**Intended spec**, from the header's comments ("Check that
+ihex_next_binrec() won't take us off the end of the image"; "validate it
+so that we can trust we won't run off the end while reading records")
+and from all nine in-tree callers, which all walk records the same way:
+start at `fw->data`, use the record (addr, len, data), then call
+`ihex_next_binrec()`, which reads the next header and returns NULL if
+its len is 0. So `ihex_validate_fw()` must terminate and stay inside
+the image for any (non-empty) image, return 0 or `-EINVAL`, and return
+0 only if (`checks`) there's a chain of complete records from offset 0
+to a zero-length record exactly at the end, and (`callers_safe`) the
+callers' walk stays inside the image. `ihex_next_binrec()` and the
+helpers get matching contracts. We require `fw->size > 0`, since the
+firmware loader is meant to guarantee it (`kernel_read_file()` rejects
+empty files; syzbot found one fallback path that doesn't, with a
+pending loader-side fix). No caller checks the size or the first record.
+
+**A WP soundness bug.** WP's `Bytes` model treats `void *` arithmetic as
+if `sizeof(void)` were 4 (the machdep says 1), so it proves
+`p + 1 == p + 4` for `void *p`; the `Typed` model is right. Draft
+report: `frama-c-issue-3-bytes-void-arith.md`. It affects
+`__ihex_next_binrec()` (`p + ALIGN(...)` on a `const void *`), so we
+prove a copy made by `char-variant.sh`, which changes only that
+declaration to `const char *` (the same meaning in GNU C) and checks
+that nothing else differs. It doesn't affect the truncation finding.
+
+**Results** (Bytes model, all OSS solvers plus `-wp-auto`, 30 s):
+
+- 59 of 63 goals proved, including both proof-aid lemmas (record length
+  fits 16 bits; `ALIGN(x, 4)`'s mask is rounding up), every goal of
+  `ihex_binrec_size()`, `__ihex_next_binrec()`, and `ihex_next_binrec()`,
+  and termination of `ihex_validate_fw()`. So Greg's fix is correct for
+  the truncation bug.
+- With a scratch precondition `fw->size >= 6`, 31 of 32 goals of
+  `ihex_validate_fw()` prove. So three of the four failures are images
+  of 1 to 5 bytes: `&fw->data[fw->size - 6]` underflows. In practice the
+  function then returns `-EINVAL`, but it's undefined behavior in C.
+  (These runs predate adding `requires nonempty: fw->size > 0`; before
+  it, the same goals also covered syzbot's `size == 0`, `data == NULL`
+  NULL dereference. Sizes 1 to 5 still fail with it, so I expect the
+  same counts, but we haven't rerun.)
+- The last failure, `callers_safe`, is a real defect: a 6-byte image
+  holding only the zero-length end marker passes validation, and every
+  caller then uses that record and calls `ihex_next_binrec()` on it,
+  which reads a header 8 bytes in, past the end. ASan on the fixed code
+  (`,test.c`) confirms a heap-buffer-overflow read. No caller prevents
+  it, and the file system accepts a 6-byte firmware file. Same threat
+  model as Greg's fix (a crafted firmware file), but a much smaller read
+  (2 bytes, 6 past the end).
+- With `fw->size > 6` (which rules out that image), `callers_safe` still
+  isn't proved automatically: it needs induction (the callers' walk
+  follows the unique chain validation checked, and stops before the end
+  marker), which SMT solvers don't do. By hand the argument is short, so
+  I believe that image is the only remaining problem, but that's not yet
+  machine-checked; a small Rocq lemma would do it.
+
+Effort: about 45 minutes of AI time (including about 30 minutes waiting
+on WP runs); David asked whether the spec or the code was wrong, which
+led to checking what callers and the firmware loader guarantee.
