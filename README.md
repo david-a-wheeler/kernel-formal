@@ -1,7 +1,8 @@
 # kernel-formal: can AI make formal proofs of Linux kernel code practical?
 
 This is a small experiment, not a product. I wanted to see whether an AI
-system (Claude Code) could take small, unmodified Linux kernel functions
+system (Claude Code Opus 5.5) 
+could take small, unmodified Linux kernel functions
 and *completely* prove them correct against a human-reviewed
 specification, using only open source software tools and no human proof
 effort.
@@ -71,6 +72,39 @@ On Ubuntu (I used 26.04), run `./install.sh` to fetch the kernel source
 `make help` lists the targets; `make fresh-check` reruns everything from
 a clean clone of the last commit. A full run takes about 35 minutes on 2
 vCPUs.
+
+There's more that could be done to improve reproducibility.
+In particular, when doing this "for real" I would want to record
+a proof replay artifact / proof certificate,
+which caches of reasoning steps.
+
+At the *least* I would want a fine-grained proof certificate
+like Alethe, LFSC, or DRAT/LRAT.
+These provide step-by-step logical derivations an indepenent proof
+checker can replay deterministically and quickly.
+This counters bugs in the automated prover, since the independent proof
+checker checks it.
+It also eliminates the worry that a later change in the automated prover's
+heuristic might suddenly make the proof unfindable, because the
+fine-grained proof certificate records the real proof.
+
+I'd also like other artifacts that can help the prover re-derive it,
+especially if that artifact can help the prover prove a "slightly changed"
+proof. That makes it easier to handle code changes.
+Examples include solver-specific proof logs/hints, unsat cores, and
+lists of used axioms.
+
+At this time, CVC5 and Z3 can generate detailed proof certificates:
+
+* CVC5: Its `--produce-proofs` and `--proof-format-mode=alethe` or `lfsc` to export a step-by-step derivation of an unsat result. You can feed Alethe certificates into Carcara, a fast, standalone Rust checker, to quickly verify the proof.
+* Z3. Its `(set-option :produce-proofs true)` generates an S-expression proof tree detailing every rewrite and deduction step. There's no *trivial* checker for this that I know of, but proof assistants like Isabelle/HOL (via Sledgehammer) can replay and verify the steps inside the assistant's trusted kernel without invoking Z3 again. Z3 can output DRAT for pure Boolean SAT queries but that's a special case.
+
+Unfortunately, alt-ergo can't generate detailed proof certificates at this time. However, it can generate some cached information that simplifies re-generation.
+
+## Other work
+
+* [Proving the Correctness of GNAT Light Runtime Library](https://www.adacore.com/blog/proving-the-correctness-of-gnat-light-runtime-library)
+* [&amp;Atlas](https://atlas.andtruth.com/)
 
 ## License
 
