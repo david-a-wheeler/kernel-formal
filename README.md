@@ -19,6 +19,15 @@ and the few Rocq proofs. It took about 2.5 hours. Two functions are a tiny
 sample, and these tools handle sequential code only; see the notebook for
 the caveats.
 
+To see the specifications and code:
+
+- `hex2bin`:
+  - [`hex2bin.h`](proofs/hex2bin/hex2bin.h): header and specification
+  - [`hex2bin.c`](proofs/hex2bin/hex2bin.c): corresponding proof
+- `int_sqrt`:
+  - [`int_sqrt.h`](proofs/int_sqrt/int_sqrt.h): header and specification
+  - [`int_sqrt.c`](proofs/int_sqrt/int_sqrt.c): corresponding proof
+
 ## Documents
 
 - [Lab notebook](lab-notebook.md): the full record (setup, plan,
