@@ -1,6 +1,7 @@
 #!/bin/sh
 # WP's Bytes memory model (Frama-C 33.0) treats arithmetic on a void *
-# as if sizeof(void) were 4, so it can "prove" p + 1 == p + 4. GNU C
+# as if sizeof(void) were 4: for void *p, it "proves" that p + 1 is the
+# same address as (char *)p + 4. GNU C
 # (and the kernel) define void * arithmetic as byte arithmetic. So we
 # prove a copy of ihex.c with that one declaration changed to char *,
 # which means the same thing in GNU C. Everything else is unchanged.

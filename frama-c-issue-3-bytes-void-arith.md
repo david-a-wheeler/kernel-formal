@@ -2,7 +2,8 @@
 # WP Bytes model: `void *` arithmetic steps by 4 bytes, so WP proves false goals
 
 With `-wp-model Bytes`, WP treats arithmetic on a `void *` as if
-`sizeof(void)` were 4, so it proves `p + 1 == p + 4`. GNU C defines
+`sizeof(void)` were 4: for `const void *p`, it proves that `p + 1` is
+the same address as `(char *)p + 4`. GNU C defines
 `void *` arithmetic as byte arithmetic, and the machdep agrees:
 `-machdep gcc_x86_64 -print-machdep` reports `sizeof void = 1`, and
 `machdep_gcc_x86_64.yaml` has `sizeof_void: 1`. The

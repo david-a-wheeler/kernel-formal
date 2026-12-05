@@ -1491,8 +1491,9 @@ empty files; syzbot found one fallback path that doesn't, with a
 pending loader-side fix). No caller checks the size or the first record.
 
 **A WP soundness bug.** WP's `Bytes` model treats `void *` arithmetic as
-if `sizeof(void)` were 4 (the machdep says 1), so it proves
-`p + 1 == p + 4` for `void *p`; the `Typed` model is right. Draft
+if `sizeof(void)` were 4 (the machdep says 1): for `void *p`, it proves
+`(char *)(p + 1) == (char *)p + 4`, i.e., that adding 1 moves 4 bytes;
+the `Typed` model is right. Draft
 report: `frama-c-issue-3-bytes-void-arith.md`. It affects
 `__ihex_next_binrec()` (`p + ALIGN(...)` on a `const void *`), so we
 prove a copy made by `char-variant.sh`, which changes only that
@@ -1501,11 +1502,16 @@ that nothing else differs. It doesn't affect the truncation finding.
 
 **Results** (Bytes model, all OSS solvers plus `-wp-auto`, 30 s):
 
-- 59 of 63 goals proved, including both proof-aid lemmas (record length
-  fits 16 bits; `ALIGN(x, 4)`'s mask is rounding up), every goal of
-  `ihex_binrec_size()`, `__ihex_next_binrec()`, and `ihex_next_binrec()`,
-  and termination of `ihex_validate_fw()`. So Greg's fix is correct for
-  the truncation bug.
+- 59 of 63 function goals proved: every goal of `ihex_binrec_size()`,
+  `__ihex_next_binrec()`, and `ihex_next_binrec()`, and termination of
+  `ihex_validate_fw()`. So Greg's fix is correct for the truncation bug,
+  *assuming* two proof-aid lemmas (record length fits 16 bits;
+  `ALIGN(x, 4)`'s mask is rounding up). Correction (18:40): I first
+  wrote that these lemmas were proved too. They weren't: `-wp-fct`
+  leaves lemmas out of a run, but WP still uses them as assumptions. A
+  separate run (see the `ihex-fixed2` entry) shows SMT doesn't prove
+  them; they're true, and need small Rocq proofs. `ihex_binrec_size()`
+  doesn't use them, so its result stands unconditionally.
 - With a scratch precondition `fw->size >= 6`, 31 of 32 goals of
   `ihex_validate_fw()` prove. So three of the four failures are images
   of 1 to 5 bytes: `&fw->data[fw->size - 6]` underflows. In practice the
@@ -1532,3 +1538,71 @@ that nothing else differs. It doesn't affect the truncation finding.
 Effort: about 45 minutes of AI time (including about 30 minutes waiting
 on WP runs); David asked whether the spec or the code was wrong, which
 led to checking what callers and the firmware loader guarantee.
+
+### 2026-12-05 18:16 to 18:45: experiment C, the proposed fix (`ihex-fixed2`)
+
+`proofs/ihex-fixed2/ihex.c` is Greg's usb-next code plus the fix we
+proposed to him: one `if` statement (on two lines) at the start of
+`ihex_validate_fw()`:
+
+```c
+	if (fw->size <= sizeof(*end))
+		return -EINVAL;
+```
+
+A valid image of exactly 6 bytes can only be the lone end marker, so
+this rejects both leftover problems (images of 1 to 5 bytes, and the
+end-marker-only image). Before proposing it, we checked it with the ASan
+harness (`proofs/ihex-fixed/,test.c` with a patched copy of the code):
+it rejects the 6-byte end marker, a 3-byte image, and the empty
+NULL-data image, and still accepts a normal image whose records then
+walk cleanly. With the fix, the spec no longer needs `fw->size > 0`;
+it holds for any image, even empty with NULL data. We also checked
+whether to test `fw == NULL`: no, every caller guarantees `fw` is
+non-NULL (`request_ihex_firmware()` calls it only after
+`request_firmware()` succeeds; `ims-pcu` checks `!fw` first), and our
+spec states that as a precondition.
+
+**Spec restated for automation.** The intended meaning is the same as
+in `ihex-fixed`, but the chain of records is now `off(d, k)`, the
+offset of the k-th record (`off(0) = 0`, `off(k+1) = next_off(off(k))`),
+instead of inductive predicates. A ghost counter `k` in the loop tracks
+which record `rec` is, and loop invariants carry the facts callers need
+(each earlier record is complete; offsets never decrease). That lets
+SMT prove the callers' safety without induction, which it can't do.
+`callers_safe` says: for each record j a caller visits (records 1 .. j
+all have nonzero length), record j is complete and the next header is
+inside the image. Proof aids: an assertion `k_fits` (the ghost counter
+can't wrap) and four lemmas: `rec_len_range`, `align_mask`, `off_succ`
+(one step along the chain), and `chain_witness` (a witness for the
+`\exists` in `checks`). The `void *` workaround (`char-variant.sh`)
+applies here too.
+
+**Results** (Bytes model, all OSS solvers plus `-wp-auto`, 30 s,
+`-wp-smoke-tests`):
+
+- First run: 92 of 94 function goals, including `callers_safe`; the
+  two failures (the ghost counter's invariant, and the `\exists`) were
+  proof-engineering gaps, fixed by `k_fits`, `off_succ`, and
+  `chain_witness`.
+- Second run: **95 of 95 function goals proved, smoke tests 24 of 24**
+  (no contradictory preconditions or invariants). Qed 50, Alt-Ergo 41,
+  Z3 4; slowest 2.7 s.
+- Lemmas, run separately (`-wp-prop=@lemma`): only `off_succ` proves.
+  `rec_len_range` (0 <= swab16(len) <= 65535), `align_mask` (the
+  `ALIGN` mask is rounding up, for sizes up to 65541), and
+  `chain_witness` (an `\exists` with an obvious witness) time out. All
+  three are true; they're small pure facts like the ones we proved in
+  Rocq for hex2bin and int_sqrt.
+
+So, as of 18:45: with the proposed fix, every goal about the code is
+proved, *conditional on three true but not yet machine-checked
+lemmas*. Next: prove those three in Rocq.
+
+Caveats for any claim that this is "fully proved": WP's `Bytes` memory
+model is experimental (we found one soundness bug in it already); the
+`void *` to `char *` change is mechanical but rests on GNU C semantics;
+`be16_to_cpu` is a trusted stub (byte swap, little-endian); and the
+spec restated with `off(k)` should get human review, since that's what
+the proof means. These runs were by hand, not yet scripted like
+`proofs/hex2bin/prove.sh` (no memory watchdog, not in `make all`).

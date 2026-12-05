@@ -12,7 +12,9 @@ you could add this to ihex_validate_fw():
     if (fw->size <= sizeof(*end))
         return -EINVAL;
 
-Change the test to `(!fw || ...)` if that isn't a precondition on callers.
+We considered also checking for `fw == NULL`, but all callers already
+guarantee it's non-NULL: request_ihex_firmware() calls it only after
+request_firmware() succeeds, and ims-pcu checks `!fw` first.
 
 --- David A. Wheeler
 
@@ -50,7 +52,7 @@ so the truncation fix is right. What's left:
    accepts any non-empty file, and no caller checks the size. It's the
    same threat model as the truncation fix, but a far smaller read.
 
-A one-line fix seems to handle both, since a valid image of exactly 6
+A single `if` statement seems to handle both, since a valid image of exactly 6
 bytes can only be that lone end marker:
 
 	if (fw->size <= sizeof(*end))
@@ -67,3 +69,34 @@ any image that passes validation. The argument is short (the next-record
 step is deterministic, so the walk follows the same chain the validator
 checked and stops before the end marker), but we haven't machine-checked
 that last step yet, so take it as likely rather than proved.
+
+The code with that fix added, and its specification, is here:
+https://github.com/david-a-wheeler/kernel-formal/blob/main/proofs/ihex-fixed2/ihex.c
+For comparison, your usb-next version and the original are at
+https://github.com/david-a-wheeler/kernel-formal/blob/main/proofs/ihex-fixed/ihex.c
+https://github.com/david-a-wheeler/kernel-formal/blob/main/proofs/ihex/ihex.c
+Each file has the kernel code unchanged except as noted, with the
+specification in ACSL comments; the lab notebook in that repository logs
+every step.
+
+The tools have rough edges, but the AI could work around them. Two
+examples from this one header:
+
+- Frama-C rejects GNU C's `void *` arithmetic by default. Telling it the
+  target is GCC (`-machdep gcc_x86_64`) fixes that.
+
+- More interesting: ihex.h reinterprets a byte buffer as a packed struct,
+  so we used WP's experimental byte-level memory model. That model has a
+  soundness bug: it treats each step of `void *` arithmetic as 4 bytes
+  instead of 1. For example, given `const void *p`, it "proves" that
+  `p + 1` is the same address as `(const char *)p + 4`. Claude noticed because a proof goal for
+  __ihex_next_binrec() had a stray factor of 4 in it. It wrote a
+  four-line test that isolated the bug, then worked around it by proving
+  a copy with that one `const void *p` changed to `const char *p` (the
+  same meaning in GNU C), plus a script that fails if anything else
+  differs. It also drafted a bug report for the Frama-C developers.
+
+Earlier in the same experiment, it found that WP's Rocq definitions of
+C's bit operations no longer built with current Rocq, and repaired them.
+So immature tools aren't a blocker when the AI can diagnose the problem,
+work around it, and help get it fixed upstream.
