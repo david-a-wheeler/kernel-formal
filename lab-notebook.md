@@ -1449,3 +1449,19 @@ Sources: <https://ratatoskr.run/lkml/2026/09/17497201/t>,
 <https://ratatoskr.run/lkml/2026/09/17498601>,
 <https://ratatoskr.run/syzbot/2026/08/17356770>,
 <https://ratatoskr.run/syzbot/2026/08/17369115>.
+
+David then ran `,gregkh-ihex.sh` outside the VM (git.kernel.org refuses
+the VM); it fetched Greg's `driver-core`, `usb`, and `char-misc` trees
+since 2026-07-01. Result: the fix Greg meant is the truncation fix, the
+same bug we found. Commit `a874e67c09c4f`, "ihex: Fix 16 bit truncation
+in ihex_binrec_size()" (v2, by Vasileios Almpanis, committed by Greg on
+2026-12-03), is on `usb-next` and `usb-testing`. It changes only the
+return type of `ihex_binrec_size()` from `uint16_t` to `uint32_t`, the
+same fix our scratch copy checked (`unsigned int`, 32 bits here), which
+made WP prove that function's spec. (The other commits the script's log
+listed were "grafted" shallow-fetch boundaries, not real changes.)
+
+Neither the syzbot underflow RFC nor the firmware-loader 0-size patch
+is in those trees, so the `size < 6` underflow (undefined behavior; a
+NULL dereference when `size == 0` and `data == NULL`) appears to remain
+in `ihex.h` itself.
