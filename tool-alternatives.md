@@ -141,15 +141,16 @@ evidence.
   today.** It's been publicly released since 2008, its WP and Eva plug-ins are
   labeled "industrialized" by their developers, it parses GNU C, and it
   has the most deductive proofs of Linux kernel code. Expect occasional
-  bugs and workarounds; we hit two. [VeriFast](#verifast) (for
-  concurrent and pointer-heavy code) and the foundational routes ([VST](#vst),
-  [RefinedC](#refinedc), [AutoCorres2](#autocorres2), and [CLean](#clean))
-  are the other top candidates; see
+  bugs and workarounds; we hit two. The other top candidates are
+  [VeriFast](#verifast) (for concurrent and pointer-heavy code),
+  [CBMC](#cbmc) (mature for bounded checks; it can also do unbounded
+  proofs with loop contracts, though that mode is less tested), and the
+  foundational routes ([VST](#vst), [RefinedC](#refinedc),
+  [AutoCorres2](#autocorres2), and [CLean](#clean)); see
   [top candidates](#top-candidates-for-large-existing-code). Their contract
   languages are incompatible, but I don't think starting with ACSL is a
   mistake for sequential code; see
-  [converting](#converting-between-c-contract-languages). [CBMC](#cbmc) is
-  a strong, widely used complement for bounded checks.
+  [converting](#converting-between-c-contract-languages).
 - **For Rust, [Verus](#verus) is the most active deductive verifier,
   [Creusot](#creusot) shares Frama-C/WP's Why3 back end (so one setup
   can cover C and Rust), and [Kani](#kani) is the easiest bounded
@@ -204,10 +205,10 @@ large, existing OSS programs such as the Linux kernel and curl. Being
 able to prove anything in principle isn't enough (pencil and paper can
 do that); a tool must work on the code you already have, at a cost you
 can pay. A tool that's weaker in practice is weaker. By that test, I
-think these are the plausible approaches today. Bounded and automatic
-tools ([CBMC](#cbmc), [Kani](#kani), [ESBMC](#esbmc), and Frama-C's Eva)
-complement them, but they don't replace them for unbounded proofs of
-functional correctness.
+think these are the plausible approaches today. Purely bounded or
+automatic tools (e.g., [ESBMC](#esbmc) and Frama-C's Eva) complement
+them, but they don't replace them for unbounded proofs of functional
+correctness.
 
 ### Top candidates for C
 
@@ -234,6 +235,20 @@ functional correctness.
     README calls it a "research prototype"; an ad hoc C semantics, per
     the CN paper; Lawall et al.'s first attempt on kernel scheduler code
     failed on parsing errors, though its developers fixed them quickly.
+- **[CBMC](#cbmc)**: a model checker that's bounded by default, but with
+  contracts (`__CPROVER_requires`, `__CPROVER_loop_invariant`, and
+  related macros) it does unbounded proofs too.
+  - Strengths: mature and widely used for bounded checks; parses GNU C;
+    AWS keeps CBMC proofs in its repositories and checks them in CI; its
+    usual pointer, bounds, and overflow checks stay on with loop
+    contracts (in my tests); it has checked concurrent kernel code (Tree
+    RCU), though only bounded and after heavy simplification; it shares
+    its engine with [Kani](#kani) for Rust.
+  - Weaknesses: its unbounded mode is less tested than its bounded one:
+    its own 2023 tool paper lists "limited support for unbounded
+    verification", loop contracts are rarely used in practice, and there
+    are open soundness issues (see [CBMC](#cbmc)). Unbounded proof needs
+    an extra `goto-instrument` step. No separation logic.
 - **Foundational routes**: these translate C into a proof assistant's
   logic, so a small proof kernel checks every step and you trust much
   less code. They're the most labor-intensive, which is exactly where AI
@@ -289,8 +304,12 @@ functional correctness.
     serves C and Rust.
   - Weaknesses: mainly safe Rust; a smaller user base; no documented
     concurrency support.
-- **[VeriFast](#verifast)** also covers Rust, including `unsafe` code,
-  and **[Kani](#kani)** is the easiest bounded checker.
+- **[Kani](#kani)**:
+  - Strengths: the easiest checker to start with; backed by AWS; the main
+    tool of the Rust standard library verification challenge.
+  - Weaknesses: bounded by default; its loop contracts (for unbounded
+    proofs) are still unstable; no concurrency.
+- **[VeriFast](#verifast)** also covers Rust, including `unsafe` code.
 
 ### Their contract languages are incompatible
 

@@ -2472,3 +2472,11 @@ would be.
   is fine for sequential, value-oriented code but riskier for
   pointer-heavy or concurrent code. A cheap experiment would be to have
   an AI convert our `ihex` specs and record the effort.
+
+## 2026-12-06 16:24 to 16:30: CBMC and Kani back in the top candidates
+
+David noted that I'd wrongly left CBMC out of the top candidates: it can
+do unbounded proofs, so it belongs there, with its less-tested unbounded
+mode noted as a weakness rather than a disqualification. I added CBMC to
+the C candidates and Kani (whose loop contracts are unstable) to the
+Rust ones, and updated the Summary.
