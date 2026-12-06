@@ -2516,3 +2516,33 @@ and generated records.
   main repository": practice, who recommends what, trade-offs by kind,
   and a hedged middle ground. I updated the Summary's "Plan for change"
   bullet and the links.
+
+## 2026-12-06 16:41 to 16:48: certificate timing, and CLean's license
+
+David asked whether we discuss storing SMT proof details for fast
+rechecking or conversion to another proof system, and then what
+CLean's license is and whether other options combine C and Lean.
+
+- Certificates: the document already covers CPC, Alethe, LFSC, Z3,
+  DRAT/LRAT, checkers (Ethos, Logos, Carcara), and replay in Isabelle,
+  Rocq (SMTCoq), and Lean (lean-smt). New measurement, reusing `,cert/`
+  from 05:40: cvc5 1.3.2 took 18.8 s to solve the 33 `hex2bin()` goals,
+  and Ethos 0.2.2 took 1.4 s to check their CPC certificates (all 33
+  `correct`). Per goal the median was 37 ms to solve and 40 ms to check;
+  the hard goal took 9.5 s to solve and about 0.1 s to check. So checking
+  is much faster only for hard goals.
+- CLean's LICENSE is CompCert's. Its Lean parts are in `export/`, which
+  CompCert dual-licenses as LGPL, but its `clightgen` driver
+  (`export/ExportDriver.ml`) calls `SimplExpr` and `SimplLocals`, which
+  aren't on the LGPL list; upstream CompCert's driver does the same. VST's
+  own CLIGHTGEN-LICENSE says "CompCert clightgen is not open-source", so
+  this affects VST too; the VST entry had said the front-end files it
+  needs are LGPL, which was true of the proofs' dependencies but not of
+  the translator. I corrected both entries, the top candidates, and the
+  Summary.
+- Other C and Lean options: cerberus-lean (BSD 2-clause, Lean port of
+  the Cerberus semantics, research prototype, no program logic yet),
+  lean-c-semantics (archived, no license), c2lean (GPL-3.0, days old,
+  LLVM IR fragment), circe (no license, memory-free Aeneas-style),
+  CompCert4Lean (a compiler port, non-commercial combined), &Atlas and
+  QCP (proprietary parts), and binary-level Lean proofs.

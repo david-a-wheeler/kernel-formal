@@ -196,7 +196,8 @@ evidence.
   123 OSS-Fuzz libraries, and the Linux kernel's zlib as compiled for
   x86, without trusting the compiler; see
   [Proving compiled code](#proving-compiled-code).
-- **Check the whole chain's licenses.** CompCert-based tools, current
+- **Check the whole chain's licenses.** CompCert-based tools (VST and
+  CLean need CompCert's non-OSS `clightgen` to translate your C), current
   Alt-Ergo versions (the free version lags by years; see
   [Alt-Ergo](#alt-ergo)), rocq-of-rust's translator, and some of ESBMC's
   optional solvers carry restrictions.
@@ -261,8 +262,9 @@ correctness.
       semantics; supports concurrency; fvzlib has proved zlib's
       `adler32.c` with it.
     - Weaknesses: the most labor-intensive here; it can't prove a
-      reachable `goto`; part of its CompCert dependency isn't OSS (the
-      parts VST needs are LGPL).
+      reachable `goto`; `clightgen`, which you need to translate your
+      own C, **isn't OSS** (VST says a license for OSS proofs of OSS
+      may cost "as low as zero", but you must apply).
   - **[RefinedC](#refinedc)** (Rocq and Iris):
     - Strengths: foundational yet automated; after translation its
       automation "takes over to prove user-defined function specs".
@@ -279,9 +281,16 @@ correctness.
       target for Rust ([Aeneas](#aeneas)); Certora's proof of memory
       safety for zlib's `inflate_table()` was "written almost entirely
       by LLMs".
-    - Weaknesses: **not fully OSS** (CompCert's license); very new (2026);
-      its Lean semantics is validated only by differential testing
-      against CompCert, not by proof.
+    - Weaknesses: **its C translator isn't OSS**: the Lean semantics
+      and logic are LGPL, but it uses CompCert's `clightgen`, with the
+      same license limit as VST; very new (2026); its Lean semantics is
+      validated only by differential testing against CompCert, not by
+      proof.
+  - **Other C and Lean options** (none is ready yet; see
+    [CLean](#clean) for details): an OSS Lean port of the Cerberus C
+    semantics, a few days-old or unlicensed translators, and Lean proofs
+    about *compiled* code, which avoid C semantics (and CompCert)
+    entirely.
   - [&Atlas](#atlas) also takes this route (C to Lean, at scale), but
     its engine is proprietary and it shows no kernel or curl results yet.
 - **Worth watching: [CN](#cn).** It's designed for existing systems C and
@@ -840,11 +849,24 @@ Lean (it isn't a tool you can run).
 - **Links and status:** <https://github.com/PrincetonUniversity/VST>
   (Verified Software Toolchain). BSD 2-clause for VST itself; v2.17
   (2026-09-22). It uses CompCert's C front end and Clight semantics.
-  CompCert as a whole is non-commercial (INRIA license), but the front-end
-  files VST needs (including `cparser/`, `export/`, and the Clight
+  CompCert as a whole is non-commercial (INRIA license), but the files
+  VST's proofs build on (including `cparser/`, `export/`, and the Clight
   semantics) are dual-licensed LGPL
   ([CompCert LICENSE](https://github.com/AbsInt/CompCert/blob/master/LICENSE));
   VST's license file warns that its `compcert_new` subdirectory isn't.
+  **But `clightgen`, which turns your C into Clight for VST, isn't OSS.**
+  VST's own guidance says "CompCert clightgen is not open-source. You
+  need a license to use it", except for "educational, research,
+  personal, or evaluation" use or C that someone else already ran through
+  it; for "open-source proofs of open-source software" the cost "may be
+  very small, perhaps as low as zero", but you still apply to AbsInt
+  ([CLIGHTGEN-LICENSE](https://github.com/PrincetonUniversity/VST/blob/master/CLIGHTGEN-LICENSE);
+  also [BUILD_ORGANIZATION.md](https://github.com/PrincetonUniversity/VST/blob/master/BUILD_ORGANIZATION.md):
+  "If you want to use VST for your own C code, you need at least
+  clightgen, which is *not* free software"). That matches the code:
+  `clightgen`'s driver calls `SimplExpr` and `SimplLocals`
+  ([ExportDriver.ml](https://github.com/AbsInt/CompCert/blob/master/export/ExportDriver.ml)),
+  which aren't on the LGPL list.
 - **What it does:** separation logic in [Rocq](#rocq), connected to
   CompCert's semantics, so proofs are foundational (checked by Rocq's
   kernel).
@@ -891,7 +913,15 @@ Lean (it isn't a tool you can run).
 - **Links and status:** <https://github.com/Certora/clean>. Very new
   (repository created 2026-08-19). Its LICENSE is CompCert's
   (non-commercial, with some files dual-licensed LGPL), so it's **not
-  fully OSS**.
+  fully OSS**. In detail: its Lean additions (the Lean backend, the Lean
+  Clight semantics, and the separation logic) are all under `export/`
+  ([README](https://github.com/Certora/clean/blob/123f7f7767e215aceb4821f0d044336d78103ade/README.md)), which CompCert's LICENSE
+  dual-licenses as LGPL, so I think *those* are usable as OSS. But its
+  `clightgen`, like CompCert's, runs `SimplExpr` and `SimplLocals`
+  ([ExportDriver.ml](https://github.com/Certora/clean/blob/123f7f7767e215aceb4821f0d044336d78103ade/export/ExportDriver.ml)), which
+  aren't dual-licensed, so translating your own C needs a CompCert
+  license for anything beyond "educational, research or evaluation"
+  use, as with [VST](#vst). I'm not a lawyer; check with AbsInt.
 - **What it does:** a CompCert fork whose `clightgen` emits [Lean](#lean)
   4 instead of Rocq, with a Lean port of CompCert's Clight semantics and a
   separation logic.
@@ -907,6 +937,38 @@ Lean (it isn't a tool you can run).
   Lean" for "266 lines of C" ([blog,
   2026-09-10](https://www.certora.com/blog/formally-verifying-zlib-memory-safety-with-lean),
   "Trusting the proof" and "Measuring the effort").
+- **Other C and Lean options** (as of 2026-12-06). I found none that's
+  both OSS and ready to verify real C programs:
+  - [cerberus-lean](https://github.com/OathTech/cerberus-lean): a fork of
+    the Cerberus C semantics (the basis of [CN](#cn)) that adds "a Lean 4
+    port of the semantics", generated from the same model and tested
+    against the original. BSD 2-clause "Apart from the exceptions"
+    listed. Its README calls it "a research prototype" ("Expect bugs"),
+    "developed primarily by AI agents (Claude, Anthropic)". It's an
+    executable semantics; I found no program logic in it for proving C
+    programs yet. I think it's the most promising OSS base for C in Lean,
+    since it avoids CompCert's license entirely. Its predecessor,
+    [lean-c-semantics](https://github.com/septract/lean-c-semantics), is
+    archived and has no license file.
+  - [c2lean](https://github.com/jfhg/c2lean): GPL-3.0, created
+    2026-11-27; translates "a small fragment of LLVM IR" from clang into
+    Lean, with `//@` specs in the C source. An experiment.
+  - [circe](https://github.com/petr-bauch/circe): translates C through
+    ClangIR into "pure, memory-free Lean 4", Aeneas-style, so it covers
+    code that fits that model; created 2026-09-21, with no license file.
+  - [CompCert4Lean](https://github.com/fanlong/compcert4lean): a port of
+    CompCert's compiler core to Lean "completed in approximately six
+    weeks by one expert directing parallel LLM agents"
+    ([arXiv 2611.21084](https://arxiv.org/abs/2611.21084), Abstract). It's
+    a compiler, not a way to verify your C, and its LICENSE says
+    "Commercial use of the combined compiler requires separate
+    permission".
+  - [&Atlas](#atlas) translates C to Lean at scale, but its engine is
+    proprietary, and QCP has a Lean back end, but its binary tools are
+    proprietary (see [other tools](#other-tools-briefly)).
+  - Lean proofs about *compiled* code avoid C semantics altogether, e.g.,
+    DeepMind's libsignal work and xv6 on RISC-V (see [proving compiled
+    code](#proving-compiled-code)).
 
 ### C: model checkers
 
@@ -2543,6 +2605,14 @@ alone proved 33 of them, and for those:
 - **Cost:** on the largest proof, cvc5 took 9.4 s without proof
   production and 14.2 s with it (one sample, run standalone without Why3's
   usual options).
+- **Checking versus solving:** in a later run on the same machine, cvc5
+  took 18.8 s in total to solve the 33 goals and Ethos took 1.4 s to
+  check their CPC certificates. That's almost all one hard goal (9.5 s to
+  solve, 0.10 s to check: 98 times faster). For a typical goal, checking
+  took about as long as solving (median 37 ms to solve and 40 ms to
+  check), since Ethos reloads the CPC rule definitions for each file.
+  So certificates make rechecking much faster only for hard goals, but
+  they always remove the solver from what you trust.
 
 So for this kind of code, complete, independently checked certificates
 are already practical with cvc5 and Ethos, at a size comparable to the
