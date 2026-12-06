@@ -2546,3 +2546,17 @@ CLean's license is and whether other options combine C and Lean.
   LLVM IR fragment), circe (no license, memory-free Aeneas-style),
   CompCert4Lean (a compiler port, non-commercial combined), &Atlas and
   QCP (proprietary parts), and binary-level Lean proofs.
+
+## 2026-12-06 16:52 to 16:58: VST and CLean out of the top candidates
+
+David asked to drop the non-OSS options from the top candidates, note
+the omission, list them under closed source tools with ways out, and
+keep their details. VST and CLean weren't in the Maturity "more
+amenable" list; they were in "Top candidates" (and the Summary), so I
+removed them there, with a note that VST, CLean, and &Atlas are omitted
+because they aren't OSS. Their entries keep the details. The closed
+source list now has a VST and CLean entry with two ways out: an AbsInt
+license (VST says possibly "as low as zero" for OSS proofs of OSS), or
+independent OSS replacements for `clightgen`'s non-free passes, as BSD
+did for its last six AT&T-derived kernel files (McKusick, "Twenty Years
+of Berkeley Unix").

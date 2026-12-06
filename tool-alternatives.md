@@ -145,8 +145,9 @@ evidence.
   [VeriFast](#verifast) (for concurrent and pointer-heavy code),
   [CBMC](#cbmc) (mature for bounded checks; it can also do unbounded
   proofs with loop contracts, though that mode is less tested), and the
-  foundational routes ([VST](#vst), [RefinedC](#refinedc),
-  [AutoCorres2](#autocorres2), and [CLean](#clean)); see
+  foundational routes [RefinedC](#refinedc) and
+  [AutoCorres2](#autocorres2). [VST](#vst) and [CLean](#clean) would
+  qualify, but they need CompCert's non-OSS `clightgen`; see
   [top candidates](#top-candidates-for-large-existing-code). Their contract
   languages are incompatible, but I don't think starting with ACSL is a
   mistake for sequential code; see
@@ -257,14 +258,6 @@ correctness.
   logic, so a small proof kernel checks every step and you trust much
   less code. They're the most labor-intensive, which is exactly where AI
   may help most. The top candidates:
-  - **[VST](#vst)** ([Rocq](#rocq)):
-    - Strengths: BSD 2-clause; proofs connect to CompCert's C
-      semantics; supports concurrency; fvzlib has proved zlib's
-      `adler32.c` with it.
-    - Weaknesses: the most labor-intensive here; it can't prove a
-      reachable `goto`; `clightgen`, which you need to translate your
-      own C, **isn't OSS** (VST says a license for OSS proofs of OSS
-      may cost "as low as zero", but you must apply).
   - **[RefinedC](#refinedc)** (Rocq and Iris):
     - Strengths: foundational yet automated; after translation its
       automation "takes over to prove user-defined function specs".
@@ -276,23 +269,15 @@ correctness.
       simpler, proved-equivalent abstractions of the C code to reason
       about.
     - Weaknesses: a C subset that's still expanding.
-  - **[CLean](#clean)** ([Lean](#lean)):
-    - Strengths: Lean has strong AI-tooling momentum and is also a
-      target for Rust ([Aeneas](#aeneas)); Certora's proof of memory
-      safety for zlib's `inflate_table()` was "written almost entirely
-      by LLMs".
-    - Weaknesses: **its C translator isn't OSS**: the Lean semantics
-      and logic are LGPL, but it uses CompCert's `clightgen`, with the
-      same license limit as VST; very new (2026); its Lean semantics is
-      validated only by differential testing against CompCert, not by
-      proof.
-  - **Other C and Lean options** (none is ready yet; see
-    [CLean](#clean) for details): an OSS Lean port of the Cerberus C
-    semantics, a few days-old or unlicensed translators, and Lean proofs
-    about *compiled* code, which avoid C semantics (and CompCert)
-    entirely.
-  - [&Atlas](#atlas) also takes this route (C to Lean, at scale), but
-    its engine is proprietary and it shows no kernel or curl results yet.
+  - **Lean:** I found no OSS route ready yet. The most promising OSS
+    base I found is cerberus-lean, a Lean port of the Cerberus C
+    semantics, but it has no program logic yet (see [other C and Lean
+    options](#clean)).
+  - **[VST](#vst), [CLean](#clean), and [&Atlas](#atlas) are omitted
+    because they aren't OSS.** VST and CLean are themselves OSS, but
+    translating your own C with them needs CompCert's `clightgen`, which
+    isn't; &Atlas's engine is proprietary. See [closed source
+    tools](#closed-source-tools), which also covers ways out.
 - **Worth watching: [CN](#cn).** It's designed for existing systems C and
   has verified pKVM's buddy allocator, which lives in the kernel tree,
   but it doesn't support concurrency and Lawall et al. found it "not yet
@@ -576,7 +561,9 @@ I wouldn't build a project on these yet, though they're worth watching:
 mostly one developer), and [Prusti](#prusti) (whose last full
 release was 2024-02-28, though it publishes frequent prerelease builds).
 [VST](#vst) and [AutoCorres2](#autocorres2) are mature research but very
-labor-intensive; AI may change that more for them than for others.
+labor-intensive; AI may change that more for them than for others. VST
+and CLean also need a non-OSS tool to translate your C (see [closed
+source tools](#closed-source-tools)).
 
 ### Inactive or archived
 
@@ -2966,6 +2953,35 @@ Evolution from Limmat to Nanosat", ETH Zürich TR 444, 2004,
   others". Derivative works are allowed only "for academic,
   non-commercial research", and redistribution must be under the same
   terms. It restricts fields of use and modification, so it isn't OSS.
+- **[VST](#vst) and [CLean](#clean), through CompCert's `clightgen`.**
+  VST is BSD 2-clause, and CLean's Lean semantics and logic are LGPL, but
+  to verify *your own* C, both run CompCert's `clightgen` to translate
+  it, and `clightgen` uses CompCert passes (`SimplExpr`, `SimplLocals`,
+  and its `Frontend` driver) that are only under the license above. VST
+  says "CompCert clightgen is not open-source. You need a license to use
+  it" (see [VST](#vst) and [CLean](#clean) for details). Using Clight
+  files someone else generated needs no license, but code changes mean
+  rerunning `clightgen`, so that doesn't help maintain proofs. Ways out:
+  - *Get a license.* VST's guidance says that for "open-source proofs of
+    open-source software", the cost "may be very small, perhaps as low as
+    zero", but you must apply to AbsInt. That still leaves a non-OSS
+    tool in every contributor's toolchain.
+  - *Write OSS replacements for the few non-free parts.* The rest of
+    what VST and CLean need is already LGPL or BSD, so only the
+    translation passes are missing. BSD Unix escaped AT&T's license this
+    way: Berkeley removed AT&T-derived code file by file until "there
+    were only six remaining kernel files that were still contaminated",
+    and "Within six months of the release, Bill Jolitz had written
+    replacements for the six missing files"; volunteers had already
+    rewritten the utilities "from scratch based solely on their
+    published descriptions" (McKusick, "Twenty Years of Berkeley Unix",
+    [Open Sources, 1999](https://www.oreilly.com/openbook/opensources/book/kirkmck.html)).
+    A replacement would need to be written independently, since the
+    INRIA license allows derivative works only for academic research. I
+    think it's feasible: VST and CLean prove properties of the Clight
+    that `clightgen` produces, so they already trust the translation
+    rather than relying on CompCert's proof of it. I haven't estimated
+    the effort.
 - **QCP** (Qualified C Programming,
   <https://github.com/QinxiangCao/QualifiedCProgramming>): a
   separation-logic C verifier with Rocq and Lean back ends; its license
