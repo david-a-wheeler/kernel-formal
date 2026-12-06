@@ -1848,3 +1848,48 @@ the kernel's C. For kernel
 work, a proved model like lean-zip's could serve as the spec for
 proving the C (as fvzlib plans with its own model). Search time: about
 10 minutes.
+
+### 2026-12-06 05:20: related work, a later find on zlib
+
+While surveying tools for [`tool-alternatives.md`](tool-alternatives.md),
+a web search for Lean-based C verifiers turned up a zlib C proof I
+missed on 2026-12-05. (David had already told Greg that fvzlib was the
+only effort on zlib's C code we'd found, which was true then.) I read
+the blog post and checked the repositories' metadata with `gh`:
+
+- **Certora, "Formally Verifying zlib Memory Safety with Lean"**, by
+  Pamina Georgiou and Emanuele Civini, 2026-09-10
+  (<https://www.certora.com/blog/formally-verifying-zlib-memory-safety-with-lean>).
+  - Target: `inflate_table()` in zlib's `inftrees.c` (266 lines), at
+    zlib commit `e3dc0a85` (2026-06-01, README says zlib 1.3.2), in
+    <https://github.com/Certora/zlib-inflate-table-fv>.
+  - Proved: memory safety, termination, frame preservation, and no I/O,
+    under five caller preconditions. One of them, A5, was an unwritten
+    contract the proof surfaced. The caller (`inflate.c`) isn't proved
+    to meet them.
+  - Not proved: functional correctness. The post says "We cannot infer
+    from the proof that the decoding tables are correct".
+  - Tool: CLean (<https://github.com/Certora/clean>), a fork of
+    CompCert whose `clightgen` emits Lean 4 instead of Rocq, plus a
+    Lean port of CompCert's Clight semantics and a separation logic.
+    The port was checked against CompCert by differential testing
+    (which caught three bugs); it isn't connected to CompCert's Rocq
+    proofs. Its LICENSE is CompCert's (non-commercial, with some files
+    dual-licensed LGPL), so it's not fully OSS.
+  - Effort: about two weeks. LLMs wrote almost all of about 20,000
+    lines of proof; humans reviewed the theorem, assumptions, and main
+    memory-safety proof. The seven loops needed invariants (the main
+    one has 32 clauses) and the sort loop a separate model of about
+    1,600 lines.
+- **Kernel relevance.** The kernel's version is
+  `zlib_inflate_table()` in `lib/zlib_inflate/inftrees.c` (315 lines,
+  copyright 1995-2005, based on zlib 1.2.3), so the proof doesn't
+  apply directly, though the function is a close relative. It's
+  another data point that AI-written proofs of real C are now
+  practical, at a cost of weeks for one hard function.
+
+So the corrected summary: no complete proof of zlib's C code exists;
+partial ones are fvzlib (`adler32.c`, VST/Rocq, memory safety and the
+results the manual promises) and Certora's (`inflate_table()`, Lean,
+memory safety and termination only). Search and checking time: about
+5 minutes.
