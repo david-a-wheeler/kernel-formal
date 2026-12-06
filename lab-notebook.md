@@ -1851,7 +1851,7 @@ proving the C (as fvzlib plans with its own model). Search time: about
 
 ### 2026-12-06 05:20: related work, a later find on zlib
 
-While surveying tools for [`tool-alternatives.md`](tool-alternatives.md),
+While surveying tools for [`tool-alternatives.md`](formal-methods-tools.md),
 a web search for Lean-based C verifiers turned up a zlib C proof I
 missed on 2026-12-05. (David had already told Greg that fvzlib was the
 only effort on zlib's C code we'd found, which was true then.) I read
@@ -1897,7 +1897,7 @@ memory safety and termination only). Search and checking time: about
 ### 2026-12-06 05:40 to 06:05: proof certificates for `hex2bin()`
 
 David asked about tool bugs, caching proof results, and certificate
-sizes, for [`tool-alternatives.md`](tool-alternatives.md). To get real
+sizes, for [`tool-alternatives.md`](formal-methods-tools.md). To get real
 sizes rather than only published ones, I generated and checked solver
 certificates for our own goals (in the scratch directory `,cert/`):
 
@@ -1942,7 +1942,7 @@ Time: about 25 minutes, including web research for the document.
 
 ### 2026-12-06: maturity assessment of the surveyed tools
 
-Added a "Maturity" section to [`tool-alternatives.md`](tool-alternatives.md):
+Added a "Maturity" section to [`tool-alternatives.md`](formal-methods-tools.md):
 my judgment of which tools are most amenable to real-world use with
 occasional fixes (Frama-C and CBMC for C; the proof assistants), which are
 promising (Verus, Kani, Creusot, Aeneas, ESBMC, CPAchecker/Klever,
@@ -1957,7 +1957,7 @@ a concrete case for cross-checking with a second tool.
 
 ### 2026-12-06 06:35: source check and reorganization of `tool-alternatives.md`
 
-Checked every non-trivial claim in [`tool-alternatives.md`](tool-alternatives.md)
+Checked every non-trivial claim in [`tool-alternatives.md`](formal-methods-tools.md)
 against its cited source (papers read in full where available), then
 reorganized it: a summary up front, and tools grouped by technique within
 each language, each with the same template (links and status, what it
@@ -2583,3 +2583,12 @@ fits which code, git-ignore WP caches, and not publish `sources/`.
   rewrote "Next steps" with the smaller experiments the document
   suggests.
 - `.gitignore` now has `proofs/*/wp-session/cache/`.
+
+## 2026-12-06 17:05 to 17:10: renamed the tool survey
+
+Retitled the survey "Formal methods tools for existing large C and Rust
+open source software" and renamed it from `tool-alternatives.md` to
+[`formal-methods-tools.md`](formal-methods-tools.md) with `git mv`
+(`git log --follow` shows its history). The Makefile target is now
+`make survey`. Earlier notebook entries still say `tool-alternatives.md`
+in their text; their links now point to the new name.

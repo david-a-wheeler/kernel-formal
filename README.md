@@ -39,7 +39,7 @@ To see the specifications and code:
 - Draft Frama-C issues (not yet filed):
   [updated Rocq realizations of WP's theories](frama-c-issue-1-coqwp-realizations.md)
   and [WP counts `Admitted` proofs as proved](frama-c-issue-2-admitted.md).
-- [Alternative tools](tool-alternatives.md): a survey of other formal
+- [Formal methods tools](formal-methods-tools.md): a survey of formal
   methods tools for C and Rust, with their maturity, pros and cons, and
   practical issues such as tool bugs, proof certificates, and caching.
 - [Archive](archive/README.md): work we did but didn't use, and why.
@@ -52,7 +52,7 @@ To see the specifications and code:
 Frama-C 33.0 with WP, Why3 1.8.2, Alt-Ergo (free version) 2.4.3, Z3,
 CVC5, and Rocq (Coq) 8.20.1. Why3 is the core; Frama-C/WP is its C front
 end (Creusot is the Rust one). All are OSS. For other options, see
-[tool-alternatives.md](tool-alternatives.md).
+[formal-methods-tools.md](formal-methods-tools.md).
 
 ## Layout
 

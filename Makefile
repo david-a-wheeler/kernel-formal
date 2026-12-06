@@ -5,7 +5,7 @@
 # depends on the tools, not just on file timestamps. The recipes are POSIX
 # sh and make; the generated $(COQWP)/Makefile.coq needs GNU make.
 .PHONY: all check-tools realization memchr toolcheck spec-tests hex2bin \
-  int_sqrt baseline fresh-check upstream-check clean-rocq article alternatives help
+  int_sqrt baseline fresh-check upstream-check clean-rocq article survey help
 
 all: check-tools memchr toolcheck spec-tests hex2bin int_sqrt
 
@@ -21,7 +21,7 @@ help:
 	@echo "make baseline     automatic-only baselines for A and B (slow, ~1 hour)"
 	@echo "make fresh-check  clone the last commit into ,fresh/ and run make all there"
 	@echo "make article      convert linkedin-article.md to HTML with pandoc"
-	@echo "make alternatives convert tool-alternatives.md to HTML with pandoc"
+	@echo "make survey       convert formal-methods-tools.md to HTML with pandoc"
 	@echo "make upstream-check  check contrib/frama-c applies to Frama-C as a patch series"
 
 check-tools:
@@ -90,13 +90,13 @@ linkedin-article.html: linkedin-article.md
 # The tool survey as a standalone HTML page. It's read as GitHub-flavored
 # Markdown, so section links (e.g., #atlas) get the same IDs as on GitHub.
 # maxwidth widens pandoc's default 36em column for the survey's tables.
-alternatives: tool-alternatives.html
+survey: formal-methods-tools.html
 
-tool-alternatives.html: tool-alternatives.md
+formal-methods-tools.html: formal-methods-tools.md
 	pandoc --standalone --from gfm --to html5 \
-	  --metadata pagetitle="$$(sed -n 's/^# //p' tool-alternatives.md | head -n 1)" \
+	  --metadata pagetitle="$$(sed -n 's/^# //p' formal-methods-tools.md | head -n 1)" \
 	  --variable maxwidth=52em \
-	  --output $@ tool-alternatives.md
+	  --output $@ formal-methods-tools.md
 
 upstream-check:
 	rocq/tools/check-upstream-series.sh
