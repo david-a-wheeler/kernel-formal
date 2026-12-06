@@ -2958,7 +2958,14 @@ Evolution from Limmat to Nanosat", ETH Zürich TR 444, 2004,
   verified C compiler, non-commercial unless licensed (some files are
   dual-licensed LGPL). Not a verifier itself, but [VST](#vst),
   [CLean](#clean), and Gillian-C build on its front end or semantics, so
-  its license matters.
+  its license matters. The INRIA Non-Commercial License Agreement grants
+  a "revocable, nonexclusive, nontransferable" license "solely for
+  educational, research, or evaluation purposes"; "Any other use is
+  commercial use", and you may not use it "in connection with any
+  activities which purpose is to procure a commercial gain to you or
+  others". Derivative works are allowed only "for academic,
+  non-commercial research", and redistribution must be under the same
+  terms. It restricts fields of use and modification, so it isn't OSS.
 - **QCP** (Qualified C Programming,
   <https://github.com/QinxiangCao/QualifiedCProgramming>): a
   separation-logic C verifier with Rocq and Lean back ends; its license
