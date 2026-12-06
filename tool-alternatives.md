@@ -47,6 +47,7 @@ checked.
 - [Summary](#summary)
 - [Top candidates](#top-candidates-for-large-existing-code):
   [C](#top-candidates-for-c), [Rust](#top-candidates-for-rust),
+  [which for which code](#which-candidate-for-which-code),
   [incompatible contract languages](#their-contract-languages-are-incompatible)
 - [What kind of tool is it?](#what-kind-of-tool-is-it)
 - [Maturity](#maturity): [more amenable](#more-amenable-to-real-world-use),
@@ -199,9 +200,10 @@ evidence.
   [Proving compiled code](#proving-compiled-code).
 - **Check the whole chain's licenses.** CompCert-based tools (VST and
   CLean need CompCert's non-OSS `clightgen` to translate your C), current
-  Alt-Ergo versions (the free version lags by years; see
-  [Alt-Ergo](#alt-ergo)), rocq-of-rust's translator, and some of ESBMC's
-  optional solvers carry restrictions.
+  Alt-Ergo versions (the free version lags by years, and Creusot's
+  installer fetches a non-free one; see [Alt-Ergo](#alt-ergo)),
+  rocq-of-rust's translator, and some of ESBMC's optional solvers carry
+  restrictions.
 
 ## Top candidates for large existing code
 
@@ -214,6 +216,12 @@ think these are the plausible approaches today. Purely bounded or
 automatic tools (e.g., [ESBMC](#esbmc) and Frama-C's Eva) complement
 them, but they don't replace them for unbounded proofs of functional
 correctness.
+
+**These are judgments from documentation, papers, and published uses,
+not from hands-on comparison.** Of the candidates below, we've only run
+Frama-C/WP and CBMC ourselves. Comparing them on the same code would
+take much more work, so it's left for later (see [next
+steps](#next-steps-for-a-real-evaluation)).
 
 ### Top candidates for C
 
@@ -299,13 +307,79 @@ correctness.
   - Strengths: the same Why3 back end as Frama-C/WP, so one solver setup
     serves C and Rust.
   - Weaknesses: mainly safe Rust; a smaller user base; no documented
-    concurrency support.
+    concurrency support; its installer fetches non-free Alt-Ergo by
+    default (see the license check below).
 - **[Kani](#kani)**:
   - Strengths: the easiest checker to start with; backed by AWS; the main
     tool of the Rust standard library verification challenge.
   - Weaknesses: bounded by default; its loop contracts (for unbounded
     proofs) are still unstable; no concurrency.
 - **[VeriFast](#verifast)** also covers Rust, including `unsafe` code.
+
+**License check of the Rust candidates' toolchains** (2026-12-06). I
+checked each tool's license and the solvers and translators it needs:
+
+- **[Verus](#verus):** MIT; it uses [Z3](#z3) (MIT), and optionally
+  Singular (GPL) for nonlinear arithmetic. All OSS.
+- **[Aeneas](#aeneas):** Apache-2.0, as is
+  [Charon](https://github.com/AeneasVerif/charon), its Rust front end;
+  Lean is Apache-2.0. All OSS.
+- **[Kani](#kani):** "distributed under the terms of both the MIT license
+  and the Apache License (Version 2.0)"
+  ([README](https://github.com/model-checking/kani), "License"); it runs
+  [CBMC](#cbmc), whose
+  [license](https://github.com/diffblue/cbmc/blob/develop/LICENSE) is
+  4-clause BSD with an advertising clause. The FSF says that clause "does
+  not render the software nonfree" but causes "practical problems,
+  including incompatibility with the GNU GPL"
+  ([FSF](https://www.gnu.org/licenses/license-list.html#OriginalBSD)).
+  Kani runs CBMC as a separate program, so I don't think that matters
+  here. All OSS.
+- **[VeriFast](#verifast):** MIT. **[Flux](#flux):** MIT.
+- **[Creusot](#creusot):** LGPL-2.1, with [Why3](#why3) (LGPL), but
+  **its installer downloads Alt-Ergo 2.6.4**, which is under the OCamlPro
+  Non-Commercial License (see [Alt-Ergo](#alt-ergo)). It has no option
+  to leave out just Alt-Ergo: you can skip its whole prover-installation
+  step, or use `--external alt-ergo` to substitute a binary you supply
+  ([installer](https://github.com/creusot-rs/creusot/blob/4e12205061cec171306be512d6241f0a7b9a5f73/creusot-install/src/main.rs),
+  [versions](https://github.com/creusot-rs/creusot/blob/4e12205061cec171306be512d6241f0a7b9a5f73/creusot-setup/src/tools_versions_urls.rs)).
+  Its default Why3 strategy tries Alt-Ergo first, before Z3 and cvc5
+  ([`creusot_why3.conf`](https://github.com/creusot-rs/creusot/blob/4e12205061cec171306be512d6241f0a7b9a5f73/creusot-install/creusot_why3.conf)).
+  It also installs cvc5's GPL build and Colibri2 (LGPL-2.1), which are
+  OSS. I think an OSS-only setup is possible (supply `alt-ergo-free` via
+  `--external`, or install the provers yourself and drop Alt-Ergo from
+  the strategy), but I haven't
+  tested it, and its configuration expects Alt-Ergo 2.6's driver.
+- **Others:** [rocq-of-rust](#refinedrust-and-rocq-of-rust)'s translator
+  is AGPL-3.0, and I couldn't confirm RefinedRust's license (see their
+  entry). Neither is a top candidate.
+
+So every Rust top candidate is OSS; only Creusot needs care to avoid a
+non-free solver.
+
+### Which candidate for which code
+
+This is my guidance from the evidence in this document, not from
+hands-on comparison. Most real code mixes these kinds, so you may use
+more than one tool, and the [contract languages differ](#their-contract-languages-are-incompatible).
+
+| If the code is... | For C, I'd start with | For Rust, I'd start with | Evidence |
+| ----------------- | --------------------- | ------------------------ | -------- |
+| Sequential and mostly about values (parsers, encoders, string and arithmetic functions) | [Frama-C](#frama-c)/WP | [Verus](#verus) or [Creusot](#creusot); [Aeneas](#aeneas) if it fits its safe subset | our `hex2bin()`, `int_sqrt()`, and `ihex.h`; VerKer's kernel `lib/string.c`; Binder's deserializer (Aeneas) |
+| Anywhere you want quick, broad checks for runtime errors, first | [CBMC](#cbmc) (bounded), or Frama-C's Eva | [Kani](#kani) (bounded) | AWS C Common and mlkem-native (CBMC); the Rust standard library challenge (Kani) |
+| Memory safety and no undefined behavior, proved for all inputs | Frama-C/WP with `-wp-rte`, or CBMC with loop contracts | Verus, or Kani with (unstable) loop contracts | mlkem-native's CBMC contracts and invariants |
+| Pointer-heavy data structures (lists, trees) | [VeriFast](#verifast); [RefinedC](#refinedc) if you want a foundational proof | VeriFast | Contiki's list module took about 1,700 lines of WP annotations for about 176 lines of C, because WP lacks separation logic |
+| Concurrent (locks, shared state, interrupts) | VeriFast; CBMC on small, simplified models | VeriFast | VeriFast's keyboard driver proof ("memory safety and thread safety"); CBMC on Tree RCU (bounded, heavily simplified); WP, Eva, and CN are sequential only |
+| Concurrent *designs* and memory ordering | the kernel memory model and herd7, TLA+, or SPIN | the same | see [design-level tools](#design-level-tools) |
+| Where the smallest trusted base matters most | [AutoCorres2](#autocorres2) or RefinedC | Aeneas with Lean | foundational routes check every step in a proof assistant's kernel |
+
+Some caveats. Frama-C/WP is the default for sequential C only because
+it's the most mature; it gets expensive as soon as code manipulates
+linked structures. For kernel code, that matters: much of the kernel is
+pointer-heavy and concurrent, which points toward VeriFast, a tool we
+haven't tried. And whichever you pick, start with narrow properties
+(memory safety and no undefined behavior) before functional
+correctness, since they need much less specification.
 
 ### Their contract languages are incompatible
 
@@ -1691,7 +1765,15 @@ categories above, or are inactive:
 - **Gillian** (<https://github.com/GillianPlatform/Gillian>, BSD
   3-clause): a symbolic-execution platform whose README lists
   "Gillian-C   # Instantiation of Gillian for CompCert-C"; Gillian-Rust is a research extension
-  ([arXiv 2403.15122](https://arxiv.org/abs/2403.15122)).
+  ([arXiv 2403.15122](https://arxiv.org/abs/2403.15122)). **Gillian-C
+  has the same license problem as [VST](#vst):** its
+  [opam file](https://github.com/GillianPlatform/Gillian/blob/9f4297c6fc9b4abb8f92d74308bb543bf392f642/gillian-c.opam) depends on a CompCert fork,
+  and its front end calls `SimplExpr.transl_program`
+  ([cParserAndCompiler.ml](https://github.com/GillianPlatform/Gillian/blob/9f4297c6fc9b4abb8f92d74308bb543bf392f642/Gillian-C/lib/cParserAndCompiler.ml)),
+  one of the passes only under CompCert's non-commercial license (see
+  [closed source tools](#closed-source-tools)). A newer instantiation,
+  Gillian-C2, is "based on CBMC as front-end"
+  ([opam file](https://github.com/GillianPlatform/Gillian/blob/9f4297c6fc9b4abb8f92d74308bb543bf392f642/gillian-c2.opam)), which avoids CompCert.
 - **MIRAI**: an abstract interpreter for Rust MIR. **Inactive: archived
   on GitHub** (see [inactive](#inactive-or-archived)).
 
@@ -2953,7 +3035,8 @@ Evolution from Limmat to Nanosat", ETH Zürich TR 444, 2004,
   others". Derivative works are allowed only "for academic,
   non-commercial research", and redistribution must be under the same
   terms. It restricts fields of use and modification, so it isn't OSS.
-- **[VST](#vst) and [CLean](#clean), through CompCert's `clightgen`.**
+- **[VST](#vst) and [CLean](#clean), through CompCert's `clightgen`**
+  (Gillian-C has the same problem; see [other tools](#other-tools-briefly)).
   VST is BSD 2-clause, and CLean's Lean semantics and logic are LGPL, but
   to verify *your own* C, both run CompCert's `clightgen` to translate
   it, and `clightgen` uses CompCert passes (`SimplExpr`, `SimplLocals`,
@@ -3511,20 +3594,41 @@ This covers formal methods more broadly than code verification:
 
 ## Next steps for a real evaluation
 
-This survey identifies options; choosing well needs hands-on comparison.
-I'd suggest:
+This survey identifies options; choosing well needs hands-on comparison,
+which we haven't done beyond Frama-C/WP and CBMC. I'd suggest:
 
-- Run several candidates on the same functions (e.g., this repository's
-  `hex2bin()`, `int_sqrt()`, and `ihex.h`, plus a curl parser), at least
-  [Frama-C](#frama-c)/WP, [CBMC](#cbmc), and one proof-assistant route for
-  C, and [Verus](#verus), [Creusot](#creusot), and [Kani](#kani) on Rust
+- **Compare candidates on the same functions** (e.g., this repository's
+  `hex2bin()`, `int_sqrt()`, and `ihex.h`, plus a curl parser and a
+  kernel linked-list function), at least [Frama-C](#frama-c)/WP,
+  [VeriFast](#verifast), [CBMC](#cbmc) with loop contracts, and one
+  foundational route ([RefinedC](#refinedc) or
+  [AutoCorres2](#autocorres2)) for C, and [Verus](#verus),
+  [Aeneas](#aeneas), [Creusot](#creusot), and [Kani](#kani) on Rust
   equivalents.
-- Record, for each: setup time, AI and human effort, run time, what was
-  actually proved (and whether it was bounded), the trusted base, whether
-  results can be rechecked independently, and how well proofs survive a
-  code change.
-- Recheck results with a second tool where possible, since that exposed
-  spec errors at AWS.
+- **Record, for each:** setup time, AI and human effort, run time, what
+  was actually proved (and whether it was bounded), the trusted base,
+  the full license chain, whether results can be rechecked
+  independently, and how well proofs survive a code change.
+- **Recheck results with a second tool** where possible, since that
+  exposed spec errors at AWS.
+
+Smaller experiments, each a few hours or less:
+
+- **Convert our `ihex` ACSL specs** to CBMC and to VeriFast or CN with
+  AI, and record the effort and what it got wrong (see [converting
+  between C contract
+  languages](#converting-between-c-contract-languages)).
+- **Check certificates in `prove.sh`:** have cvc5 write [CPC](#cpc)
+  certificates for the goals it proves and check them with
+  [Ethos](#ethos), so our results don't depend on trusting the solver
+  (see [our measurements](#our-measurements)).
+- **Replay those certificates in Lean** with lean-smt (see
+  [reconstruction](#reconstruction-in-proof-assistants)), and measure how
+  many replay and how long it takes.
+- **Try Creusot with only OSS solvers** (see the [Rust license
+  check](#top-candidates-for-rust)).
+- **Search for existing curl proofs,** as we did for
+  [zlib](#proofs-about-zlib).
 
 ## About this document
 
@@ -3534,7 +3638,9 @@ repository's license file or package metadata, activity via the GitHub
 API, and capabilities against each tool's own documentation or a paper
 about it. Paywalled papers were read in full from copies David obtained;
 the links go to their official pages. Where a claim rests on weaker
-evidence, the text says so. We keep local copies of every cited source,
+evidence, the text says so. Except for Frama-C/WP and CBMC, which we used in
+this repository, the tool assessments come from documentation, papers,
+and published uses, not hands-on comparison. We keep local copies of every cited source,
 plus GitHub release and contributor data recorded on 2026-12-06, so
 claims can be rechecked without network access; we can't redistribute
 some of them, so they aren't published with this document. Quotes and

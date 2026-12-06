@@ -2560,3 +2560,26 @@ license (VST says possibly "as low as zero" for OSS proofs of OSS), or
 independent OSS replacements for `clightgen`'s non-free passes, as BSD
 did for its last six AT&T-derived kernel files (McKusick, "Twenty Years
 of Berkeley Unix").
+
+## 2026-12-06 17:00 to 17:02: completeness follow-ups
+
+David asked whether the document is complete. I listed gaps; he chose
+to: acknowledge we haven't compared tools hands-on (added to "Top
+candidates" and "About this document"), update "Next steps", check Rust
+toolchain licenses, check Gillian-C, add guidance on which candidate
+fits which code, git-ignore WP caches, and not publish `sources/`.
+
+- Rust licenses: Verus MIT (Z3 MIT; optional Singular GPL), Aeneas and
+  Charon Apache-2.0, Kani MIT/Apache with CBMC (4-clause BSD), VeriFast
+  and Flux MIT. Creusot is LGPL-2.1, but its installer downloads
+  Alt-Ergo 2.6.4 (OCamlPro Non-Commercial; opam lists
+  `LicenseRef-OCamlpro-Non-Commercial`) and its default Why3 strategy
+  tries Alt-Ergo first. You can skip the prover step or substitute a
+  binary with `--external`; untested.
+- Gillian-C depends on a CompCert fork and calls
+  `SimplExpr.transl_program`, so it has the same license problem as VST;
+  Gillian-C2 uses CBMC as its front end instead.
+- Added "Which candidate for which code" (a table by kind of code) and
+  rewrote "Next steps" with the smaller experiments the document
+  suggests.
+- `.gitignore` now has `proofs/*/wp-session/cache/`.

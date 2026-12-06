@@ -30,3 +30,4 @@ Makefile.coq.conf
 # Local copies of cited sources (see sources/url-map.tsv). Not committed:
 # several are paywalled papers we may read but not redistribute.
 /sources/
+proofs/*/wp-session/cache/
