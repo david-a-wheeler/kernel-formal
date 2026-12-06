@@ -2444,7 +2444,7 @@ other checks. It's younger and rougher than WP's loop invariant
 support. I updated the CBMC entry and recorded the package contents and
 the 6.11.0 man page and `contracts.h` in `sources/`.
 
-### 2026-12-06 16:06 to 16:24: top candidates and contract languages
+### 2026-12-06 16:06 to about 16:23: top candidates and contract languages
 
 David pointed out that being weaker in practice *is* being weaker, and
 asked for VeriFast and the foundational routes to be listed with
@@ -2473,7 +2473,7 @@ would be.
   pointer-heavy or concurrent code. A cheap experiment would be to have
   an AI convert our `ihex` specs and record the effort.
 
-### 2026-12-06 16:24 to 16:30: CBMC and Kani back in the top candidates
+### 2026-12-06 about 16:23 (approximate): CBMC and Kani back in the top candidates
 
 David noted that I'd wrongly left CBMC out of the top candidates: it can
 do unbounded proofs, so it belongs there, with its less-tested unbounded
@@ -2481,7 +2481,7 @@ mode noted as a weakness rather than a disqualification. I added CBMC to
 the C candidates and Kani (whose loop contracts are unstable) to the
 Rust ones, and updated the Summary.
 
-### 2026-12-06 16:25 to 16:27: drop "needs expertise" as a weakness
+### 2026-12-06 about 16:24 to 16:25 (approximate): drop "needs expertise" as a weakness
 
 David noted that needing Rocq, Iris, or Isabelle expertise isn't a
 differentiator: every foundational route needs expertise from whoever
@@ -2489,7 +2489,7 @@ writes the proofs, human or AI. I removed those weaknesses from the top
 candidates and from the RefinedC, AutoCorres2, VeriFast, and RustBelt
 entries.
 
-### 2026-12-06 16:28 to 16:40: what goes in the main repository
+### 2026-12-06 about 16:26 to 16:39 (approximate): what goes in the main repository
 
 David pointed out that "Maintaining proofs" took the usual
 formal-methods view (everything in the code's repository) without the
