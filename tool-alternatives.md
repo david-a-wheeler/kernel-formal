@@ -1201,7 +1201,10 @@ failed assertions.
   unsafe functions), of which 11,970 verified, and that 989 functions were
   verified against formal contracts. Without loop contracts, Kani checks
   that its unwinding bound is sufficient and reports a failure otherwise,
-  so a passing harness is a bounded proof, not just a test.
+  so a passing harness is a bounded proof, not just a test. AWS's Firecracker
+  team "used a tool called Kani ... to prove key properties" of its
+  emulated device boundary between untrusted guest and trusted host
+  (Brooker and Desai, CACM 2025; see [P](#p)).
 - **Cons:** the same paper says manually written contracts "plateaued"
   around October 2025, "a fundamental scalability limitation", and lists
   generic functions, compiler intrinsics, and concurrency as open
@@ -1557,13 +1560,20 @@ that the code is correct, and the two can drift apart.
   conform to their formal P specifications" (its
   [README](https://github.com/p-org/P)). That log checking is one way to
   tie a model to running code.
-- **Experience:** its README says teams across AWS, including S3, EBS,
-  DynamoDB, Aurora, and EC2, "use P to reason about the correctness of
-  their designs". Brooker and Desai's "Systems Correctness Practices at
-  Amazon Web Services" (CACM 2025,
-  [article](https://cacm.acm.org/practice/systems-correctness-practices-at-amazon-web-services/))
-  covers AWS's broader practice; the P README cites it, but its site
-  blocked my automated fetches, so I haven't checked its contents.
+- **Experience:** Brooker and Desai, "Systems Correctness Practices at
+  Amazon Web Services", CACM 2025
+  ([article](https://cacm.acm.org/practice/systems-correctness-practices-at-amazon-web-services/);
+  [archived copy](https://web.archive.org/web/20261203173021/https://cacm.acm.org/practice/systems-correctness-practices-at-amazon-web-services/)),
+  say AWS adopted P because "many engineers struggled to learn and become
+  productive with TLA+", whose notation "more closely resembles
+  mathematics than the imperative programming languages most developers
+  are familiar with". Teams across AWS, including S3, EBS, DynamoDB,
+  Aurora, and EC2, use it; e.g., "P was used in migrating Simple Storage
+  Service (S3) from eventual to strong read-after-write consistency" and
+  "helped eliminate several design-level bugs early". They describe
+  PObserve (2023) as "bridging the gap between the P specification of the
+  system design and the production implementation (typically in
+  languages like Rust or Java)".
 
 ### Alloy
 
@@ -1681,7 +1691,9 @@ specs.
   routines for cryptographic arithmetic, "each function is accompanied by
   a machine-checked formal proof in HOL-Light that its mathematical
   result is correct, based on a formal model of the underlying machine"
-  (its README).
+  (its README). AWS's 2025 CACM article (see [P](#p)) reports using HOL
+  Light to prove the correctness of RSA optimizations for its ARM-based
+  Graviton 2 processor, which "could improve throughput by up to 94%".
 - **ACL2's x86 model:** Goel, Hunt, and Kaufmann's x86isa library
   ([source](https://github.com/acl2/acl2/tree/master/books/projects/x86isa))
   is "a specification of the x86 instruction set architecture" in

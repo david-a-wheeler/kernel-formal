@@ -2231,3 +2231,14 @@ Added to `tool-alternatives.md`, checking each claim against its source:
 I couldn't fetch the 2025 CACM P article or a 2025 LKML thread about
 qspinlock and mixed-size accesses (bot blocks), so neither is used for
 any claim.
+
+### 2026-12-06 12:46 to 12:55: working around blocked fetches
+
+The CACM article on P at AWS was available from the Internet Archive
+(snapshot 2026-12-03), so I read it there and used it: AWS adopted P
+because engineers struggled with TLA+'s mathematical notation; P was used
+for S3's move to strong consistency; PObserve checks production logs
+against P specs; HOL Light proved RSA optimizations for Graviton 2; and
+Firecracker used Kani. The LKML qspinlock thread is behind Anubis on
+both lkml.org and lore.kernel.org, with no archived copy, so it still
+needs a human with a browser.
