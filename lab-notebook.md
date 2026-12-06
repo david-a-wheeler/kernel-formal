@@ -1893,3 +1893,49 @@ partial ones are fvzlib (`adler32.c`, VST/Rocq, memory safety and the
 results the manual promises) and Certora's (`inflate_table()`, Lean,
 memory safety and termination only). Search and checking time: about
 5 minutes.
+
+### 2026-12-06 05:40 to 06:05: proof certificates for `hex2bin()`
+
+David asked about tool bugs, caching proof results, and certificate
+sizes, for [`tool-alternatives.md`](tool-alternatives.md). To get real
+sizes rather than only published ones, I generated and checked solver
+certificates for our own goals (in the scratch directory `,cert/`):
+
+1. Ran WP on a copy of `proofs/hex2bin/hex2bin.c` with only cvc5 and Z3
+   (no tactics or Rocq), keeping the SMT-LIB files Why3 sends:
+   `TMPDIR=$PWD/tmp frama-c -cpp-extra-args=-I. hex2bin.c -wp -wp-rte
+   -wp-prover cvc5,z3 -wp-cache none -wp-timeout 10
+   -wp-why3-opt=--debug=call_prover`. Result: 75 of 81 goals (48 by WP's
+   own simplifier), as expected without our tactics; 47 `.smt2` files.
+2. cvc5 1.3.2 alone proved (`unsat`) 33 of those files.
+3. For each, wrote certificates: CPC (`cvc5 --dump-proofs
+   --dag-thresh=0`), Alethe (`--proof-format-mode=alethe
+   --proof-granularity=dsl-rewrite`), LFSC (`--proof-format-mode=lfsc`),
+   and Z3 4.13.3 legacy proofs (`z3 proof=true` with `(get-proof)`).
+4. Checked the CPC certificates with Ethos, the checker version cvc5
+   1.3.2 pins (0.2.2, per cvc5's `contrib/get-ethos-checker`; 0.2.5
+   didn't match). This VM is aarch64, so it needs the `linux-arm64`
+   release binary. Following that script, each file gets
+   `(include ".../proofs/eo/cpc/Cpc.eo")` and `CpcExpert.eo` from the
+   cvc5 1.3.2 source, then cvc5's output minus its first two lines and
+   last line. Two snags: cvc5's default let-sharing produced `let` that
+   Ethos rejected ("Could not find symbol let"), fixed by
+   `--dag-thresh=0`; and Why3's `(get-info :reason-unknown)` makes cvc5
+   print an `(error ...)` line that must be removed.
+
+Results (details in the "Our measurements" section of
+`tool-alternatives.md`): all 33 CPC certificates had no trust steps and
+Ethos said `correct` for each (1.6 s total); they total 4.3 MB (0.8 MB
+gzipped), a median 1.7 times the goal file. Alethe failed for 27 of 33
+goals ("contains operator DUMMY_SKOLEM") and the other 6 had unchecked
+`hole` steps; LFSC certificates all had trusted steps; Z3 gave proofs
+for 31 of 33 (not checked). Lesson: with cvc5 and Ethos, complete,
+independently checked certificates for our WP goals are already cheap.
+We don't yet use them in `prove.sh`; that would be a natural next step.
+
+Also measured: the `ihex-fixed2` WP result cache (from runs before we
+set `-wp-cache none`) has 147 entries totaling 9.3 KB of JSON. It's
+untracked in git (`proofs/ihex-fixed2/wp-session/cache/`), which I
+think is right for a derived artifact.
+
+Time: about 25 minutes, including web research for the document.

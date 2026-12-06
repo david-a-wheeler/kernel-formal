@@ -30,10 +30,32 @@ before relying on any detail.
 ## Contents
 
 - [What kind of tool is it?](#what-kind-of-tool-is-it)
-- [C tools](#c-tools)
-- [Rust tools](#rust-tools)
-- [Back ends: solvers, proof assistants, and intermediate languages](#back-ends-solvers-proof-assistants-and-intermediate-languages)
-- [Closed source tools (brief)](#closed-source-tools-brief)
+- [C tools](#c-tools): [Frama-C](#frama-c), [CBMC](#cbmc),
+  [ESBMC](#esbmc), [CPAchecker and Klever](#cpachecker-and-klever),
+  [Ultimate](#ultimate), [SeaHorn and SMACK](#seahorn-and-smack),
+  [IKOS, MOPSA, and Goblint](#ikos-mopsa-and-goblint),
+  [VeriFast](#verifast), [VST](#vst), [CN](#cn), [RefinedC](#refinedc),
+  [AutoCorres2](#autocorres2), [CLean and LeanCP](#clean-and-leancp),
+  [KLEE](#klee)
+- [Rust tools](#rust-tools): [Creusot](#creusot), [Verus](#verus),
+  [Kani](#kani), [Prusti](#prusti), [Aeneas](#aeneas), [hax](#hax),
+  [Flux](#flux), [others](#other-rust-tools)
+- [Back ends](#back-ends): [Why3](#why3), [Viper](#viper),
+  [Boogie](#boogie), [Z3](#z3), [cvc5](#cvc5), [Alt-Ergo](#alt-ergo),
+  [veriT](#verit), [Rocq](#rocq), [Lean](#lean), [Isabelle](#isabelle)
+- [Trusting and reusing proofs](#trusting-and-reusing-proofs):
+  [tool bugs](#tool-bugs), [kinds of records](#kinds-of-proof-records),
+  [result caches](#result-caches),
+  [sessions and scripts](#proof-sessions-and-scripts), [hints](#hints),
+  [build files](#proof-assistant-build-files),
+  [certificates](#proof-certificates) ([CPC](#cpc), [Alethe](#alethe),
+  [LFSC](#lfsc), [Z3 proofs](#z3-proofs), [DRAT and LRAT](#drat-and-lrat);
+  checkers [Ethos](#ethos), [Logos](#logos), [Carcara](#carcara), and
+  [proof assistants](#reconstruction-in-proof-assistants);
+  [summary](#format-support-summary)),
+  [our measurements](#our-measurements), [sizes](#certificate-sizes),
+  [proofs and the repository](#proofs-and-the-source-repository)
+- [Closed source tools](#closed-source-tools)
 - [Documents comparing tools](#documents-comparing-tools)
 - [Observations for an eventual evaluation](#observations-for-an-eventual-evaluation)
 
@@ -48,8 +70,9 @@ The first two kinds are the ones I'm most interested in, because they
 can prove *arbitrary* properties (including "it computes the right
 answer") of code with loops:
 
-- **Deductive verification** (Frama-C/WP, Creusot, Verus, VeriFast,
-  Prusti, CN, and others). You write a specification (preconditions and
+- **Deductive verification** ([Frama-C](#frama-c)/WP, [Creusot](#creusot),
+  [Verus](#verus), [VeriFast](#verifast), [Prusti](#prusti), [CN](#cn),
+  and others). You write a specification (preconditions and
   postconditions, usually as special comments or attributes), and the tool
   turns the code plus spec into logical formulas ("proof goals") for
   automated solvers or a proof assistant. It proves results for *all*
@@ -57,9 +80,11 @@ answer") of code with loops:
   invariant* (a fact that holds on every iteration), which is often the
   hardest part. AI help with specs and invariants is a big part of what
   this repository is testing.
-- **Translation to a proof assistant** (VST, AutoCorres2, RefinedC,
-  Aeneas, hax, rocq-of-rust, CLean). The code becomes a model in a proof
-  assistant (Rocq, Lean, Isabelle, HOL4, or F\*), where you can prove
+- **Translation to a proof assistant** ([VST](#vst),
+  [AutoCorres2](#autocorres2), [RefinedC](#refinedc), [Aeneas](#aeneas),
+  [hax](#hax), [rocq-of-rust](#other-rust-tools), [CLean](#clean-and-leancp)).
+  The code becomes a model in a proof assistant ([Rocq](#rocq),
+  [Lean](#lean), [Isabelle](#isabelle), HOL4, or F\*), where you can prove
   anything you can state, with each step checked by a small trusted
   kernel. It's the most expressive, with the smallest trusted base for
   some (foundational) tools, but historically the most expensive in human
@@ -73,7 +98,8 @@ well be most effective to combine them: e.g., use abstract interpretation
 or a model checker to show the absence of runtime errors broadly, and
 deductive proofs where functional correctness matters.
 
-- **Bounded model checking** (CBMC, ESBMC, Kani, SMACK by default).
+- **Bounded model checking** ([CBMC](#cbmc), [ESBMC](#esbmc),
+  [Kani](#kani), and [SMACK](#seahorn-and-smack) by default).
   Mostly automatic; it unrolls loops and recursion up to a bound, then
   asks a SAT or SMT solver whether any execution can violate a check.
   *Serious limit:* by itself, it only checks executions within the bound.
@@ -82,19 +108,22 @@ deductive proofs where functional correctness matters.
   thorough bug hunting, not a proof. Some of these tools add k-induction
   or loop contracts to get unbounded proofs. Also, large unrolled
   programs can be too big for the solver.
-- **Software model checking with abstraction** (CPAchecker, Ultimate,
-  SeaHorn). Automatic. It can prove properties without a loop bound by
+- **Software model checking with abstraction**
+  ([CPAchecker](#cpachecker-and-klever), [Ultimate](#ultimate),
+  [SeaHorn](#seahorn-and-smack)). Automatic. It can prove properties without a loop bound by
   finding invariants itself, but on hard programs it may time out or
   answer "unknown". It usually checks simple properties (reachability of
   an error, memory safety), not full functional specs.
-- **Abstract interpretation** (Frama-C Eva, IKOS, MOPSA, Goblint, and the
-  closed Astrée). Automatic, and it scales to large code. It runs the
+- **Abstract interpretation** ([Frama-C](#frama-c) Eva,
+  [IKOS, MOPSA, and Goblint](#ikos-mopsa-and-goblint), and the closed
+  [Astrée](#closed-source-tools)). Automatic, and it scales to large code. It runs the
   program on approximate values (e.g., "an integer between 0 and 255")
   and is designed to report *every* possible runtime error of the kinds it
   checks, so a clean result proves their absence. *Limits:* false alarms
   (sometimes many) that someone must triage, and it proves the absence of
   runtime errors, not that the code does the right thing.
-- **Symbolic execution for testing** (KLEE, Crux-MIR). It explores many
+- **Symbolic execution for testing** ([KLEE](#klee),
+  [Crux-MIR](#other-rust-tools)). It explores many
   paths automatically with symbolic inputs, but it's bug finding, not
   proof, unless every path is covered.
 
@@ -102,9 +131,10 @@ deductive proofs where functional correctness matters.
 sequential code. The kernel is heavily concurrent (interrupts, RCU,
 per-CPU data, lock-free code) and has its own weak memory model, so
 practical kernel work means picking sequential pieces (as this repository
-does) or using one of the few concurrency-capable tools (VeriFast, VST,
-Verus, and the Iris-based tools; ESBMC and Goblint for bug finding and
-races). See the notebook's "Limits: concurrent code" section.
+does) or using one of the few concurrency-capable tools
+([VeriFast](#verifast), [VST](#vst), [Verus](#verus), and the Iris-based
+tools; [ESBMC](#esbmc) and [Goblint](#ikos-mopsa-and-goblint) for bug
+finding and races). See the notebook's "Limits: concurrent code" section.
 
 **Kernel and curl specifics.** The kernel is GNU C (statement expressions,
 `typeof`, inline assembly, attributes) and huge, so a tool must parse GNU C
@@ -119,14 +149,18 @@ These are front ends that read C source (or the LLVM IR a C compiler
 produces) and check it with one or more of the techniques above; VeriFast
 handles Rust too, so it's here with a pointer from the Rust section.
 
-### Frama-C (WP, Eva, E-ACSL): what we use
+### Frama-C
+
+This is what we use.
 
 - <https://frama-c.com/>. LGPL-2.1 (opam metadata). Actively maintained;
   we use Frama-C 33.0.
 - A platform of plug-ins over one C front end, with specifications in
   ACSL (special comments). The main analyzers:
-  - **WP**: deductive proof of ACSL contracts, sending goals to Why3 (and
-    hence Alt-Ergo, Z3, cvc5, Rocq, and others).
+  - **WP**: deductive proof of ACSL contracts, sending goals to
+    [Why3](#why3) (and hence [Alt-Ergo](#alt-ergo), [Z3](#z3),
+    [cvc5](#cvc5), [Rocq](#rocq), and others). It has a
+    [result cache](#result-caches).
   - **Eva**: abstract interpretation. Its page says "alarms are emitted
     for all the operations that could lead to a run-time error", so no
     alarms means no runtime errors of those kinds.
@@ -186,7 +220,7 @@ handles Rust too, so it's here with a pointer from the Rust section.
   variants, and user assertions by unwinding loops and passing the result
   to a solver.
 - Pros: highly automatic; bit-precise; strong for memory safety of small
-  units; used industrially (e.g., AWS); Kani builds on it.
+  units; used industrially (e.g., AWS); [Kani](#kani) builds on it.
 - Cons: **bounded**: loops are unwound, so a result covers only that
   depth unless the bound covers every iteration. It supports function and
   loop contracts (invariants and decreases clauses) to go beyond that,
@@ -224,13 +258,14 @@ handles Rust too, so it's here with a pointer from the Rust section.
   ([Zenodo](https://zenodo.org/records/13692742)). I only read search
   summaries of these.
 
-### CPAchecker and Klever (used on the Linux kernel)
+### CPAchecker and Klever
 
 - CPAchecker: <https://github.com/sosy-lab/cpachecker>,
   <https://cpachecker.sosy-lab.org/>. Apache-2.0. Active.
   - Configurable software model checker for C: predicate abstraction,
     CEGAR, interpolation, and more.
-- Klever: <https://github.com/ldv-klever/klever> (read-only mirror).
+- Klever: <https://github.com/ldv-klever/klever> (read-only mirror). It
+  runs CPAchecker.
   Apache-2.0. Last push 2026-04. Developed by ISP RAS (the same Moscow
   institute behind AstraVer and VerKer) as part of its Linux Driver
   Verification work (<http://linuxtesting.org/>).
@@ -249,7 +284,7 @@ handles Rust too, so it's here with a pointer from the Rust section.
   safety), not functional correctness; results can be "unknown" or time
   out; Klever is a substantial installation.
 
-### Ultimate (Automizer and friends)
+### Ultimate
 
 - <https://github.com/ultimate-pa/ultimate>. LGPLv3 with a linking
   exception. Active.
@@ -260,20 +295,20 @@ handles Rust too, so it's here with a pointer from the Rust section.
 - Cons: aimed at verification-competition-style properties; Java-based
   and research-oriented.
 
-### SeaHorn and SMACK (LLVM-based)
+### SeaHorn and SMACK
 
 - SeaHorn: <https://github.com/seahorn/seahorn>. BSD-style (CMU). Active.
   Builds on LLVM 14. Abstract interpretation, SMT-based BMC, and
   CHC-based model checking (invariant inference). Its README says it's a
   research framework, not an out-of-the-box tool.
 - SMACK: <https://github.com/smackers/smack>. MIT. Active. Translates
-  LLVM IR into Boogie. **By default, verification is bounded** in loop
+  LLVM IR into [Boogie](#boogie). **By default, verification is bounded** in loop
   iterations and recursion depth; unbounded support is "experimental".
 - Pros: working on LLVM IR sidesteps C parsing issues.
 - Cons: research tools; analyzing IR rather than source makes specs and
   results harder to relate to the source.
 
-### Abstract interpreters: IKOS, MOPSA, Goblint
+### IKOS, MOPSA, and Goblint
 
 - IKOS: <https://github.com/NASA-SW-VnV/ikos>. NASA Open Source Agreement
   1.3 (OSI-approved, but the FSF considers it non-free; some projects may
@@ -299,7 +334,7 @@ handles Rust too, so it's here with a pointer from the Rust section.
   concurrently causes many false results, and that it hit many parse
   errors on Linux 5.17. (Search summaries; I didn't read these papers.)
 
-### VeriFast (C and Rust)
+### VeriFast
 
 - <https://github.com/verifast/verifast>. MIT. Active.
 - Modular verification of single- and **multithreaded** C, Rust, and Java
@@ -315,7 +350,7 @@ handles Rust too, so it's here with a pointer from the Rust section.
 - Cons: heavy annotation burden; the README calls it a "research
   prototype"; needs an experienced user (or a good AI).
 
-### VST (Verified Software Toolchain)
+### VST
 
 - <https://github.com/PrincetonUniversity/VST>. BSD 2-clause for VST
   itself. It uses CompCert's C front end and Clight semantics. CompCert as
@@ -323,14 +358,14 @@ handles Rust too, so it's here with a pointer from the Rust section.
   needs (including `cparser/`, `export/`, and the Clight semantics) are
   dual-licensed LGPL; the repository warns that its `compcert_new`
   subdirectory isn't.
-- Separation logic in Rocq, connected to CompCert's semantics, so proofs
+- Separation logic in [Rocq](#rocq), connected to CompCert's semantics, so proofs
   are foundational (checked by Rocq's kernel).
 - Pros: very small trusted base; handles concurrency; fvzlib uses it on
   zlib's `adler32.c`.
 - Cons: the most labor-intensive option here; `goto` isn't directly
   supported (fvzlib plans a transformation for zlib's inflate).
 
-### CN (with Cerberus)
+### CN
 
 - <https://github.com/rems-project/cn>. BSD 2-clause. Active.
 - Verifies that C code is free of undefined behavior and meets
@@ -348,24 +383,26 @@ handles Rust too, so it's here with a pointer from the Rust section.
 - <https://gitlab.mpi-sws.org/iris/refinedc>. BSD 3-clause (per the
   RefinedRust README, which reuses it; I didn't read RefinedC's own file).
 - Foundational, semi-automated verification of C via refined ownership
-  types, implemented in Rocq on Iris.
+  types, implemented in [Rocq](#rocq) on Iris.
 - Pros: foundational yet more automated than VST.
 - Cons: research tool; requires Rocq/Iris expertise.
 
-### Isabelle: AutoCorres2
+### AutoCorres2
 
 - <https://www.isa-afp.org/entries/AutoCorres2.html>. BSD. Fork of the
   AutoCorres tool from the seL4 project, now in the Archive of Formal
   Proofs (Isabelle2025-1 release 2025-12-19).
-- Parses C into Isabelle/HOL and produces simpler, proved-equivalent
+- Parses C into [Isabelle](#isabelle)/HOL and produces simpler, proved-equivalent
   abstractions to reason about.
 - Pros: seL4's verified-kernel heritage; foundational.
 - Cons: supports a C subset (expanding); Isabelle expertise needed.
 
-### Lean-based C verification (very new)
+### CLean and LeanCP
+
+These are very new Lean-based tools for C.
 
 - **CLean** (<https://github.com/Certora/clean>): a CompCert fork that
-  emits Lean 4 instead of Rocq, with a Lean port of Clight semantics and a
+  emits [Lean](#lean) 4 instead of Rocq, with a Lean port of Clight semantics and a
   separation logic. Certora used it (with LLMs writing most of about
   20,000 lines of proof) to prove memory safety and termination of zlib's
   `inflate_table()`
@@ -376,10 +413,11 @@ handles Rust too, so it's here with a pointer from the Rust section.
 - Why it matters: Lean has strong AI tooling momentum, and Rust tools
   (Aeneas, hax) also target Lean.
 
-### Bug-finding neighbors (not proof)
+### KLEE
 
-- KLEE (<https://github.com/klee/klee>, NCSA): symbolic execution that
-  generates tests. Useful alongside proofs, but not a proof tool.
+- <https://github.com/klee/klee>, NCSA license. Symbolic execution that
+  generates tests; a bug-finding neighbor, useful alongside proofs, but
+  not a proof tool.
 
 ## Rust tools
 
@@ -393,12 +431,14 @@ The Rust standard library verification challenge
 Flux, ESBMC, Kani, KMIR, and VeriFast, so those have public evidence on
 real, unsafe-heavy library code.
 
-### Creusot: the Why3 path we planned for Rust
+### Creusot
+
+This is the Why3-based path we planned for Rust.
 
 - <https://github.com/creusot-rs/creusot>. LGPL-2.1. Active (v0.16.0,
   2026-12-02).
-- Deductive verifier: translates Rust to Coma, a Why3 intermediate
-  language, so it uses the same solvers and Rocq as our C work. By
+- Deductive verifier: translates Rust to Coma, a [Why3](#why3)
+  intermediate language, so it uses the same solvers and Rocq as our C work. By
   default it proves absence of panics, overflows, and assertion failures;
   with Pearlite specs, functional correctness.
 - Pros: shares our back end; uses Rust's ownership to simplify proofs;
@@ -411,7 +451,7 @@ real, unsafe-heavy library code.
 ### Verus
 
 - <https://github.com/verus-lang/verus>. MIT. Very active.
-- SMT-based (Z3) verification of a subset of Rust, aimed at low-level
+- SMT-based ([Z3](#z3)) verification of a subset of Rust, aimed at low-level
   systems code. Its feature list marks `loop`/`while` supported, `for`
   partial, unsafe blocks supported, raw pointers partial, thread spawn
   and join supported (via its own library), std `Mutex` not supported
@@ -427,7 +467,7 @@ real, unsafe-heavy library code.
 
 - <https://github.com/model-checking/kani>. MIT or Apache-2.0. Active
   (0.68.0, 2026-09).
-- Bit-precise model checker for Rust built on CBMC. Checks undefined
+- Bit-precise model checker for Rust built on [CBMC](#cbmc). Checks undefined
   behavior, panics, overflows, assertions, and function contracts using
   harnesses much like tests.
 - Pros: very easy to start; good for unsafe code; most solved Rust
@@ -443,18 +483,18 @@ real, unsafe-heavy library code.
 - <https://github.com/prusti/prusti>. MPL-2.0. Development continues (its
   toolchain is nightly-2026-08-15), but its last GitHub release was
   2023-08.
-- Deductive verifier built on ETH's Viper infrastructure; proves absence
+- Deductive verifier built on ETH's [Viper](#viper) infrastructure; proves absence
   of panics and overflows, and contracts with loop invariants.
 - Pros: good IDE integration; mature research.
 - Cons: aimed at safe Rust (per the AWS blog listed below); one 2026
   comparison couldn't use it because it lacked support for Rust edition
   2024.
 
-### Aeneas (with Charon)
+### Aeneas
 
 - <https://github.com/AeneasVerif/aeneas>. Apache-2.0. Active.
-- Translates Rust (via Charon) into pure functional code for Lean, HOL4,
-  F\*, or Rocq, where you prove properties. The README says Lean and HOL4
+- Translates Rust (via Charon) into pure functional code for
+  [Lean](#lean), HOL4, F\*, or [Rocq](#rocq), where you prove properties. The README says Lean and HOL4
   are the most mature back ends.
 - Pros: proofs in a full proof assistant (Lean); no memory reasoning
   needed for supported code.
@@ -479,7 +519,8 @@ real, unsafe-heavy library code.
 
 - <https://github.com/cryspen/hax> (now redirects to
   <https://github.com/pereq-dev/hax>). Apache-2.0. Active.
-- Translates a large subset of Rust into Lean, F\*, or Rocq (and
+- Translates a large subset of Rust into [Lean](#lean), F\*, or
+  [Rocq](#rocq) (and
   cryptography-specific tools).
 - Pros: aimed at high-assurance (e.g., cryptographic) code.
 - Cons: subset of Rust; translation-based, so you trust the translation.
@@ -488,20 +529,20 @@ real, unsafe-heavy library code.
 
 - <https://github.com/flux-rs/flux>. MIT. Active.
 - Refinement type checker for Rust (refinements discharged by
-  liquid-fixpoint and Z3, per one comparison).
+  liquid-fixpoint and [Z3](#z3), per one comparison).
 - Pros: lightweight; accepted for the Rust standard library challenge.
 - Cons: refinement types express less than full contracts.
 
 ### Other Rust tools
 
-- **VeriFast**: see the C section; it handles Rust too, including unsafe
+- **[VeriFast](#verifast)**: see the C section; it handles Rust too, including unsafe
   code.
-- **ESBMC**: see the C section; its README lists Rust.
+- **[ESBMC](#esbmc)**: see the C section; its README lists Rust.
 - **RefinedRust** (<https://gitlab.mpi-sws.org/lgaeher/refinedrust-dev>,
   BSD 3-clause): foundational verification of safe and unsafe Rust in
-  Rocq/Iris.
+  [Rocq](#rocq)/Iris.
 - **rocq-of-rust** (<https://github.com/formal-land/rocq-of-rust>):
-  translates Rust to Rocq. Rocq libraries are MIT, but the translator is
+  translates Rust to [Rocq](#rocq). Rocq libraries are MIT, but the translator is
   **AGPL-3.0**, which some users avoid.
 - **KMIR** (<https://github.com/runtimeverification/mir-semantics>,
   BSD 3-clause): a formal semantics of Rust's Stable MIR in the K
@@ -516,29 +557,40 @@ real, unsafe-heavy library code.
   [arXiv 2403.15122](https://arxiv.org/abs/2403.15122).
 - **MIRAI**: abstract interpreter for Rust MIR; **archived** in 2024.
 
-## Back ends: solvers, proof assistants, and intermediate languages
+## Back ends
 
 Most front ends above don't prove anything themselves: they turn code
 and specs into logical formulas and hand those to the general-purpose
 provers below. Their licenses matter because a tool's whole chain must be
 acceptable.
 
-### Intermediate verification platforms
+### Verification platforms
 
 An intermediate verification language is a simple programming language
 with specs, designed to be a translation target: a C or Rust front end
 translates into it, and the platform generates the proof goals and sends
 them to many solvers, so each front end doesn't have to.
 
-- **Why3** (<https://www.why3.org/>): LGPL-2.1 (opam metadata). Sends
-  goals to many automatic provers (Alt-Ergo, cvc5, Z3, Vampire, E, and
-  more) and interactive ones (Rocq, Isabelle/HOL, PVS). Front ends include
-  Frama-C/WP, SPARK, and Creusot. This is our core.
-- **Viper** (<https://github.com/viperproject>, e.g., the Silicon
-  verifier, MPL-2.0): separation-logic-style permissions. Used by Prusti
-  and by VerCors (C, Java, OpenCL, OpenMP).
-- **Boogie** (<https://github.com/boogie-org/boogie>, MIT): used by
-  SMACK (and Dafny).
+#### Why3
+
+- <https://www.why3.org/>. LGPL-2.1 (opam metadata). This is our core.
+- Sends goals to many automatic provers ([Alt-Ergo](#alt-ergo),
+  [cvc5](#cvc5), [Z3](#z3), Vampire, E, and more) and interactive ones
+  ([Rocq](#rocq), [Isabelle](#isabelle), PVS). Front ends include
+  [Frama-C](#frama-c)/WP, SPARK (Ada), and [Creusot](#creusot).
+- Records what proved each goal in a [session](#proof-sessions-and-scripts).
+
+#### Viper
+
+- <https://github.com/viperproject> (e.g., the Silicon verifier, MPL-2.0).
+  Built around separation-logic-style permissions. Used by
+  [Prusti](#prusti) and by VerCors (C, Java, OpenCL, OpenMP).
+
+#### Boogie
+
+- <https://github.com/boogie-org/boogie>. MIT. Used by
+  [SMACK](#seahorn-and-smack) and Dafny; it has
+  [fine-grained result caching](#result-caches).
 
 ### SMT solvers
 
@@ -547,12 +599,32 @@ given a logical formula over integers, bit vectors, arrays, and so on, it
 either finds a counterexample or shows there's none, with no human help
 (but it can time out).
 
-- **Z3** (<https://github.com/Z3Prover/z3>): MIT.
-- **cvc5** (<https://github.com/cvc5/cvc5>): modified BSD; can emit
-  checkable proof certificates (see this repository's README).
-- **Alt-Ergo** (<https://github.com/OCamlPro/alt-ergo>): **current
-  versions are under the OCamlPro Non-Commercial License**. Version 2.4.x
-  is available as `alt-ergo-free` under CeCILL-C, which is what we use.
+#### Z3
+
+- <https://github.com/Z3Prover/z3>. MIT. We use 4.13.3.
+- Writes [Z3 proofs](#z3-proofs) in two forms (legacy proof terms and
+  newer proof logs).
+
+#### cvc5
+
+- <https://github.com/cvc5/cvc5>. Modified BSD. We use 1.3.2 (1.4.2 is
+  current).
+- The most complete [proof certificate](#proof-certificates) support I
+  found: writes [CPC](#cpc), [Alethe](#alethe), and [LFSC](#lfsc).
+
+#### Alt-Ergo
+
+- <https://github.com/OCamlPro/alt-ergo>. **Current versions are under
+  the OCamlPro Non-Commercial License**. Version 2.4.x is available as
+  `alt-ergo-free` under CeCILL-C, which is what we use.
+- Doesn't write proof certificates, but can save
+  [hints](#hints) for replay (unsat cores and the axioms it used).
+
+#### veriT
+
+- <https://www.verit-solver.org/>. BSD. Not one of our provers, but it's
+  the original producer of [Alethe](#alethe) proofs, and Isabelle can
+  replay them.
 
 ### Proof assistants
 
@@ -560,22 +632,396 @@ A proof assistant (or interactive theorem prover) checks proofs that a
 human or AI writes step by step; it can prove things automated solvers
 can't, and every proof is checked by a small, trusted kernel.
 
-- **Rocq** (formerly Coq, <https://github.com/rocq-prover/rocq>):
-  LGPL-2.1. Used by Frama-C/WP (interactive goals), VST, RefinedC,
-  RefinedRust, and Aeneas/hax back ends. Kernel-adjacent use: proofs
-  about the eBPF verifier's tracked numbers (tnums)
+#### Rocq
+
+- Formerly Coq, <https://github.com/rocq-prover/rocq>. LGPL-2.1. Used by
+  [Frama-C](#frama-c)/WP (interactive goals), [VST](#vst),
+  [RefinedC](#refinedc), RefinedRust, and the [Aeneas](#aeneas) and
+  [hax](#hax) back ends. [SMTCoq](#reconstruction-in-proof-assistants)
+  replays solver proofs in it.
+- Kernel-adjacent use: proofs about the eBPF verifier's tracked numbers
+  (tnums)
   ([repository](https://github.com/OpenSourceVerif/linux-ebpf-verifier-proofs));
   a related paper says its improved tnum multiplication replaced the
   kernel's in Linux 6.18
   ([arXiv 2609.39009](https://arxiv.org/abs/2609.39009); search summary
   only). As I understand it, these prove properties of a Rocq model of
   the algorithms, not of the kernel's C directly.
-- **Lean 4** (<https://github.com/leanprover/lean4>): Apache-2.0. Back end
-  for Aeneas, hax, and CLean.
-- **Isabelle/HOL** (<https://isabelle.in.tum.de/>): BSD-style. Used by
-  seL4 and AutoCorres2.
 
-## Closed source tools (brief)
+#### Lean
+
+- Lean 4, <https://github.com/leanprover/lean4>. Apache-2.0. Back end for
+  [Aeneas](#aeneas), [hax](#hax), and [CLean](#clean-and-leancp).
+  [Logos](#logos) and [lean-smt](#reconstruction-in-proof-assistants)
+  check or replay [CPC](#cpc) proofs in it.
+
+#### Isabelle
+
+- Isabelle/HOL, <https://isabelle.in.tum.de/>. BSD-style. Used by seL4 and
+  [AutoCorres2](#autocorres2); its `smt` method
+  [replays](#reconstruction-in-proof-assistants) Z3 and Alethe proofs.
+
+## Trusting and reusing proofs
+
+A proof is only as trustworthy as the tools that produced it, and code
+changes, so practical use needs ways to recheck proofs independently and
+to avoid redoing work. This section covers both, because the same records
+serve both purposes.
+
+### Tool bugs
+
+Every tool in the chain can have bugs, and some bugs make false claims
+"prove":
+
+- SMT solvers: Winterer, Zhang, and Su, "Validating SMT Solvers via
+  Semantic Fusion", PLDI 2020
+  ([DOI](https://doi.org/10.1145/3385412.3385985)), found 45 confirmed
+  bugs in Z3 and CVC4 in four months, 29 of them soundness bugs (wrong
+  answers). Their project page (last modified 2022-09-29) counts 1,199
+  Z3 bugs and 465 CVC4/cvc5 bugs found by their fuzzers, including 386
+  and 77 soundness bugs, most since fixed
+  ([Project Yin-Yang](https://testsmt.github.io/)).
+- Front ends: we found a soundness bug in Frama-C/WP's byte-level memory
+  model (`void *` arithmetic), and WP's Rocq support needed repair (see
+  the [lab notebook](lab-notebook.md)).
+- Checkers too: a 2026 Z3 pull request fixed a soundness gap in Z3's own
+  proof-log checker
+  ([#11248](https://github.com/Z3Prover/z3/pull/11248)).
+
+Ways to reduce the risk, roughly from cheapest to strongest:
+
+- Use several solvers (we use [Alt-Ergo](#alt-ergo), [Z3](#z3), and
+  [cvc5](#cvc5)) and, ideally, require more than one to agree. That
+  helps against solver bugs, not front-end bugs.
+- Run "smoke tests" that check the assumptions aren't contradictory (WP's
+  `-wp-smoke-tests`), so a proof can't be vacuous.
+- Keep [proof certificates](#proof-certificates) and check them with an
+  independent checker, ideally one that is itself verified
+  ([Logos](#logos), [cake_lpr](#drat-and-lrat)) or a proof assistant
+  kernel. This removes the solver from the trusted base, but not the
+  front end that generated the goal.
+- Use foundational tools (e.g., [VST](#vst), [RefinedC](#refinedc), and
+  [AutoCorres2](#autocorres2)), where the program semantics and the whole
+  proof are checked by a proof assistant kernel.
+
+### Kinds of proof records
+
+From coarsest to finest, these are the kinds of records tools keep. The
+coarse ones are tiny and make rechecking fast but trust the tool; the fine
+ones are larger but can be checked independently.
+
+1. [Result caches](#result-caches): "goal with this hash was proved by
+   this prover in this time". Tens of bytes per goal.
+2. [Proof sessions and scripts](#proof-sessions-and-scripts): which
+   prover, options, and proof steps (tactics) proved each goal, so you can
+   replay it and reattach it to a changed goal. Small, and meant to be
+   kept in version control.
+3. [Hints](#hints): unsat cores and lists of the axioms used, which help a
+   solver re-find a proof quickly, including for a slightly changed goal.
+4. [Proof-assistant build files](#proof-assistant-build-files): compiled,
+   kernel-checked proofs (Rocq `.vo`, Lean `.olean`).
+5. [Proof certificates](#proof-certificates): every reasoning step, so a
+   separate checker can confirm the proof without trusting the solver.
+
+### Result caches
+
+A result cache maps a hash of each proof goal to the outcome, so an
+unchanged goal isn't sent to a prover again:
+
+- **Frama-C/WP** has a built-in cache (`-wp-cache` with modes `none`,
+  `update` (the default), `replay`, `rebuild`, `offline`, and `cleanup`,
+  stored in the session directory or `-wp-cache-dir`). Each entry is a
+  small JSON file, e.g., `{ "prover": "Alt-Ergo:2.4.3", "verdict":
+  "timeout", "time": 30 }`. Our `ihex-fixed2` run left 147 entries
+  totaling 9.3 KB. We currently run with `-wp-cache none` so every check
+  really reruns the provers; the `offline` mode would instead let you
+  confirm results quickly without any prover installed, trusting the
+  cache.
+- **Boogie and Dafny**: Leino and Wüstholz, "Fine-Grained Caching of
+  Verification Results", CAV 2015
+  ([DOI](https://doi.org/10.1007/978-3-319-21690-4_22)), reuse results for
+  the parts of a procedure an edit didn't affect, not just unchanged whole
+  goals.
+- **Proof-assistant projects** do the same at file or declaration level;
+  iCoq (Celik, Palmskog, and Gligoric, ASE 2017,
+  [ACM](https://dl.acm.org/doi/10.5555/3155562.3155588)) tracks
+  fine-grained dependencies to recheck only affected Rocq proofs (for
+  use in CI), and reported up to 10 times faster checking than from
+  scratch.
+
+A result cache is only as trustworthy as whoever wrote it, so it's for
+speed, not assurance.
+
+### Proof sessions and scripts
+
+These record *how* each goal was proved, so it can be replayed (and
+re-found when the code changes slightly):
+
+- **[Why3](#why3) sessions** (`why3session.xml` plus a shapes file):
+  the transformations and provers used for each goal, with limits and
+  results. `why3 replay` reruns them and exits nonzero if anything
+  changed. When the source changes, Why3 *merges* the old session with the
+  new goals, matching goals by their "shape", so proofs attach to goals
+  that only moved or changed slightly; attempts on changed goals are
+  marked obsolete and rerun
+  ([manual](https://www.why3.org/doc/manpages.html)).
+- **Frama-C/WP** keeps scripts of its interactive tactics and Rocq proofs
+  in its session directory; ours are in
+  `proofs/*/wp-session/interactive/`. WP's `-wp-prover script` and `tip`
+  modes replay them.
+- **Proof assistant sources** (Rocq `.v`, Lean `.lean`, Isabelle `.thy`)
+  are themselves the scripts.
+
+### Hints
+
+Hints don't prove anything by themselves, but they make re-proving fast
+and robust:
+
+- **Unsat cores**: the subset of hypotheses a solver actually needed. If
+  you keep the core, a later run can give the solver only those, which is
+  often much faster, and still works if unrelated hypotheses change. cvc5
+  and Z3 support them through standard SMT-LIB commands.
+- **[Alt-Ergo](#alt-ergo)** 2.4.3 can save the axioms and predicates it
+  used in a `.used` file (`--save-used-context`) and later replay with
+  just those (`--replay-used-context`). Its unsat-core support is marked
+  "experimental", and per its online documentation works only with its
+  default Tableaux SAT solver.
+
+### Proof-assistant build files
+
+Proof assistants compile proof sources into checked binary files: Rocq
+`.vo` files and Lean `.olean` files. Large projects share these as a
+download cache keyed by version; e.g., Lean's Mathlib provides `lake exe
+cache get` so users needn't spend about an hour rebuilding it (one user
+reported about 8 GB of disk for Mathlib and its build cache; I didn't
+verify that). Lean's `lean4checker` (archived in 2026; newer Lean
+toolchains have a `leanchecker` command) replays the declarations in
+`.olean` files through the kernel to detect tampering (its documentation
+says it's "not an external verifier").
+
+### Proof certificates
+
+A proof certificate records every reasoning step of a solver's proof in a
+documented format, so a much simpler, separate *checker* can confirm it
+without trusting (or even running) the solver. These terms vary: "proof
+certificate", "proof object", "proof log", and "proof trace" all appear.
+
+#### CPC
+
+- The Cooperating Proof Calculus, cvc5's native, most complete format
+  ([docs](https://cvc5.github.io/docs/latest/proofs/output_cpc.html)). Its
+  rules are formally defined in Eunoia, a logical framework (`Cpc.eo` in
+  the cvc5 repository).
+- Written by: [cvc5](#cvc5) (`--dump-proofs --proof-format-mode=cpc`;
+  `--proof-granularity=dsl-rewrite` for full detail).
+- Read by: [Ethos](#ethos) and [Logos](#logos); lean-smt
+  [replays](#reconstruction-in-proof-assistants) it in Lean.
+- Unsupported steps appear as explicit `trust` steps, which checkers
+  report (Ethos says `incomplete` rather than `correct`). cvc5's CI
+  requires proofs from its "safe" builds to have none.
+- In our test, this was the only format that was both complete and
+  independently checked on all our goals; see
+  [our measurements](#our-measurements).
+
+#### Alethe
+
+- A solver-independent proof format based on SMT-LIB, mixing coarse and
+  fine-grained steps; first implemented in veriT
+  ([specification](https://github.com/alethe-proofs/specification);
+  [extended abstract, arXiv 2107.02354](https://arxiv.org/abs/2107.02354)).
+- Written by: [veriT](#verit) and [cvc5](#cvc5)
+  (`--proof-format-mode=alethe`). cvc5's Alethe output supports
+  uninterpreted functions, linear arithmetic, bit-vectors, and parts of
+  strings; steps it can't translate become `hole` steps, which aren't
+  checked
+  ([docs](https://cvc5.github.io/docs/latest/proofs/output_alethe.html)).
+- Read by: [Carcara](#carcara);
+  [Isabelle and SMTCoq](#reconstruction-in-proof-assistants) replay it.
+- In our test, cvc5 couldn't produce Alethe for 27 of 33 goals, and the
+  other 6 all had holes.
+
+#### LFSC
+
+- The Logical Framework with Side Conditions, an older cvc5 (and CVC4)
+  format, checked by the `lfscc` checker
+  ([repository](https://github.com/cvc5/LFSC), BSD, last updated 2023).
+  cvc5's documentation now lists [CPC](#cpc) and [Alethe](#alethe) as its
+  proof formats, so I think LFSC is legacy. In our test, cvc5 wrote LFSC
+  for 32 of 33 goals, but all contained trusted steps.
+
+#### Z3 proofs
+
+- [Z3](#z3) has two kinds
+  ([proof logs guide](https://microsoft.github.io/z3guide/programming/Proof%20Logs/)):
+  - **Legacy proof terms** (`proof=true`, then `(get-proof)`): a tree of
+    inference steps, supported since 2008, which [Isabelle](#isabelle)
+    can replay. Some steps are coarse, and I know of no standalone
+    checker. In our test Z3 produced them for 31 of 33 goals.
+  - **Proof logs** (Z3 4.12 and later, with its newer `sat.euf` core):
+    a sequence of `assume`, `infer`, and `del` clauses with hints. Z3
+    checks them itself (`solver.proof.check`), partly by calling the SMT
+    solver again, so that isn't independent. A 2026 pull request adds
+    clause-proof checking in F\* with verified elaboration
+    ([#11264](https://github.com/Z3Prover/z3/pull/11264)), and there's a
+    small third-party Lean checker
+    ([z3-to-lean](https://github.com/pmatos/z3-to-lean)).
+
+#### DRAT and LRAT
+
+- The standard certificate formats for pure SAT (Boolean) solvers; DRAT
+  lists derived clauses, and LRAT adds hints that make checking fast and
+  simple. The SAT Competition has long required DRAT proofs for
+  "unsatisfiable" answers.
+- Written by: SAT solvers such as CaDiCaL (and [Z3](#z3) for pure SAT
+  problems).
+- Read by: [drat-trim](https://github.com/marijnheule/drat-trim) (MIT;
+  checks DRAT and converts it to LRAT) and
+  [cake_lpr](https://github.com/tanyongkiam/cake_lpr), a checker verified
+  down to machine code in CakeML (Tan, Heule, and Myreen, TACAS 2021,
+  [PDF](https://www.cs.cmu.edu/~mheule/publications/LPR-TACAS.pdf)).
+- They matter to us indirectly: bounded model checkers such as
+  [CBMC](#cbmc) and [Kani](#kani) reduce to SAT, so a SAT certificate could
+  back their results. They can be huge (see [sizes](#certificate-sizes)).
+
+#### Ethos
+
+- <https://github.com/cvc5/ethos>. BSD. A C++ checker for proofs in any
+  calculus defined in Eunoia, including [CPC](#cpc). Use the Ethos version
+  your cvc5 version pins (`contrib/get-ethos-checker`); for cvc5 1.3.2
+  that's Ethos 0.2.2. We used it in [our measurements](#our-measurements).
+
+#### Logos
+
+- <https://github.com/cvc5/logos>. BSD. A [CPC](#cpc) checker written in
+  [Lean](#lean) whose soundness is *proved* in Lean against a Lean
+  formalization of SMT-LIB semantics. It covers proofs from cvc5's "safe"
+  builds (cvc5 1.4 or later), with documented differences from full
+  SMT-LIB (e.g., arrays). This is the strongest assurance for SMT results
+  I found.
+
+#### Carcara
+
+- <https://github.com/ufmg-smite/carcara>. Apache-2.0. A fast checker and
+  elaborator (it can fill in coarse steps) for [Alethe](#alethe) proofs,
+  written in Rust (TACAS 2023).
+
+#### Reconstruction in proof assistants
+
+Instead of a standalone checker, a proof assistant can *replay* a
+solver's proof inside its own kernel:
+
+- [Isabelle](#isabelle)'s `smt` method replays [Z3 proofs](#z3-proofs)
+  and veriT's [Alethe](#alethe) proofs (Schurr, Fleury, and Desharnais,
+  CADE 2021).
+- [SMTCoq](https://github.com/smtcoq/smtcoq) (CeCILL-C) does this in
+  [Rocq](#rocq) for SAT and SMT certificates, including Alethe from veriT
+  and cvc5 per later work.
+- [lean-smt](https://github.com/ufmg-smite/lean-smt) (Apache-2.0) does it
+  in [Lean](#lean) for [CPC](#cpc). Its CAV 2025 paper reports replaying
+  71% of the cvc5 proofs in its benchmark set, versus 98% checked by
+  [Ethos](#ethos)
+  ([arXiv 2505.15796](https://arxiv.org/abs/2505.15796); I took these
+  numbers from a search summary of the paper, not its abstract).
+
+#### Format support summary
+
+| Format | Written by | Read (checked or replayed) by |
+| --- | --- | --- |
+| [CPC](#cpc) | [cvc5](#cvc5) | [Ethos](#ethos), [Logos](#logos), lean-smt |
+| [Alethe](#alethe) | [veriT](#verit), [cvc5](#cvc5) (partial) | [Carcara](#carcara), Isabelle, SMTCoq |
+| [LFSC](#lfsc) | [cvc5](#cvc5), CVC4 | lfscc |
+| [Z3 proof terms](#z3-proofs) | [Z3](#z3) | Isabelle |
+| [Z3 proof logs](#z3-proofs) | [Z3](#z3) 4.12+ | Z3 itself, z3-to-lean, F\* (new) |
+| [DRAT, LRAT](#drat-and-lrat) | SAT solvers, [Z3](#z3) (SAT only) | drat-trim, cake_lpr |
+| Unsat cores, `.used` | [cvc5](#cvc5), [Z3](#z3), [Alt-Ergo](#alt-ergo) | the same solvers (as [hints](#hints)) |
+
+### Our measurements
+
+On 2026-12-06 I (Claude) ran this on `hex2bin()` (81 WP goals; WP itself
+proved 48, leaving the rest for solvers), keeping the SMT-LIB files Why3
+sent to the solvers (`-wp-why3-opt=--debug=call_prover`). cvc5 1.3.2
+alone proved 33 of them, and for those:
+
+- Goal files: 38 to 75 KB each (median 68 KB), mostly WP's library of
+  definitions, not the goal itself.
+- [CPC](#cpc): 33 of 33 certificates, none with trust steps. 38 to 644 KB
+  each (median 115 KB; 0.8 to 8.8 times the goal file, median 1.7). All 33
+  total 4.3 MB, or 0.8 MB with gzip. [Ethos](#ethos) 0.2.2 checked every
+  one as `correct` in 0.03 to 0.17 s each (1.6 s total).
+- [Alethe](#alethe): only 6 of 33 (the rest failed with "Proof unsupported
+  by Alethe: contains operator DUMMY_SKOLEM"), and all 6 had 6 to 61
+  unchecked `hole` steps; 46 to 152 KB.
+- [LFSC](#lfsc): 32 of 33, all with trusted steps; 30 to 234 KB (median
+  60 KB).
+- [Z3 proof terms](#z3-proofs): 31 of 33 within 60 s; 2 to 125 KB
+  (median 35 KB). Not checked.
+- Cost: on the largest proof, cvc5 took 9.4 s without proof production
+  and 14.2 s with it (one sample, run standalone without Why3's usual
+  options).
+
+So for this kind of code, complete, independently checked certificates
+are already practical with cvc5 and Ethos, at a size comparable to the
+goals.
+
+### Certificate sizes
+
+Broad ranges, from our data and published reports:
+
+- **Result caches**: tens of bytes per goal (WP's entries are about 60
+  bytes).
+- **Sessions and scripts**: kilobytes per function.
+- **SMT certificates for small functions**: tens to hundreds of KB per
+  goal, around 1 to 10 times the goal's size ([ours](#our-measurements)).
+  They compress well (about 5 times with gzip).
+- **SAT certificates for hard problems**: gigabytes to terabytes. A 2022
+  SAT Competition instance had a 21 GB DRAT proof (70 GB as LRAT)
+  ([Pollitt, Fleury, and Biere, 2023](https://cca.informatik.uni-freiburg.de/papers/PollittFleuryBiere-MBMV23.pdf)),
+  and the proof that the packing chromatic number of the grid is 15 used
+  34 TB of compressed DRAT (122 TB of LRAT)
+  ([arXiv 2301.09757](https://arxiv.org/abs/2301.09757)). These are
+  extreme math problems, not typical program goals.
+- **Proof-assistant libraries**: gigabytes of build files for the largest
+  (Mathlib).
+
+### Proofs and the source repository
+
+I found no standard for this, but these practices are well supported:
+
+- **Keep specs and proof sources with the code they verify**, in the same
+  repository (or pinned to exact code versions), and recheck them on
+  every change in CI. Amazon's s2n TLS library does this: "At each change
+  to the code, proofs are automatically re-established with little to no
+  interaction from the developers" (Chudnov et al., "Continuous Formal
+  Verification of Amazon s2n", CAV 2018,
+  [DOI](https://doi.org/10.1007/978-3-319-96142-2_26)). The Rust standard
+  library challenge reruns its Kani harnesses on every change too (per
+  the [Kani paper](https://arxiv.org/abs/2607.01504), as summarized by a
+  search).
+- **Commit what humans or AI write; don't commit what tools regenerate.**
+  Specs, loop invariants, lemmas, proof scripts, and sessions belong in
+  version control: they're small, reviewable, and needed to replay.
+  [Result caches](#result-caches), [build files](#proof-assistant-build-files),
+  and [certificates](#proof-certificates) are derived artifacts: store
+  them outside the source tree, keyed by a hash of their inputs (as WP's
+  cache and Mathlib's download cache do), or publish certificates with a
+  release so others can check them without rerunning solvers.
+- **Pin tool versions**, since a proof that works with one solver version
+  may time out with the next. (This repository's `tools/check-tools.sh`
+  refuses to run with unexpected versions.) Certificates make this less
+  critical: once you have one, it doesn't depend on the solver's
+  heuristics.
+- **Recheck only what changed, but sometimes recheck everything.**
+  Selective rechecking ([result caches](#result-caches), Why3's session
+  merging, iCoq) makes CI fast; a periodic full run with no cache catches
+  stale or wrong cache entries.
+- **Expect proof maintenance to be the real cost.** Ringer et al., "QED
+  at Large: A Survey of Engineering of Formally Verified Software", 2019
+  ([arXiv 2003.06458](https://arxiv.org/abs/2003.06458)), surveys proof
+  engineering and says it is "particularly far behind software engineering
+  with respect to maintenance". Lawall et al.'s kernel scheduler work
+  (see [Frama-C](#frama-c)) studies exactly this question for the kernel.
+
+## Closed source tools
 
 These are proprietary tools, some widely used in safety-critical
 industries. These may be good, but I don't think they're acceptable as a required
@@ -586,10 +1032,11 @@ Descriptions are from vendor or secondary sources.
   data races); industrial avionics heritage.
 - **Polyspace Code Prover** (MathWorks): abstract interpretation for C,
   C++, and Ada to prove the absence of runtime errors.
-- **TrustInSoft Analyzer**: derived from Frama-C; its vendor claims sound,
+- **TrustInSoft Analyzer**: derived from [Frama-C](#frama-c); its vendor claims sound,
   exhaustive analysis of C, C++, and Rust.
 - **CompCert** (AbsInt/INRIA): a verified C compiler, non-commercial
-  unless licensed. Not a verifier itself, but VST, CLean, and Gillian-C
+  unless licensed. Not a verifier itself, but [VST](#vst),
+  [CLean](#clean-and-leancp), and [Gillian-C](#other-rust-tools)
   build on its front end or semantics, so its license matters.
 - **QCP** (Qualified C Programming,
   <https://github.com/QinxiangCao/QualifiedCProgramming>): separation-logic
@@ -669,6 +1116,11 @@ account for.
   ESBMC, Goblint, CN, and VeriFast each have kernel case studies; and
   Aeneas/Lean has the one kernel Rust proof I found (Binder). Each
   tool's section cites these, including the problems they reported.
+- Plan for [trusting and reusing proofs](#trusting-and-reusing-proofs)
+  early: whether a tool emits checkable [certificates](#proof-certificates)
+  and supports [caching](#result-caches) and
+  [replay](#proof-sessions-and-scripts) matters as much as what it can
+  prove, once code changes.
 - A fair evaluation would run several candidates on the same functions
   (e.g., this repository's `hex2bin`, `int_sqrt`, and `ihex.h`, plus a
   curl parser) and record setup time, AI and human effort, run time,
