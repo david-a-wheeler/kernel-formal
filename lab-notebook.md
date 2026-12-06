@@ -2134,3 +2134,14 @@ Eldarica, and Golem for invariant inference; Gappa for floating point).
 Also renamed "Proof assistants" to "Interactive proof assistants", at
 David's suggestion, to stress that they're for creating proofs
 interactively, and grouped the back ends by kind in the intro.
+
+### 2026-12-06 10:53 to 10:57: correcting the ATP introduction
+
+David caught that the new "Automated theorem provers" introduction
+implied ATPs can't do arithmetic (Gappa is an automatic prover for
+arithmetic) and said "first-order" before admitting exceptions. Rewrote
+it: "ATP" broadly covers any automatic prover; the section covers those
+whose core strength is quantified reasoning in a general logic
+(typically first-order), many of which also handle theories. Vampire's
+site says it reasons with arithmetic, arrays, and datatypes and accepts
+SMT-LIB input.

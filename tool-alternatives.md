@@ -1212,13 +1212,22 @@ either finds a counterexample or shows there's none, with no human help
 
 ### Automated theorem provers
 
-Automated theorem provers (ATPs) are also fully automatic, but they're
-built for first-order logic with quantifiers (some also handle
-higher-order logic), not for built-in theories such as integer
-arithmetic and bit vectors. Program verification goals are usually heavy
-in arithmetic and bit vectors, so I think SMT solvers do most of the
-work there; ATPs help most on goals that are mainly quantified reasoning
-over axiomatized definitions. They share a standard problem format and
+"Automated theorem prover" (ATP) broadly means any prover that works
+without human help, which includes SMT solvers and specialized provers
+such as Gappa (see [below](#sat-horn-clause-and-specialized-solvers)).
+This section covers the provers the term most often names: provers whose
+core strength is reasoning with quantifiers in a general logic
+(typically first-order, increasingly higher-order). Many also handle
+theories; e.g.,
+Vampire's site says it can reason "in combinations of theories, such as
+arithmetic, arrays, and datatypes" and accepts SMT-LIB input
+([Vampire](https://vprover.github.io/)). SMT solvers, in contrast, are
+built around fast decision procedures for theories such as integer
+arithmetic and bit vectors, which program goals use heavily; I think
+that's why the deductive verification work cited here used SMT solvers
+(e.g., Lawall et al.'s kernel studies; see [Frama-C](#frama-c)). These
+ATPs help most on goals that are mainly quantified reasoning over
+axiomatized definitions. They share a standard problem format and
 library, [TPTP](https://www.tptp.org/).
 
 - **Where they're used:** [Why3](#why3) can call Vampire, E (as
