@@ -82,7 +82,8 @@ checked.
   - [SAT, Horn-clause, and specialized
     solvers](#sat-horn-clause-and-specialized-solvers)
   - [Interactive proof assistants](#interactive-proof-assistants):
-    [Rocq](#rocq), [Lean](#lean), [Isabelle](#isabelle)
+    [Rocq](#rocq), [Lean](#lean), [Isabelle](#isabelle),
+    [HOL4 and HOL Light](#hol4-and-hol-light), [F\*](#f)
 - [Design-level tools](#design-level-tools): [TLA+](#tla),
   [SPIN](#spin), [P](#p), [Alloy](#alloy),
   [kernel memory model](#the-linux-kernel-memory-model-and-herd7)
@@ -213,7 +214,8 @@ answer") of code with loops:
   [Aeneas](#aeneas), [hax](#hax),
   [RefinedRust and rocq-of-rust](#refinedrust-and-rocq-of-rust)). The code
   becomes a model in a proof assistant ([Rocq](#rocq), [Lean](#lean),
-  [Isabelle](#isabelle), HOL4, or F\*), where you can prove anything you
+  [Isabelle](#isabelle), [HOL4](#hol4-and-hol-light), or [F\*](#f)),
+  where you can prove anything you
   can state, with each step checked by a small trusted kernel. It's the
   most expressive, and some of these tools are "foundational" (the
   program *semantics*, the precise meaning of each language construct,
@@ -1283,7 +1285,8 @@ AI-assisted) proof.
 - **Links and status:** <https://github.com/AeneasVerif/aeneas>.
   Apache-2.0. Very active (nightly builds).
 - **What it does:** translates Rust (via Charon) into pure functional code
-  for [Lean](#lean), HOL4, F\*, or [Rocq](#rocq), where you prove
+  for [Lean](#lean), [HOL4](#hol4-and-hol-light), [F\*](#f), or
+  [Rocq](#rocq), where you prove
   properties. Its README says "Our most mature backends are Lean and
   HOL4".
 - **Pros:** proofs in a full proof assistant; no memory reasoning needed
@@ -1324,7 +1327,7 @@ AI-assisted) proof.
 - **Links and status:** <https://github.com/cryspen/hax> (now redirects
   to <https://github.com/pereq-dev/hax>). Apache-2.0. cargo-hax v0.5.0
   (2026-11-09).
-- **What it does:** translates a large subset of Rust into Lean, F\*, or
+- **What it does:** translates a large subset of Rust into Lean, [F\*](#f), or
   Rocq, and into cryptography and protocol tools (ProVerif, SSProve, and
   EasyCrypt), per its README.
 - **Pros:** aimed at high-assurance (e.g., cryptographic) code.
@@ -1690,6 +1693,35 @@ small, trusted kernel.
   seL4 and [AutoCorres2](#autocorres2); its `smt` method
   [replays](#reconstruction-in-proof-assistants) Z3 and veriT proofs.
 
+#### HOL4 and HOL Light
+
+- **HOL4**, <https://hol-theorem-prover.org/> (the "HOL Interactive
+  Theorem Prover"); source at <https://github.com/HOL-Theorem-Prover/HOL>
+  (BSD-style 3-clause license text; latest release Trindemossen-2,
+  2025-08-12; active). A proof assistant for higher-order logic and a
+  back end for [Aeneas](#aeneas). CakeML, the verified compiler behind
+  the [cake_lpr](#drat-and-lrat) checker, is built in it ("HOL4 is a
+  proof assistant implementing classical higher-order logic", cake_lpr
+  paper, §2.1).
+- **HOL Light**, <https://github.com/jrh13/hol-light> (BSD-style license
+  text, with some files under other licenses; Release-3.2.0,
+  2026-11-14): "an interactive theorem prover / proof checker" written
+  in OCaml (its README). AWS uses it for
+  [s2n-bignum](#proving-compiled-code)'s machine-code proofs.
+
+#### F\*
+
+- <https://fstar-lang.org/>; source at <https://github.com/FStarLang/FStar>
+  (Apache-2.0; release v2026.11.29). "A proof-oriented language &
+  verification framework" that "combines functional programming, precise
+  specifications, and machine-checked proofs" (its site). Unlike the
+  proof assistants above, it relies on an SMT solver for automation: it
+  needs a "Particular version of Z3" at run time
+  ([INSTALL.md](https://github.com/FStarLang/FStar/blob/master/INSTALL.md)).
+  It's a back end for [Aeneas](#aeneas) and [hax](#hax), and
+  [HACL\*](#generating-verified-code) is written in its Low\* subset and
+  compiled to C.
+
 ## Design-level tools
 
 The tools above check code. These instead check a *model*: a separate,
@@ -1907,7 +1939,7 @@ specs.
 - **s2n-bignum (AWS):** <https://github.com/awslabs/s2n-bignum>
   (Apache-2.0, ISC, or MIT-0). Hand-optimized x86-64 and AArch64 assembly
   routines for cryptographic arithmetic, "each function is accompanied by
-  a machine-checked formal proof in HOL-Light that its mathematical
+  a machine-checked formal proof in [HOL-Light](#hol4-and-hol-light) that its mathematical
   result is correct, based on a formal model of the underlying machine"
   (its README). AWS's 2025 CACM article (see [P](#p)) reports using HOL
   Light to prove the correctness of RSA optimizations for its ARM-based
@@ -1932,7 +1964,7 @@ been tweaked to be suitable for use in the kernel"
 Those kernel tweaks are outside what was proved.
 
 - **HACL\*:** <https://github.com/hacl-star/hacl-star>. Apache-2.0.
-  Cryptographic algorithms "written in a subset of F\* called Low\* and
+  Cryptographic algorithms "written in a subset of [F\*](#f) called Low\* and
   compiled to C", "formally verified ... for memory safety, functional
   correctness, and secret independence" (its README). It's now "in
   maintenance mode".

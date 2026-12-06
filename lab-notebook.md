@@ -2386,3 +2386,11 @@ totality, rather than merely sampled as by testing"). The bug-finder
 discussion is now one short paragraph in the intro that links to a new
 "Bug finders" section near the end, which holds the Rushby 2009 and
 cppcheck quotes and the lists of bug finders.
+
+### 2026-12-06 15:26 to 15:40: HOL4, HOL Light, and F\* entries
+
+David asked why HOL4 and F\* had no links. They'd only been mentioned in
+passing (as Aeneas, hax, and HACL\* back ends). I added short entries
+under interactive proof assistants for HOL4 and HOL Light (HOL Light is
+what s2n-bignum uses) and for F\*, with license, release, and quoted
+descriptions from local copies, and linked the earlier mentions to them.
