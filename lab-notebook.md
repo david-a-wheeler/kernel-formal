@@ -2592,3 +2592,15 @@ open source software" and renamed it from `tool-alternatives.md` to
 (`git log --follow` shows its history). The Makefile target is now
 `make survey`. Earlier notebook entries still say `tool-alternatives.md`
 in their text; their links now point to the new name.
+
+## 2026-12-06 17:40 to 17:48: WP and recursion
+
+David asked whether it's only Eva, not WP, that lacks recursion support.
+Correct: Eva's page says "Recursive calls are currently not supported",
+but the WP manual (Frama-C 33.0) generates "1 VC for each recursive
+call" from a `decreases` clause (§2.1) and requires that clause for
+recursive functions that must terminate (§2.4.4). Test (scratch
+directory, since deleted): a recursive `count(n)` returning `n`, with
+`decreases n`, proved 12 of 12 goals, including "Recursion variant";
+with the wrong `decreases n - 5`, the variant goal timed out (11 of 12).
+I clarified the Frama-C entry and saved the WP manual to `sources/`.

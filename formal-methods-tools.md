@@ -760,8 +760,17 @@ used it, so this entry includes our experience.
   language; it handles GNU C with `-machdep gcc_x86_64`; WP and Eva share
   specs.
 - **Cons:** WP and Eva are sequential only (Eva's page: "Only sequential
-  code can be analyzed at this time"; it also doesn't support recursive
-  calls). WP needs loop invariants. We hit real bugs: WP's experimental
+  code can be analyzed at this time"). Eva also doesn't handle recursion
+  ("Recursive calls are currently not supported"), but WP does: you give
+  each recursive function a `decreases` clause, and WP proves it for
+  "each recursive call" (WP manual for Frama-C 33.0,
+  [PDF](https://frama-c.com/download/frama-c-wp-manual.pdf): "decreases:
+  1 VC for each recursive call", where a VC is a goal to prove, §2.1,
+  PDF p. 15; "WP checks that a decreases clause is available for the
+  function", §2.4.4, PDF p. 37). In my test,
+  WP proved a small recursive function, including its "Recursion
+  variant" goal, and couldn't prove a wrong `decreases` clause. WP needs loop
+  invariants. We hit real bugs: WP's experimental
   byte-level memory model has a `void *` arithmetic soundness bug, and
   its Rocq support needed repair (see the notebook). Linked data
   structures are expensive: WP doesn't use *separation logic* (a logic
