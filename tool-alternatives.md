@@ -38,7 +38,8 @@ weaker evidence, the text says so. Tools change quickly, so recheck details befo
   - [Deductive verifiers](#c-deductive-verifiers): [Frama-C](#frama-c),
     [VeriFast](#verifast), [CN](#cn)
   - [Proof-assistant based](#c-proof-assistant-based): [VST](#vst),
-    [RefinedC](#refinedc), [AutoCorres2](#autocorres2), [CLean](#clean)
+    [RefinedC](#refinedc), [AutoCorres2](#autocorres2), [CLean](#clean),
+    [&Atlas](#atlas)
   - [Model checkers](#c-model-checkers): [CBMC](#cbmc), [ESBMC](#esbmc),
     [CPAchecker and Klever](#cpachecker-and-klever),
     [Ultimate](#ultimate), [SeaHorn and SMACK](#seahorn-and-smack)
@@ -85,7 +86,9 @@ evidence.
   invariants. "Has no runtime errors of these kinds" can often be shown
   much more automatically by abstract interpretation or model checking.
   Combining them is reasonable: automatic tools broadly, proofs where
-  correctness matters.
+  correctness matters. Even narrow proofs (e.g., memory safety and no
+  undefined behavior) counter whole classes of vulnerabilities;
+  [&Atlas](#atlas) is attempting exactly that across open source C.
 - **For C, I think [Frama-C](#frama-c) is the most practical base
   today.** It's been developed since 2008, its WP and Eva plug-ins are
   labeled "industrialized" by their developers, it parses GNU C, and it
@@ -578,6 +581,74 @@ This is what we used in this repository as a demonstration.
   correctness) of zlib's `inflate_table()`, with LLMs writing most of
   about 20,000 lines of proof
   ([blog, 2026-09-10](https://www.certora.com/blog/formally-verifying-zlib-memory-safety-with-lean)).
+
+#### &Atlas
+
+&Atlas isn't a tool you can run; it's a public map of a company's
+campaign to prove narrow safety properties of open source C with AI
+agents and Lean. Its engine is proprietary, but its scale and methods
+offer lessons.
+
+- **Links and status:** the map is at <https://atlas.andtruth.com/>, with
+  a page per project (e.g., <https://atlas.andtruth.com/#/zlib>) and a
+  bug list (<https://atlas.andtruth.com/#/~bugs>; details withheld during
+  coordinated disclosure). It's run by &Truth, a public benefit
+  corporation founded in 2026 whose co-founders include Clark Barrett
+  (cvc5) and Ilya Sergey; it launched 2026-11-12
+  ([press release](https://andtruth.com/press/andtruth-launches-andatlas/)).
+  **The verification engine is proprietary.** &Truth says proofs "will be
+  independently checkable using Lean" and plans to open-source
+  "semantics, specifications, and proofs for verified code", but I found
+  no public specs or proofs yet, so I couldn't check any claims.
+- **What it proves:** "Starting with memory safety and the absence of
+  undefined behavior", scaling toward functional correctness, with
+  properties stated "under explicit assumptions" (press release). That's
+  narrow, but it's exactly what counters many vulnerabilities.
+- **How, as far as public sources show:**
+  - the site's JavaScript labels each project's stages "Copy sources",
+    "C-to-Lean translation", "Compile Lean", "Proof setup", "Proof
+    campaign", and "Report"; its published per-project progress logs show
+    a coordinator agent and many worker agents taking one function at a
+    time, and its per-project data includes each project's call graph;
+  - Barrett's blog post says &Truth's technology "is built on
+    [Lean](#lean)", that "a new version of Iris for Lean is a crucial
+    building block", and that its proof automation is inspired by
+    SMT-based verifiers such as CN and Verus
+    ([blog](https://andtruth.com/blog/shoulders-of-giants/)). An open source
+    Lean port of Iris exists
+    ([iris-lean](https://github.com/leanprover-community/iris-lean),
+    Apache-2.0, active); I don't know whether it's the one they use.
+- **Scale and status:** its public data
+  ([manifest](https://atlas.andtruth.com/data/manifest.json), read
+  2026-12-06) lists 3,459 projects and 5,521,360 functions; 9,298
+  functions (128,516 lines) are verified, and it counts 1,767 bugs. The
+  most-verified project is libwebp (838 of 1,748 functions); zlib has 39
+  of 160 and OpenSSL 160 of 22,770. **The Linux kernel (v7.3, 135,405
+  functions) and curl (3,987 functions) show 0 verified**, so it offers no
+  kernel or curl evidence yet.
+- **Lessons I draw from it:**
+  - *Narrow properties scale.* Memory safety and no undefined behavior
+    need far less specification than functional correctness, so an
+    automated campaign can cover many functions; I think that's the right
+    first target for kernel code too.
+  - *Work bottom-up over the call graph,* so each function's proof can
+    use its callees' specs.
+  - *Use separation logic for memory.* Barrett's post explains that flat
+    memory models need "a quadratic set of constraints" stating that
+    objects are disjoint, while separation logic "ensures disjointness by
+    construction". Our Contiki and kernel-list data points (see
+    [Frama-C](#frama-c)) show that cost in WP.
+  - *The spec is the weak point.* Sergey: "A mathematically correct proof
+    of the wrong requirement can create false confidence" (press
+    release).
+  - *Plan for what proofs find.* &Truth reports bugs through coordinated
+    disclosure, aims to "fix defects and prove that corrected code
+    satisfies specified safety properties", and says the bottlenecks are
+    shifting "toward defect discovery, remediation, and extending
+    verification to harder systems" (press release).
+  - *AI-written proofs need independent checking;* see [Lean](#lean) for
+    Lean's own guidance, which applies to any AI-driven campaign
+    (including ours in Rocq).
 
 ### C: model checkers
 
@@ -1174,7 +1245,24 @@ can't, and every proof is checked by a small, trusted kernel.
 - Lean 4, <https://github.com/leanprover/lean4>. Apache-2.0. Back end for
   [Aeneas](#aeneas), [hax](#hax), and [CLean](#clean).
   [Logos](#logos) and [lean-smt](#reconstruction-in-proof-assistants)
-  check or replay [CPC](#cpc) proofs in it.
+  check or replay [CPC](#cpc) proofs in it. [&Atlas](#atlas) is built on
+  it.
+- **Checking proofs you didn't write:** Lean's reference manual,
+  ["Validating a Lean Proof"](https://lean-lang.org/doc/reference/latest/ValidatingProofs/),
+  gives an escalating series of checks. Its definition of a possibly
+  "malicious" proof explicitly "includes un-reviewed AI-generated proofs
+  and programs". The checks are: run `#print axioms` and accept only
+  `propext`, `Classical.choice`, and `Quot.sound` (anything with `_native`
+  means `native_decide` was used, trusting the compiler); and, for the
+  gold standard, `lake comparator --paranoid`, which checks the proofs
+  against a separately written, trusted statement file in a sandbox
+  using several independently written kernels (the official one,
+  con-leche, con-ron, [lean4lean](https://github.com/digama0/lean4lean),
+  and [nanoda](https://github.com/ammkrn/nanoda_lib)). It also notes that
+  "Lean can establish that a statement has been proven, but not whether
+  it is the intended statement". I think the same ideas apply to Rocq:
+  check `Print Assumptions`, and recheck compiled proofs with a separate
+  checker.
 
 #### Isabelle
 
@@ -1213,6 +1301,18 @@ Every tool in the chain can have bugs, and some bugs make false claims
   [Goblint](#ikos-mopsa-and-goblint)).
 - **Checkers too:** a 2026 Z3 pull request fixed a soundness gap in Z3's
   own proof-log checker ([#11248](https://github.com/Z3Prover/z3/pull/11248)).
+  Even proof assistant kernels have bugs: several Lean releases in 2026
+  fixed kernel soundness bugs that could accept a proof of `False`
+  ([4.32.1](https://lean-lang.org/doc/reference/latest/releases/v4.32.1/),
+  [4.32.2](https://lean-lang.org/doc/reference/latest/releases/v4.32.2/),
+  and [4.33.1](https://lean-lang.org/doc/reference/latest/releases/v4.33.1/),
+  where one bogus proof "was also accepted by nanoda, an independent
+  implementation of the Lean kernel"). Separately, Trail of Bits used a
+  Lean bug where compiled code disagreed with the logic to "prove"
+  Fermat's Last Theorem via `native_decide`, which "adds the compiler to
+  the trusted boundary"; it affected stable Lean through 4.33.1
+  ([blog, 2026-09-09](https://blog.trailofbits.com/2026/09/09/a-proof-of-fermats-last-theorem-that-fits-the-margin/)).
+  Two of these were found with AI help.
 - **Specs:** the commonest problem may be a spec that doesn't say what you
   meant; see the AWS experience under [CBMC](#cbmc). A survey of deployed
   verified systems reports that the Ironclad Apps project "found an actual

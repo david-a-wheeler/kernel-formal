@@ -2048,3 +2048,23 @@ verification tools. Added, each read in full and cited with links:
 A web search summary claimed arXiv 2410.14835 benchmarks Frama-C,
 VeriFast, and RefinedC; the current version doesn't, so I didn't cite it
 as a comparison.
+
+### 2026-12-06 10:15 to 10:16: &Atlas and Lean proof validation
+
+Added &Atlas (&Truth's map of an AI-and-Lean campaign proving memory
+safety and no undefined behavior across open source C) to
+`tool-alternatives.md`. The engine is proprietary and no specs or proofs
+are public yet, so I used the press release, Barrett's blog post, the
+site's public data, and its JavaScript. As of today it lists 9,298
+verified functions out of 5.5 million, and 0 for the Linux kernel and
+curl. Lessons: narrow properties scale, work bottom-up over the call
+graph, prefer separation logic for memory, and check AI-written proofs
+independently.
+
+That led to two additions on trust: 2026 Lean kernel soundness bugs
+(4.32.1, 4.32.2, and 4.33.1, one also fooling the independent nanoda
+checker) plus Trail of Bits' `native_decide` "proof" of Fermat's Last
+Theorem; and Lean's own validation guidance, which treats unreviewed
+AI-generated proofs as potentially malicious and recommends
+`lake comparator --paranoid` with several independent kernels. That
+guidance is worth adapting to our Rocq proofs.
