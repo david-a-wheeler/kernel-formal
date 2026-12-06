@@ -2394,3 +2394,15 @@ passing (as Aeneas, hax, and HACL\* back ends). I added short entries
 under interactive proof assistants for HOL4 and HOL Light (HOL Light is
 what s2n-bignum uses) and for F\*, with license, release, and quoted
 descriptions from local copies, and linked the earlier mentions to them.
+
+### 2026-12-06 15:41 to 15:55: CBMC loop contracts
+
+David asked whether CBMC supports written loop invariants; if so,
+"bounded" doesn't distinguish it, since every tool here needs
+invariants for unbounded proofs. It does: CBMC's loop contracts
+(invariant, assigns, and decreases clauses) give unbounded proofs, and
+mlkem-native uses them. What does distinguish it is that bounded
+checking is the default and the common practice: a 2026 study of 2,005
+CBMC and Kani artifacts in 24 projects found loop invariants in only
+three projects. I reworded the maturity bullet and the CBMC entry to
+say that, with quotes.

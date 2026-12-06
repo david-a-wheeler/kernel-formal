@@ -353,14 +353,13 @@ on real code:
     ([LICENSE](https://github.com/diffblue/cbmc/blob/develop/LICENSE)).
   - AWS uses it in development, with proofs kept in the code's repository
     and checked in CI ([Chong et al., ICSE-SEIP 2020](https://nchong.github.io/papers/icse-seip20.pdf)).
-  - **Key limitation: it's bounded.** Unlike the other tools in this
-    list, by default it checks loops and recursion only up to a bound
-    you choose, so a passing run is a proof only when that bound covers
-    every possible iteration; otherwise it's very thorough bug hunting.
-    Its loop contracts can lift that limit, at the cost of writing loop
-    invariants (see [CBMC](#cbmc) and [bounded model
-    checking](#what-kind-of-tool-is-it)). This limit comes from the
-    technique, not from immaturity.
+  - **Check which kind of result you have.** CBMC can do unbounded proofs
+    with written loop invariants, like the other tools here, but its
+    *default* is bounded checking, and that's how it's mostly used: a
+    2026 study of 2,005 CBMC and Kani artifacts in 24 projects found
+    that "loop contracts are rarely specified", with loop invariants in
+    only three projects (see [CBMC](#cbmc)). A bounded run is a proof
+    only when the bound covers every possible iteration.
 - **The proof assistants** ([Rocq](#rocq), [Lean](#lean), and
   [Isabelle](#isabelle)) are mature in themselves. What's less mature is
   the C and Rust front ends built on them.
@@ -762,8 +761,12 @@ to a fixed number of loop iterations; others use *abstraction*
   *unwinding* loops (copying a loop's body a fixed number of times) and
   passing the result to a solver. It also supports
   function and loop contracts
-  ([docs](https://diffblue.github.io/cbmc/contracts-user.html)), which can
-  avoid unwinding, though the docs don't state their maturity.
+  ([docs](https://diffblue.github.io/cbmc/contracts-user.html)), which
+  avoid unwinding. Loop contracts have invariant, assigns, and decreases
+  clauses and "formally describe an abstraction of a loop for the
+  purpose of an unbounded proof"; they're off by default and enabled
+  with `goto-instrument --apply-loop-contracts`
+  ([loop contracts](https://diffblue.github.io/cbmc/contracts-loops.html)).
 - **Pros:** highly automatic; bit-precise; strong for memory safety of
   small units; [Kani](#kani) builds on it. Industrial use: AWS specified
   and verified 171 entry points of its AWS C Common library this way, with
@@ -771,9 +774,21 @@ to a fixed number of loop iterations; others use *abstraction*
   the main AWS C Common repository" and checked in CI
   ([Chong et al., ICSE-SEIP 2020](https://nchong.github.io/papers/icse-seip20.pdf);
   [the proofs](https://github.com/awslabs/aws-c-common/tree/main/verification/cbmc)).
-- **Cons:** **bounded**: a result covers only the unwinding depth unless
-  the bound covers every iteration or you use contracts. Large code can
-  overwhelm the solver.
+- **Unbounded use in practice:** mlkem-native (a post-quantum
+  cryptography library) says its C code "is proved memory-safe (no
+  memory overflow) and type-safe (no integer overflow) using CBMC"
+  ([README](https://github.com/pq-code-package/mlkem-native)), and it's
+  one of the three projects with loop invariants in the study below.
+- **Cons:** **bounded by default**: a result covers only the unwinding
+  depth unless the bound covers every iteration or you write contracts,
+  and most users don't. An empirical study of "2,005 verification
+  artifacts from 24 C and Rust projects" using CBMC and Kani found that
+  "54% configure loop bounds" but "loop contracts are rarely specified":
+  "only three projects (mlkem-native, mldsa-native, and hifitime) contain
+  loop invariant annotations" ("Small Harnesses, Default Checks, Limited
+  Coverage", [arXiv 2611.19267](https://arxiv.org/abs/2611.19267)). So
+  ask which kind of result a CBMC proof is. Large code can overwhelm the
+  solver.
 - **A lesson about specs:** Priya et al., "Verifying Verified Code"
   ([arXiv 2107.00723](https://arxiv.org/abs/2107.00723)), ported AWS's
   CBMC proofs to SeaHorn and KLEE. They found no new bugs in the library,
