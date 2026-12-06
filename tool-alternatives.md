@@ -850,9 +850,29 @@ accesses), which real hardware and the kernel don't promise.
   termination, and it contains a data race", although "all these issues
   disappear when the code is compiled and run on hardware" (they proved
   it correct under ARMv8 and Power, up to the unrolling bound).
-- **Cons:** small, bounded tests; the same paper says Dartagnan "does not
-  support mixed-sized accesses" (which qspinlock uses), so they had to
-  restructure the lock, and its run time "is exponential in the number of
+  In June 2025, Thomas Haas reported that after extending Dartagnan to
+  support *mixed-size accesses* (e.g., a 16-bit store and a 32-bit load
+  touching the same lock word), it found "liveness, synchronization, and
+  mutex issues" in qspinlock under Arm's model
+  ([RFC](https://lore.kernel.org/all/cb83e3e4-9e22-4457-bf61-5614cc4396ad@tu-bs.de/)).
+  Arm64 maintainer Will Deacon replied that he was "half inclined to
+  think that the Arm memory model should be tightened here"
+  ([reply](https://lore.kernel.org/all/20250616142347.GA17781@willie-the-truck/)).
+  It was: Arm strengthened the architecture's ordering rules, citing
+  feedback from the Linux kernel that "the implementation of qspinlock
+  would benefit from stronger ordering guarantees for mixed-size memory
+  accesses"
+  ([herdtools7 commit](https://github.com/herd/herdtools7/commit/2b7921a44a61766e23a1234767d28af696b436a0),
+  2025-11-06). In December 2025, Haas reported that "with the updated
+  ARM-MSA model, Dartagnan does no longer find violations in qspinlock.
+  No patches needed"
+  ([follow-up](https://lore.kernel.org/all/0f7f3317-7a96-44f2-a3e7-a49f75bcd6aa@tu-bs.de/)).
+  So a formal tool's finding changed the hardware specification rather
+  than the kernel.
+- **Cons:** small, bounded tests; the 2022 paper says Dartagnan then did
+  "not support mixed-sized accesses" (which qspinlock uses), so they had
+  to restructure the lock (the 2025 work above added that support for
+  Arm), and its run time "is exponential in the number of
   threads and the size of the code" (checking the Linux CNA lock patch
   with 4 threads took up to 16 hours).
 

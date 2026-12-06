@@ -2251,3 +2251,15 @@ recheck claims later without working around bot blocks again. The map
 from each URL to its local file is now `sources/url-map.tsv`. The
 directory is git-ignored for now, since several files are paywalled
 papers we may read but not redistribute.
+
+### 2026-12-06 13:00 to 13:08: the qspinlock mixed-size thread
+
+David downloaded the lore.kernel.org thread (as an mbox of search
+results) into `sources/`. It confirms the story: in June 2025 Thomas Haas
+reported that Dartagnan, extended for mixed-size accesses, found
+liveness, synchronization, and mutual-exclusion problems in qspinlock
+under Arm's model; Will Deacon suggested tightening Arm's model; Arm did
+(herdtools7 commit 2b7921a, 2025-11-06, citing Linux kernel feedback);
+and in December 2025 Haas reported Dartagnan no longer finds violations,
+"No patches needed". Added this to the Dartagnan entry, citing lore
+links by Message-ID.
