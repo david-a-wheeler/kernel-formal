@@ -2375,3 +2375,14 @@ description; and "several interviewees" expecting AI is 8 of 29. I could
 now source Kani's share of the Rust std challenge: the README table
 lists Kani for 7 of 10 resolved challenges. "About this document" now
 mentions the local source copies.
+
+### 2026-12-06 15:20 to 15:25: intro reordering
+
+David noted that the document didn't define "formal methods" until
+"What kind of tool is it?", and that the intro spent too long on bug
+finders, which aren't its focus. The intro now opens with a short
+definition, backed by Rushby's 1993 report ("analyzed in their
+totality, rather than merely sampled as by testing"). The bug-finder
+discussion is now one short paragraph in the intro that links to a new
+"Bug finders" section near the end, which holds the Rushby 2009 and
+cppcheck quotes and the lists of bug finders.

@@ -1,9 +1,18 @@
 # Alternative formal methods tools for C and Rust
 
-This surveys formal methods tools that could plausibly be used to prove
-properties of parts of large open source software (OSS) programs written
-in C and Rust, such as the Linux kernel and curl. It's meant to help you
-choose: it describes the viable options and their key pros and cons, and
+*Formal methods* use mathematics to specify what software should do and
+to show that it does it. Formal methods tools apply this to code (or to
+a model of it) and check the reasoning mechanically, so a result covers
+*every* possible input and execution, not just the ones a test happened
+to try. As Rushby put it in a report for the FAA and NASA, formal methods
+let "complex behaviors" be "analyzed (by means of proofs), rather than
+merely reviewed", and "in their totality, rather than merely sampled as
+by testing or simulation" ("Formal Methods and the Certification of
+Critical Systems", 1993,
+[report page](https://www.csl.sri.com/papers/csl-93-7/)). This surveys formal methods tools that could plausibly be used
+to prove properties of parts of large open source software (OSS)
+programs written in C and Rust, such as the Linux kernel and curl. It's
+meant to help you choose: it describes the viable options and their key pros and cons, and
 it says where the evidence is thin. It's *not* a hands-on evaluation;
 that would need running the candidates on the same code.
 
@@ -19,28 +28,11 @@ as a required dependency, so closed source tools get only a short
 section. Some "open" tools have licensing catches, and I note those.
 
 **This is about proving, not general bug finding.** Most static
-analyzers are *bug finders*: they report likely defects, but they're
-deliberately *unsound* (they can miss real defects) to keep false alarms
-down, so a clean report proves nothing. As Rushby put it, "the main
-market for static analysis is bug finding in general-purpose software",
-whose customers "will not tolerate many false alarms, so tool vendors
-give up soundness"; he lists Coverity, CodeSonar, Fortify, Klocwork,
-and LDRA as "neither sound nor complete" ("Introduction to Static
-Analysis for Assurance", 2009,
-[slides](https://www.csl.sri.com/~rushby/slides/static09.pdf)). OSS bug
-finders such as cppcheck, whose goal "is to have very few false
-positives" ([cppcheck](https://cppcheck.sourceforge.io/)), make the
-same trade. Bug finders are valuable, but they're out of scope here,
-open or closed. I do include a few tools that are often used to find
-bugs (e.g., bounded model checkers, [KLEE](#klee), and [Infer](#infer))
-because they can also prove properties in some settings or help check
-proofs; their entries say when a result isn't a proof. If you want bug finders, see the
-[OWASP list of source code analysis
-tools](https://owasp.org/www-community/Source_Code_Analysis_Tools),
-NIST's [Source Code Security
-Analyzers](https://www.nist.gov/itl/csd/secure-systems-and-applications/source-code-security-analyzers)
-list, and the [analysis-tools.dev](https://analysis-tools.dev/) list
-([GitHub](https://github.com/analysis-tools-dev/static-analysis)).
+analyzers are *bug finders*: they report likely defects but can miss
+real ones, so a clean report proves nothing. They're valuable, but
+they're out of scope here; a few tools often used to find bugs are
+included because they can also prove properties in some settings. See
+[Bug finders](#bug-finders) for why, and for lists of bug finders.
 
 [About this document](#about-this-document) explains how this was
 checked.
@@ -109,6 +101,7 @@ checked.
 - [Large-scale efforts](#large-scale-efforts): [&Atlas](#atlas)
 - [Proofs about zlib](#proofs-about-zlib)
 - [Other tools, briefly](#other-tools-briefly)
+- [Bug finders](#bug-finders)
 - [Related documents](#related-documents):
   [hands-on comparisons](#hands-on-comparisons),
   [competitions and challenges](#competitions-and-shared-challenges),
@@ -189,10 +182,10 @@ evidence.
 
 ## What kind of tool is it?
 
-Formal methods tools use mathematics to show that a program has a
-property for *every* possible input and execution, not just the ones a
-test happened to try. They use very different techniques, and the
-technique largely determines the serious limits.
+Formal methods tools for code all aim to show that a program has a
+property for every possible input and execution, but they use very
+different techniques, and the technique largely determines the serious
+limits.
 
 The first two kinds are the ones I'm most interested in, because they
 can prove *arbitrary* properties (including "it computes the right
@@ -287,8 +280,8 @@ callbacks and I/O. Every tool here needs a human (or AI) to decide what
 the environment of the code under test looks like, and that model is part
 of what you trust.
 
-**You choose how much rigor, and where.** Rushby's classic report for
-the FAA and NASA sorts formal methods into four levels of rigor: Level 0
+**You choose how much rigor, and where.** Rushby's report (quoted in
+the introduction) sorts formal methods into four levels of rigor: Level 0
 is none; Level 1 uses mathematical notation with hand proofs; Level 2
 adds formal specification languages with some tool support (e.g.,
 parsing and type checking), but proofs are still informal; and Level 3
@@ -2793,6 +2786,35 @@ readers know they weren't forgotten.
   SPARK](https://www.adacore.com/uploads/books/Spark-Guidance-1.2-web.pdf),
   release 1.2, 2020, §2). A C or Rust project could set similar per-module
   targets.
+
+## Bug finders
+
+This document covers tools that can *prove* properties. Most static
+analyzers are instead *bug finders*: they report likely defects, but
+they're deliberately *unsound* (they can miss real defects) to keep
+false alarms down, so a clean report proves nothing. As Rushby put it,
+"the main market for static analysis is bug finding in general-purpose
+software", whose customers "will not tolerate many false alarms, so
+tool vendors give up soundness"; he lists Coverity, CodeSonar, Fortify,
+Klocwork, and LDRA as "neither sound nor complete" ("Introduction to
+Static Analysis for Assurance", 2009,
+[slides](https://www.csl.sri.com/~rushby/slides/static09.pdf)). OSS bug
+finders such as cppcheck, whose goal "is to have very few false
+positives" ([cppcheck](https://cppcheck.sourceforge.io/)), make the
+same trade. Bug finders are valuable, but they're out of scope here,
+open or closed.
+
+I do include a few tools that are often used to find bugs (e.g.,
+bounded model checkers, [KLEE](#klee), and [Infer](#infer)) because they
+can also prove properties in some settings or help check proofs; their
+entries say when a result isn't a proof.
+
+If you want bug finders, see the [OWASP list of source code analysis
+tools](https://owasp.org/www-community/Source_Code_Analysis_Tools),
+NIST's [Source Code Security
+Analyzers](https://www.nist.gov/itl/csd/secure-systems-and-applications/source-code-security-analyzers)
+list, and the [analysis-tools.dev](https://analysis-tools.dev/) list
+([GitHub](https://github.com/analysis-tools-dev/static-analysis)).
 
 ## Related documents
 
