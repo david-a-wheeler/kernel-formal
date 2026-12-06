@@ -43,9 +43,10 @@ weaker evidence, the text says so. Tools change quickly, so recheck details befo
     [CPAchecker and Klever](#cpachecker-and-klever),
     [Ultimate](#ultimate), [SeaHorn and SMACK](#seahorn-and-smack)
   - [Abstract interpreters](#c-abstract-interpreters):
-    [IKOS, MOPSA, and Goblint](#ikos-mopsa-and-goblint)
+    [IKOS, MOPSA, and Goblint](#ikos-mopsa-and-goblint), [Infer](#infer)
   - [Symbolic execution](#c-symbolic-execution): [SAW](#saw), [KLEE](#klee)
 - [Rust tools](#rust-tools)
+  - [Formal foundations](#rust-formal-foundations): [RustBelt](#rustbelt)
   - [Deductive verifiers](#rust-deductive-verifiers):
     [Creusot](#creusot), [Verus](#verus), [Prusti](#prusti),
     [Flux](#flux)
@@ -70,6 +71,7 @@ weaker evidence, the text says so. Tools change quickly, so recheck details befo
   [proofs and the repository](#proofs-and-the-source-repository)
 - [Closed source tools](#closed-source-tools)
 - [Documents comparing tools](#documents-comparing-tools)
+- [Broader background](#broader-background)
 - [Next steps for a real evaluation](#next-steps-for-a-real-evaluation)
 
 ## Summary
@@ -93,7 +95,8 @@ evidence.
 - **For Rust, [Verus](#verus) is the most active deductive verifier,
   [Creusot](#creusot) shares our Why3 back end, and [Kani](#kani) is the
   easiest bounded checker.** The one Linux kernel Rust proof I found used
-  [Aeneas](#aeneas) and Lean.
+  [Aeneas](#aeneas) and Lean. [RustBelt](#rustbelt) is the machine-checked
+  foundation for trusting safe Rust built on verified `unsafe` libraries.
 - **"Bounded" isn't "proved".** Bounded model checkers only cover loop
   iterations up to a bound unless you add contracts or the bound provably
   covers every iteration. Record which kind of result you have.
@@ -373,7 +376,17 @@ This is what we used in this repository as a demonstration.
   code can be analyzed at this time"; it also doesn't support recursive
   calls). WP needs loop invariants. We hit real bugs: WP's experimental
   byte-level memory model has a `void *` arithmetic soundness bug, and its
-  Rocq support needed repair (see the notebook).
+  Rocq support needed repair (see the notebook). Linked data structures
+  are expensive: WP doesn't use separation logic, so separation properties
+  often must be stated explicitly. Verifying all of Contiki OS's linked-list module (about 176
+  lines of C) took about 1,700 lines of annotations; the first attempt
+  (Blanchard, Kosmatov, and Loulergue, NFM 2018,
+  [DOI](https://doi.org/10.1007/978-3-319-77935-5_3)) helped find "a
+  dangerous bug", and a later approach using logic lists needed 37% fewer guiding
+  annotations and proved about 4 times faster (Blanchard, Kosmatov, and
+  Loulergue, SAC 2019,
+  [PDF](https://allan-blanchard.fr/publis/bkl_sac_2019.pdf)). Kernel code
+  is full of linked lists, so expect this.
 - **Kernel uses** (good starting points):
   - The Ivannikov Institute for System Programming of the Russian Academy
     of Sciences (ISP RAS, Moscow) did the most sustained work. Because WP
@@ -764,6 +777,24 @@ Frama-C's Eva is covered under [Frama-C](#frama-c).
     Deagle". This is the clearest evidence I found of how far automatic
     concurrency verification is from kernel scale.
 
+#### Infer
+
+- **Links and status:** <https://github.com/meta/infer> (formerly
+  `facebook/infer`). MIT. Active (v1.3.0, 2026-05-12; last push
+  2026-12-04).
+- **What it does:** its README calls it "a static analysis tool for Java,
+  C++, Objective-C, and C". Hähnle and Huisman describe it as supporting
+  "fully automated deductive verification techniques to reason about
+  memory safety properties of C programs" using separation logic, with no
+  specs required, and list it with Frama-C and VeriFast as C tools
+  "mature enough to verify non-trivial software applications"
+  ([2019](https://doi.org/10.1007/978-3-319-91908-9_18)).
+- **Pros:** automatic; Hähnle and Huisman note it "is integrated in the
+  Facebook code inspection chain".
+- **Cons:** I haven't checked which of its current analyses claim to prove
+  absence of errors and which are bug finders, so don't assume a clean
+  result is a proof.
+
 ### C: symbolic execution
 
 #### SAW
@@ -810,6 +841,52 @@ public evidence on real, unsafe-heavy library code. AWS's announcement
 [blog](https://aws.amazon.com/blogs/opensource/verify-the-safety-of-the-rust-standard-library/))
 summarizes several Rust tools.
 
+### Rust: formal foundations
+
+#### RustBelt
+
+RustBelt isn't a tool you run on your code; it's the mathematical
+foundation for trusting Rust's safety guarantees, and several tools build
+on it.
+
+- **What it is:** Jung, Jourdan, Krebbers, and Dreyer, "RustBelt: Securing
+  the Foundations of the Rust Programming Language", POPL 2018
+  ([DOI](https://doi.org/10.1145/3158154);
+  [PDF](https://plv.mpi-sws.org/rustbelt/popl18/paper.pdf);
+  [project](https://plv.mpi-sws.org/rustbelt/)), gave "the first formal
+  (and machine-checked) safety proof for a language representing a
+  realistic subset of Rust", in Coq (now [Rocq](#rocq)) using the Iris
+  separation logic framework.
+- **Why it matters:** Rust's guarantees rest on standard libraries that
+  use `unsafe` code internally. RustBelt says what each such library must
+  satisfy to be "a safe extension to the language", and proved that for
+  (models of) `Arc`, `Rc`, `Cell`, `RefCell`, `Mutex`, `RwLock`,
+  `mem::swap`, `thread::spawn`, `rayon::join`, and `take_mut`. Studying the
+  model uncovered "a previously unknown soundness bug in Rust itself". I
+  think this is the best answer to "why trust that safe Rust is safe?",
+  and it's the natural method for kernel Rust's own `unsafe` abstractions,
+  though applying it to new libraries takes Iris expertise.
+- **Limits:** it covers λRust, a core language modeled on MIR, not full
+  Rust or the actual compiler; it omits traits; and it originally assumed
+  sequentially consistent memory. Dang et al., "RustBelt Meets Relaxed
+  Memory", POPL 2020 ([DOI](https://doi.org/10.1145/3371102);
+  [PDF](https://plv.mpi-sws.org/rustbelt/rbrlx/paper.pdf)), extended it to
+  the relaxed-memory operations concurrent Rust libraries really use, "in
+  the process uncovering a data race in the Arc library". The funded
+  project formally ended in April 2021 but "continues in spirit", per its
+  page.
+- **What builds on it:** Matsushita, Denis, Jourdan, and Dreyer,
+  "RustHornBelt", PLDI 2022 ([DOI](https://doi.org/10.1145/3519939.3523704);
+  [PDF](https://people.mpi-sws.org/~dreyer/papers/rusthornbelt/paper.pdf)),
+  extended RustBelt from safety to functional correctness, giving a
+  machine-checked soundness proof for the verification method
+  [Creusot](#creusot) uses, including safe APIs implemented with unsafe
+  code. Its stated limits: Creusot itself stays in the trusted base, there
+  is "a formal gap between RustHornBelt and Creusot" (surface Rust versus
+  λRust, and WhyML versus its model), and it gives no specs for `Rc`,
+  `Arc`, `RefCell`, or `RwLock`. [RefinedRust](#refinedrust-and-rocq-of-rust)
+  is also Rocq/Iris-based foundational verification.
+
 ### Rust: deductive verifiers
 
 #### Creusot
@@ -828,8 +905,9 @@ This is the Why3-based path we planned for Rust.
   now handles some raw-pointer code via ghost permission tokens
   (Golfouse, Guéneau, and Jourdan, CPP 2026,
   [PDF](https://armael.deuxfleurs.page/publis/golfouse-gueneau-jourdan-ghost-ownership.pdf)).
-  That paper says Creusot's core method was proved sound in the
-  RustHornBelt project, but the newer ghost features aren't covered yet,
+  That paper says Creusot's core method was proved sound in
+  [RustHornBelt](#rustbelt) (with the limits noted there), but the newer
+  ghost features aren't covered yet,
   and extending the proof "requires a lot of work". Needs loop
   invariants. I found no documented concurrency support.
 
@@ -892,7 +970,12 @@ This is the Why3-based path we planned for Rust.
   for supported code.
 - **Cons:** its README says it handles "a subset of safe Rust"; **no unsafe
   code or concurrency yet**; some loop forms (`break` to an outer loop,
-  `return` in nested loops) aren't supported yet.
+  `return` in nested loops) aren't supported yet. The Corten authors'
+  comparison says the Lean, F\*, or Rocq proofs are kernel-checked, but
+  "a soundness argument connecting the translation to Rust's actual
+  semantics is, per the authors, still future work"
+  ([Farka et al., arXiv 2609.04372](https://arxiv.org/abs/2609.04372),
+  Table 3); I haven't checked that against the Aeneas authors' own papers.
 - **Kernel use:** Runtime Verification,
   ["Verifying Linux's Rust Code: From Binder To Lean 4"](https://runtimeverification.com/blog/verifying-linux-rust-code-from-binder-to-lean4)
   (2026-08-05). Using Charon and Aeneas into Lean 4, with AI provers, they
@@ -941,7 +1024,17 @@ This is the Why3-based path we planned for Rust.
   standard library challenges used it, and its paper reports it "operates
   at scale in production CI, with over 16,000 harnesses verified per code
   change" in that effort ([arXiv 2607.01504](https://arxiv.org/abs/2607.01504)).
-- **Cons:** **bounded**: loops are unwound unless you use loop contracts,
+  The effort's own paper (Cook et al., "Verifying the Rust Standard
+  Library", [arXiv 2606.17374](https://arxiv.org/abs/2606.17374)) reports
+  that its Autoharness tool generated 16,748 Kani harnesses (4,645 for
+  unsafe functions), of which 11,970 verified, and that 989 functions were
+  verified against formal contracts. Without loop contracts, Kani checks
+  that its unwinding bound is sufficient and reports a failure otherwise,
+  so a passing harness is a bounded proof, not just a test.
+- **Cons:** the same paper says manually written contracts "plateaued"
+  around October 2025, "a fundamental scalability limitation", and lists
+  generic functions, compiler intrinsics, and concurrency as open
+  problems. **Bounded**: loops are unwound unless you use loop contracts,
   which are unstable (`-Z loop-contracts`) and have documented soundness
   caveats (e.g., side effects in contracts aren't checked;
   [docs](https://model-checking.github.io/kani/reference/experimental/loop-contracts.html)).
@@ -1121,7 +1214,12 @@ Every tool in the chain can have bugs, and some bugs make false claims
 - **Checkers too:** a 2026 Z3 pull request fixed a soundness gap in Z3's
   own proof-log checker ([#11248](https://github.com/Z3Prover/z3/pull/11248)).
 - **Specs:** the commonest problem may be a spec that doesn't say what you
-  meant; see the AWS experience under [CBMC](#cbmc).
+  meant; see the AWS experience under [CBMC](#cbmc). A survey of deployed
+  verified systems reports that the Ironclad Apps project "found an actual
+  bug in the verification tools" and three bugs in its own specs, and that
+  22 projects depended on unverified elements such as compilers or proof
+  extraction (Huang et al.,
+  [arXiv 2301.02206](https://arxiv.org/abs/2301.02206), §8.3).
 
 Ways to reduce the risk, roughly from cheapest to strongest:
 
@@ -1477,7 +1575,20 @@ I found no standard for this, but these practices are well supported:
   to maintenance". For the kernel, Lawall et al. found that small code
   changes needed little or no spec work (often minutes), but algorithmic
   changes needed months (see [Frama-C](#frama-c)); s2n needed three manual
-  proof updates in a year (see [SAW](#saw)).
+  proof updates in a year (see [SAW](#saw)). In 2025 interviews with 30
+  verification practitioners, 12 of the 29 analyzed raised proof
+  maintenance and 8
+  complained of proof instability ("you slightly tweak a definition, then
+  you have random proofs breaking CI"); the authors found a "consensus
+  that verification efforts should target 'frozen' code rather than
+  evolving software", and call that a major barrier (Brugger, Denis, and
+  Müller, [arXiv 2510.20514](https://arxiv.org/abs/2510.20514)). The more
+  hopeful data: several deployed projects report that re-verification
+  costs much less than the original (for seL4, a large new feature cost
+  less than 10% of the initial effort; for iFACTS, small changes
+  re-verified in seconds versus 3 hours initially), though the survey's
+  authors note that information on maintenance was hard to find (Huang et
+  al., [arXiv 2301.02206](https://arxiv.org/abs/2301.02206), §8).
 
 ## Closed source tools
 
@@ -1561,12 +1672,57 @@ purposes.
   for Critical Industrial C Programs"**, arXiv 2309.16427, 2023:
   <https://arxiv.org/abs/2309.16427>. On applying model checkers to large C
   code such as kernels.
+- **Hähnle and Huisman, "Deductive Software Verification: From
+  Pen-and-Paper Proofs to Industrial Tools"**, 2019
+  ([DOI](https://doi.org/10.1007/978-3-319-91908-9_18);
+  [open copy](https://ris.utwente.nl/ws/files/147323572/H_hnle2019deductive.pdf)).
+  A short history and state of deductive verification, naming Frama-C,
+  VeriFast, and Infer as mature C tools, with a list of open challenges.
+  Two are directly ours: "Perhaps the biggest obstacle in functional
+  verification is the lack of detailed enough specification annotations",
+  and the need for "proof repositories that support incremental and
+  evolutionary verification".
+- **Huang, Ebersold, Kogtenkov, Meyer, and Liu, "Lessons from Formally
+  Verified Deployed Software Systems"**, extended version, revised 2026
+  ([arXiv 2301.02206](https://arxiv.org/abs/2301.02206)). Reviews deployed
+  verified systems (seL4, CompCert, s2n, HACL\*, Ironclad, and others):
+  the tools, the effort, what was trusted, and lessons. It finds the "key
+  obstacle is the high entry level: each project needs one or more
+  verification experts".
+- **Brugger, Denis, and Müller, "Toward Practical Deductive Verification:
+  Insights from a Qualitative Survey in Industry and Academia"**, 2025
+  ([arXiv 2510.20514](https://arxiv.org/abs/2510.20514)). Interviews with
+  30 practitioners about what helps and hinders deductive verification:
+  expertise, proof maintenance, solver instability, and control over
+  automation, with recommendations. Several interviewees expected AI to
+  "change the cost-benefit landscape".
+- **Farka, Abate, Linker, and Ertel, "Corten: Foundational Verification of
+  Rust Programs"**, 2026 ([arXiv 2609.04372](https://arxiv.org/abs/2609.04372)).
+  Its Table 3 compares Miri, Kani, Verus, Prusti, RustHorn(Belt), Creusot,
+  Flux, RefinedRust, and Aeneas on input level, whether they're
+  foundational, back end, automation, and coverage (unsafe code,
+  concurrency). Corten itself is a new Rocq/Iris framework; I found no
+  public code linked from the paper.
+- **itp-c-lab:** <https://github.com/ExcitedSpider/itp-c-lab>
+  ([site](https://itp-c-lab.qiuyif.org/)). A small, recent (created
+  October 2026; no GitHub stars as of 2026-12-06) hands-on comparison of VST, RefinedC, Frama-C/WP, and
+  Isabelle with AutoCorres2 on five small C programs, with proof sizes,
+  manual steps, check times, and trust assumptions. Its README says VST,
+  RefinedC, and AutoCorres2 checked all five, while WP left linked-list
+  reversal partly unproved (7 of 15 goals).
+- **Cook et al., "Verifying the Rust Standard Library"**, 2026
+  ([arXiv 2606.17374](https://arxiv.org/abs/2606.17374)). The Rust
+  standard library effort's own report on running several tools in one CI
+  (see [Kani](#kani)).
+
+## Broader background
+
 - **Kulik et al., "A Survey of Practical Formal Methods for Security"**,
   Formal Aspects of Computing 34(1), 2022
   ([DOI](https://doi.org/10.1145/3522582);
-  [open copy](https://eprints.whiterose.ac.uk/id/eprint/194011/)). Broad
-  (theorem proving, model checking, lightweight methods), not specific to
-  C or Rust.
+  [open copy](https://eprints.whiterose.ac.uk/id/eprint/194011/)). A broad
+  survey of formal methods for security (protocols, hardware, and
+  systems), not of tools for verifying C or Rust code.
 
 ## Next steps for a real evaluation
 

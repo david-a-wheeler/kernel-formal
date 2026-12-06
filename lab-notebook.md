@@ -2022,3 +2022,29 @@ each local file to its real URL. Folded in, with links:
   about two years old, is the latest release.
 - RefinedC's LICENSE confirms BSD, and AstraVer's forge page shows no
   dates.
+
+### 2026-12-06 10:05 to 10:12: RustBelt and code-focused surveys
+
+Moved Kulik et al. to a new "Broader background" section; it surveys
+security formal methods generally (protocols, hardware), not code
+verification tools. Added, each read in full and cited with links:
+
+- RustBelt (POPL 2018), its relaxed-memory extension (POPL 2020, which
+  found a data race in `Arc`), and RustHornBelt (PLDI 2022, the
+  soundness basis for Creusot's method, with a stated gap to Creusot
+  itself).
+- Surveys: Hähnle and Huisman (2019); Huang et al. on deployed verified
+  systems (re-verification is much cheaper than first verification;
+  Ironclad found a verifier bug); Brugger, Denis, and Müller's 2025
+  interviews (proof maintenance and instability are major barriers;
+  practitioners prefer "frozen" code); Corten's Rust tool comparison
+  table; the itp-c-lab C comparison; and the Rust standard library
+  effort's own paper (11,970 verified Kani harnesses; manual contracts
+  plateaued).
+- Infer (MIT, active), which the survey had missed, and the Contiki
+  linked-list data point (about 1,700 lines of ACSL for 176 lines of C),
+  which matters for kernel code full of lists.
+
+A web search summary claimed arXiv 2410.14835 benchmarks Frama-C,
+VeriFast, and RefinedC; the current version doesn't, so I didn't cite it
+as a comparison.
