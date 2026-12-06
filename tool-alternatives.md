@@ -18,13 +18,8 @@ I emphasize OSS tools. Many OSS projects won't accept a proprietary tool
 as a required dependency, so closed source tools get only a short
 section. Some "open" tools have licensing catches, and I note those.
 
-How this was checked: Claude Code (Opus 5.5) drafted and revised it on
-2026-12-06, checking each claim against the cited source: licenses
-against each repository's license file or package metadata, activity via
-the GitHub API, and capabilities against each tool's own documentation or
-a paper about it. Paywalled papers were read in full from copies David
-obtained; the links go to their official pages. Where a claim rests on
-weaker evidence, the text says so. Tools change quickly, so recheck details before relying on them.
+[About this document](#about-this-document) explains how this was
+checked.
 
 ## Contents
 
@@ -38,8 +33,7 @@ weaker evidence, the text says so. Tools change quickly, so recheck details befo
   - [Deductive verifiers](#c-deductive-verifiers): [Frama-C](#frama-c),
     [VeriFast](#verifast), [CN](#cn)
   - [Proof-assistant based](#c-proof-assistant-based): [VST](#vst),
-    [RefinedC](#refinedc), [AutoCorres2](#autocorres2), [CLean](#clean),
-    [&Atlas](#atlas)
+    [RefinedC](#refinedc), [AutoCorres2](#autocorres2), [CLean](#clean)
   - [Model checkers](#c-model-checkers): [CBMC](#cbmc), [ESBMC](#esbmc),
     [CPAchecker and Klever](#cpachecker-and-klever),
     [Ultimate](#ultimate), [SeaHorn and SMACK](#seahorn-and-smack)
@@ -58,22 +52,30 @@ weaker evidence, the text says so. Tools change quickly, so recheck details befo
 - [Back ends](#back-ends): [Why3](#why3), [Viper](#viper),
   [Boogie](#boogie), [Z3](#z3), [cvc5](#cvc5), [Alt-Ergo](#alt-ergo),
   [veriT](#verit), [Rocq](#rocq), [Lean](#lean), [Isabelle](#isabelle)
-- [Trusting and reusing proofs](#trusting-and-reusing-proofs):
-  [tool bugs](#tool-bugs-and-how-to-counter-them), [kinds of records](#kinds-of-proof-records),
-  [result caches](#result-caches),
-  [sessions and scripts](#proof-sessions-and-scripts), [hints](#hints),
-  [build files](#proof-assistant-build-files),
+- [Large-scale efforts](#large-scale-efforts): [&Atlas](#atlas)
+- [Trusting proofs](#trusting-proofs):
+  [tool bugs and how to counter them](#tool-bugs-and-how-to-counter-them),
   [certificates](#proof-certificates) ([CPC](#cpc), [Alethe](#alethe),
   [LFSC](#lfsc), [Z3 proofs](#z3-proofs), [DRAT and LRAT](#drat-and-lrat);
   checkers [Ethos](#ethos), [Logos](#logos), [Carcara](#carcara), and
   [proof assistants](#reconstruction-in-proof-assistants);
   [summary](#format-support-summary)),
-  [our measurements](#our-measurements), [sizes](#certificate-sizes),
+  [our measurements](#our-measurements), [sizes](#certificate-sizes)
+- [Maintaining proofs](#maintaining-proofs):
+  [kinds of records](#kinds-of-proof-records),
+  [result caches](#result-caches),
+  [sessions and scripts](#proof-sessions-and-scripts), [hints](#hints),
+  [build files](#proof-assistant-build-files),
   [proofs and the repository](#proofs-and-the-source-repository)
 - [Closed source tools](#closed-source-tools)
-- [Documents comparing tools](#documents-comparing-tools)
-- [Broader background](#broader-background)
+- [Related documents](#related-documents):
+  [hands-on comparisons](#hands-on-comparisons),
+  [competitions and challenges](#competitions-and-shared-challenges),
+  [surveys](#surveys-and-comparison-tables),
+  [experience reports](#experience-reports),
+  [broader background](#broader-background)
 - [Next steps for a real evaluation](#next-steps-for-a-real-evaluation)
+- [About this document](#about-this-document)
 
 ## Summary
 
@@ -230,7 +232,7 @@ The signals I weighed:
 - real users on real code, ideally kernel-like C or Rust;
 - whether it parses real-world code (e.g., GNU C extensions);
 - whether results can be rechecked (see
-  [trusting and reusing proofs](#trusting-and-reusing-proofs)).
+  [trusting proofs](#trusting-proofs)).
 
 Maturity is per feature, not per tool. Frama-C labels its WP and Eva
 plug-ins "industrialized"
@@ -526,6 +528,9 @@ This is what we used in this repository as a demonstration.
 
 ### C: proof-assistant based
 
+See also [&Atlas](#atlas), a large campaign proving memory safety and
+no undefined behavior for C code in Lean (it isn't a tool you can run).
+
 #### VST
 
 - **Links and status:** <https://github.com/PrincetonUniversity/VST>
@@ -584,86 +589,6 @@ This is what we used in this repository as a demonstration.
   correctness) of zlib's `inflate_table()`, with LLMs writing most of
   about 20,000 lines of proof
   ([blog, 2026-09-10](https://www.certora.com/blog/formally-verifying-zlib-memory-safety-with-lean)).
-
-#### &Atlas
-
-&Atlas isn't a tool you can run; it's a public map of a company's
-campaign to prove narrow safety properties of open source C with AI
-agents and Lean. Its engine is proprietary, but its scale and methods
-offer lessons.
-
-- **Links and status:** the map is at <https://atlas.andtruth.com/>, with
-  a page per project (e.g., <https://atlas.andtruth.com/#/zlib>) and a
-  bug list (<https://atlas.andtruth.com/#/~bugs>; details withheld during
-  coordinated disclosure). It's run by &Truth, a public benefit
-  corporation founded in 2026 whose co-founders include Clark Barrett
-  (cvc5) and Ilya Sergey; it launched 2026-11-12
-  ([press release](https://andtruth.com/press/andtruth-launches-andatlas/)).
-  **The verification engine is proprietary.** &Truth says proofs "will be
-  independently checkable using Lean" and plans to open-source
-  "semantics, specifications, and proofs for verified code", but I found
-  no public specs or proofs yet, so I couldn't check any claims.
-- **What it proves:** "Starting with memory safety and the absence of
-  undefined behavior", scaling toward functional correctness, with
-  properties stated "under explicit assumptions" (press release). That's
-  narrow, but it's exactly what counters many vulnerabilities.
-- **How, as far as public sources show:**
-  - the site's JavaScript labels each project's stages "Copy sources",
-    "C-to-Lean translation", "Compile Lean", "Proof setup", "Proof
-    campaign", and "Report"; its published per-project progress logs show
-    a coordinator agent and many worker agents taking one function at a
-    time, and its per-project data includes each project's call graph;
-  - Barrett's blog post says &Truth's technology "is built on
-    [Lean](#lean)", that "a new version of Iris for Lean is a crucial
-    building block", and that its proof automation is inspired by
-    SMT-based verifiers such as CN and Verus
-    ([blog](https://andtruth.com/blog/shoulders-of-giants/)). An open source
-    Lean port of Iris exists
-    ([iris-lean](https://github.com/leanprover-community/iris-lean),
-    Apache-2.0, active); I don't know whether it's the one they use.
-- **Scale and status:** its public data
-  ([manifest](https://atlas.andtruth.com/data/manifest.json), read
-  2026-12-06) lists 3,459 projects and 5,521,360 functions; 9,298
-  functions (128,516 lines) are verified, and it counts 1,767 bugs. The
-  most-verified project is libwebp (838 of 1,748 functions); zlib has 39
-  of 160 and OpenSSL 160 of 22,770. **The Linux kernel (v7.3, 135,405
-  functions) and curl (3,987 functions) show 0 verified**, so it offers no
-  kernel or curl evidence yet.
-- **Lessons I draw from it:**
-  - *Narrow properties scale.* Memory safety and no undefined behavior
-    need far less specification than functional correctness, so an
-    automated campaign can cover many functions; I think that's the right
-    first target for kernel code too.
-  - *Work bottom-up over the call graph,* so each function's proof can
-    use its callees' specs.
-  - *Use separation logic for memory.* Barrett's post explains that flat
-    memory models need "a quadratic set of constraints" stating that
-    objects are disjoint, while separation logic "ensures disjointness by
-    construction". Our Contiki and kernel-list data points (see
-    [Frama-C](#frama-c)) show that cost in WP.
-  - *The spec is the weak point.* Sergey: "A mathematically correct proof
-    of the wrong requirement can create false confidence" (press
-    release).
-  - *Plan for what proofs find.* &Truth reports bugs through coordinated
-    disclosure, aims to "fix defects and prove that corrected code
-    satisfies specified safety properties", and says the bottlenecks are
-    shifting "toward defect discovery, remediation, and extending
-    verification to harder systems" (press release).
-  - *AI-written proofs need independent checking;* see [Lean](#lean) for
-    Lean's own guidance, which applies to any AI-driven campaign
-    (including ours in Rocq).
-  - *Open proofs from a closed engine still mean lock-in.* &Truth credits
-    its speed to "proprietary proof automation" and says it's moving
-    "from open-source to enterprise software" (press release). If the
-    semantics, specs, and proofs are published as planned, Lean can check
-    them without trusting the engine, so the closed part isn't the
-    trusted part. But code changes break proofs (see
-    [Proofs and the source repository](#proofs-and-the-source-repository)).
-    If only &Truth's engine can repair them at a reasonable cost, a
-    project like curl or the kernel can't keep its proofs current by
-    itself; published proofs would show a past version was safe, not that
-    later ones are. I think a project should ask before relying on it who
-    can re-prove a changed function, and with what tools.
 
 ### C: model checkers
 
@@ -1287,12 +1212,98 @@ can't, and every proof is checked by a small, trusted kernel.
   seL4 and [AutoCorres2](#autocorres2); its `smt` method
   [replays](#reconstruction-in-proof-assistants) Z3 and veriT proofs.
 
-## Trusting and reusing proofs
+## Large-scale efforts
 
-A proof is only as trustworthy as the tools that produced it, and code
-changes, so practical use needs ways to recheck proofs independently and
-to avoid redoing work. This section covers both, because the same records
-serve both purposes.
+These are campaigns that apply verification across many programs. They
+aren't tools you can run, but their methods and results hold lessons for
+any project.
+
+### &Atlas
+
+&Atlas is a public map of a company's campaign to prove narrow safety
+properties of open source C with AI agents and Lean. Its engine is
+proprietary, but its scale and methods offer lessons.
+
+- **Links and status:** the map is at <https://atlas.andtruth.com/>, with
+  a page per project (e.g., <https://atlas.andtruth.com/#/zlib>) and a
+  bug list (<https://atlas.andtruth.com/#/~bugs>; details withheld during
+  coordinated disclosure). It's run by &Truth, a public benefit
+  corporation founded in 2026 whose co-founders include Clark Barrett
+  (cvc5) and Ilya Sergey; it launched 2026-11-12
+  ([press release](https://andtruth.com/press/andtruth-launches-andatlas/)).
+  **The verification engine is proprietary.** &Truth says proofs "will be
+  independently checkable using Lean" and plans to open-source
+  "semantics, specifications, and proofs for verified code", but I found
+  no public specs or proofs yet, so I couldn't check any claims.
+- **What it proves:** "Starting with memory safety and the absence of
+  undefined behavior", scaling toward functional correctness, with
+  properties stated "under explicit assumptions" (press release). That's
+  narrow, but it's exactly what counters many vulnerabilities.
+- **How, as far as public sources show:**
+  - the site's JavaScript labels each project's stages "Copy sources",
+    "C-to-Lean translation", "Compile Lean", "Proof setup", "Proof
+    campaign", and "Report"; its published per-project progress logs show
+    a coordinator agent and many worker agents taking one function at a
+    time, and its per-project data includes each project's call graph;
+  - Barrett's blog post says &Truth's technology "is built on
+    [Lean](#lean)", that "a new version of Iris for Lean is a crucial
+    building block", and that its proof automation is inspired by
+    SMT-based verifiers such as CN and Verus
+    ([blog](https://andtruth.com/blog/shoulders-of-giants/)). An open source
+    Lean port of Iris exists
+    ([iris-lean](https://github.com/leanprover-community/iris-lean),
+    Apache-2.0, active); I don't know whether it's the one they use.
+- **Scale and status:** its public data
+  ([manifest](https://atlas.andtruth.com/data/manifest.json), read
+  2026-12-06) lists 3,459 projects and 5,521,360 functions; 9,298
+  functions (128,516 lines) are verified, and it counts 1,767 bugs. The
+  most-verified project is libwebp (838 of 1,748 functions); zlib has 39
+  of 160 and OpenSSL 160 of 22,770. **The Linux kernel (v7.3, 135,405
+  functions) and curl (3,987 functions) show 0 verified**, so it offers no
+  kernel or curl evidence yet.
+- **Lessons I draw from it:**
+  - *Narrow properties scale.* Memory safety and no undefined behavior
+    need far less specification than functional correctness, so an
+    automated campaign can cover many functions; I think that's the right
+    first target for kernel code too.
+  - *Work bottom-up over the call graph,* so each function's proof can
+    use its callees' specs.
+  - *Use separation logic for memory.* Barrett's post explains that flat
+    memory models need "a quadratic set of constraints" stating that
+    objects are disjoint, while separation logic "ensures disjointness by
+    construction". Our Contiki and kernel-list data points (see
+    [Frama-C](#frama-c)) show that cost in WP.
+  - *The spec is the weak point.* Sergey: "A mathematically correct proof
+    of the wrong requirement can create false confidence" (press
+    release).
+  - *Plan for what proofs find.* &Truth reports bugs through coordinated
+    disclosure, aims to "fix defects and prove that corrected code
+    satisfies specified safety properties", and says the bottlenecks are
+    shifting "toward defect discovery, remediation, and extending
+    verification to harder systems" (press release).
+  - *AI-written proofs need independent checking;* see [Lean](#lean) for
+    Lean's own guidance, which applies to any AI-driven campaign
+    (including ours in Rocq).
+  - *Open proofs from a closed engine still mean lock-in.* &Truth credits
+    its speed to "proprietary proof automation" and says it's moving
+    "from open-source to enterprise software" (press release). If the
+    semantics, specs, and proofs are published as planned, Lean can check
+    them without trusting the engine, so the closed part isn't the
+    trusted part. But code changes break proofs (see
+    [Proofs and the source repository](#proofs-and-the-source-repository)).
+    If only &Truth's engine can repair them at a reasonable cost, a
+    project like curl or the kernel can't keep its proofs current by
+    itself; published proofs would show a past version was safe, not that
+    later ones are. I think a project should ask before relying on it who
+    can re-prove a changed function, and with what tools.
+
+## Trusting proofs
+
+A proof is only as trustworthy as the tools that produced it, the specs
+it proves, and the assumptions it makes. This section covers how tools
+fail and how to recheck their proofs independently, including with
+proof certificates. For keeping proofs working as code changes, see
+[Maintaining proofs](#maintaining-proofs).
 
 ### Tool bugs and how to counter them
 
@@ -1434,107 +1445,6 @@ interface of verified and unverified components" (EuroSys 2017, above).
   stored per goal, so only changed goals pay the extra cost.
 - **Have someone review the specs.** No checker can tell you that a spec
   says what you meant.
-
-### Kinds of proof records
-
-From coarsest to finest, these are the kinds of records tools keep. The
-coarse ones are tiny and make rechecking fast but trust the tool; the fine
-ones are larger but can be checked independently.
-
-1. [Result caches](#result-caches): "goal with this hash was proved by
-   this prover in this time". Tens of bytes per goal.
-2. [Proof sessions and scripts](#proof-sessions-and-scripts): which
-   prover, options, and proof steps (tactics) proved each goal, so you can
-   replay it and reattach it to a changed goal. Small, and meant to be
-   kept in version control.
-3. [Hints](#hints): unsat cores and lists of the axioms used, which help a
-   solver re-find a proof quickly, including for a slightly changed goal.
-4. [Proof-assistant build files](#proof-assistant-build-files): compiled,
-   kernel-checked proofs (Rocq `.vo`, Lean `.olean`).
-5. [Proof certificates](#proof-certificates): every reasoning step, so a
-   separate checker can confirm the proof without trusting the solver.
-
-### Result caches
-
-A result cache maps a hash of each proof goal to the outcome, so an
-unchanged goal isn't sent to a prover again:
-
-- **[Frama-C](#frama-c)/WP** has a built-in cache (`-wp-cache` with modes
-  `none`, `update` (the default), `replay`, `rebuild`, `offline`, and
-  `cleanup`, stored in the session directory or `-wp-cache-dir`, per
-  `frama-c -wp-help`). Each entry is a small JSON file, e.g., `{
-  "prover": "Alt-Ergo:2.4.3", "verdict": "timeout", "time": 30 }`. Our
-  `ihex-fixed2` directory holds 147 entries totaling 9.3 KB. We run with
-  `-wp-cache none` so every check really reruns the provers; the `offline`
-  mode would instead let you confirm results quickly without any prover
-  installed, trusting the cache.
-- **Boogie and Dafny:** Leino and Wüstholz, "Fine-Grained Caching of
-  Verification Results", CAV 2015
-  ([DOI](https://doi.org/10.1007/978-3-319-21690-4_22)), use checksums and
-  the call graph to reverify only what an edit affected, down to parts of
-  a procedure. In eight recorded editing sessions, basic caching cut
-  verification time by "more than an order of magnitude for many
-  sessions", fine-grained caching cut it further, and caching helped
-  responsiveness more than running several solvers in parallel.
-- **Proof-assistant projects** do the same at file or declaration level.
-  iCoq (Celik, Palmskog, and Gligoric, ASE 2017,
-  [IEEE](https://ieeexplore.ieee.org/document/8115630)) tracks
-  fine-grained dependencies between Rocq definitions and proofs, and
-  rechecks only the proofs affected by a change, for use in CI. On several
-  large projects it was "up to 10 times faster" than checking from scratch
-  and "up to 3 times faster" than Rocq's own timestamp-based incremental
-  build.
-
-A result cache is only as trustworthy as whoever wrote it, so it's for
-speed, not assurance.
-
-### Proof sessions and scripts
-
-These record *how* each goal was proved, so it can be replayed (and
-re-found when the code changes slightly):
-
-- **[Why3](#why3) sessions** (`why3session.xml` plus a shapes file): the
-  transformations and provers used for each goal, with limits and
-  results. `why3 replay` reruns them and exits nonzero if anything
-  changed. When the source changes, Why3 *merges* the old session with the
-  new goals, using goal "shapes" to match them, so proofs can attach to
-  goals that only moved or changed slightly; attempts on changed goals are
-  marked obsolete and rerun
-  ([manual](https://www.why3.org/doc/manpages.html)).
-- **[Frama-C](#frama-c)/WP** keeps scripts of its interactive tactics and
-  Rocq proofs in its session directory; ours are in
-  `proofs/*/wp-session/interactive/`. WP's `-wp-prover script` and `tip`
-  modes replay them.
-- **Proof assistant sources** (Rocq `.v`, Lean `.lean`, Isabelle `.thy`)
-  are themselves the scripts.
-
-### Hints
-
-Hints don't prove anything by themselves, but they make re-proving fast
-and robust:
-
-- **Unsat cores:** the subset of hypotheses a solver actually needed. If
-  you keep the core, a later run can give the solver only those, which is
-  often much faster, and still works if unrelated hypotheses change.
-  [cvc5](#cvc5) and [Z3](#z3) support them through SMT-LIB's standard
-  `get-unsat-core` command.
-- **[Alt-Ergo](#alt-ergo)** 2.4.3 can save the axioms and predicates it
-  used in a `.used` file (`--save-used-context`) and later replay with
-  just those (`--replay-used-context`). Its unsat-core support is marked
-  "experimental", and works only with its default Tableaux SAT solver
-  ([Try Alt-Ergo](https://try-alt-ergo.ocamlpro.com/index.html)).
-
-### Proof-assistant build files
-
-Proof assistants compile proof sources into checked binary files: Rocq
-`.vo` files and Lean `.olean` files. Large projects share these as a
-download cache; e.g., Lean's Mathlib library provides `lake exe cache get`
-to download compiled Mathlib files instead of building them
-([Mathlib install guide](https://leanprover-community.github.io/install/project.html)).
-Lean's `lean4checker` (**archived on GitHub**; newer Lean toolchains have
-a `leanchecker` command) replays the declarations in `.olean` files
-through the kernel to detect tampering; its documentation says it's "not
-an external verifier".
 
 ### Proof certificates
 
@@ -1729,6 +1639,115 @@ Broad ranges, from our data and published reports:
   ([arXiv 2301.09757](https://arxiv.org/abs/2301.09757)). These are
   extreme math problems, not typical program goals.
 
+## Maintaining proofs
+
+Code changes, so proofs must be rechecked and repaired, and that's
+likely the main long-term cost. This section covers the records tools
+keep so you don't redo work, and how to keep proofs with the code.
+Several of these records also matter for trust; see
+[Trusting proofs](#trusting-proofs).
+
+### Kinds of proof records
+
+From coarsest to finest, these are the kinds of records tools keep. The
+coarse ones are tiny and make rechecking fast but trust the tool; the fine
+ones are larger but can be checked independently.
+
+1. [Result caches](#result-caches): "goal with this hash was proved by
+   this prover in this time". Tens of bytes per goal.
+2. [Proof sessions and scripts](#proof-sessions-and-scripts): which
+   prover, options, and proof steps (tactics) proved each goal, so you can
+   replay it and reattach it to a changed goal. Small, and meant to be
+   kept in version control.
+3. [Hints](#hints): unsat cores and lists of the axioms used, which help a
+   solver re-find a proof quickly, including for a slightly changed goal.
+4. [Proof-assistant build files](#proof-assistant-build-files): compiled,
+   kernel-checked proofs (Rocq `.vo`, Lean `.olean`).
+5. [Proof certificates](#proof-certificates): every reasoning step, so a
+   separate checker can confirm the proof without trusting the solver.
+
+### Result caches
+
+A result cache maps a hash of each proof goal to the outcome, so an
+unchanged goal isn't sent to a prover again:
+
+- **[Frama-C](#frama-c)/WP** has a built-in cache (`-wp-cache` with modes
+  `none`, `update` (the default), `replay`, `rebuild`, `offline`, and
+  `cleanup`, stored in the session directory or `-wp-cache-dir`, per
+  `frama-c -wp-help`). Each entry is a small JSON file, e.g., `{
+  "prover": "Alt-Ergo:2.4.3", "verdict": "timeout", "time": 30 }`. Our
+  `ihex-fixed2` directory holds 147 entries totaling 9.3 KB. We run with
+  `-wp-cache none` so every check really reruns the provers; the `offline`
+  mode would instead let you confirm results quickly without any prover
+  installed, trusting the cache.
+- **Boogie and Dafny:** Leino and Wüstholz, "Fine-Grained Caching of
+  Verification Results", CAV 2015
+  ([DOI](https://doi.org/10.1007/978-3-319-21690-4_22)), use checksums and
+  the call graph to reverify only what an edit affected, down to parts of
+  a procedure. In eight recorded editing sessions, basic caching cut
+  verification time by "more than an order of magnitude for many
+  sessions", fine-grained caching cut it further, and caching helped
+  responsiveness more than running several solvers in parallel.
+- **Proof-assistant projects** do the same at file or declaration level.
+  iCoq (Celik, Palmskog, and Gligoric, ASE 2017,
+  [IEEE](https://ieeexplore.ieee.org/document/8115630)) tracks
+  fine-grained dependencies between Rocq definitions and proofs, and
+  rechecks only the proofs affected by a change, for use in CI. On several
+  large projects it was "up to 10 times faster" than checking from scratch
+  and "up to 3 times faster" than Rocq's own timestamp-based incremental
+  build.
+
+A result cache is only as trustworthy as whoever wrote it, so it's for
+speed, not assurance.
+
+### Proof sessions and scripts
+
+These record *how* each goal was proved, so it can be replayed (and
+re-found when the code changes slightly):
+
+- **[Why3](#why3) sessions** (`why3session.xml` plus a shapes file): the
+  transformations and provers used for each goal, with limits and
+  results. `why3 replay` reruns them and exits nonzero if anything
+  changed. When the source changes, Why3 *merges* the old session with the
+  new goals, using goal "shapes" to match them, so proofs can attach to
+  goals that only moved or changed slightly; attempts on changed goals are
+  marked obsolete and rerun
+  ([manual](https://www.why3.org/doc/manpages.html)).
+- **[Frama-C](#frama-c)/WP** keeps scripts of its interactive tactics and
+  Rocq proofs in its session directory; ours are in
+  `proofs/*/wp-session/interactive/`. WP's `-wp-prover script` and `tip`
+  modes replay them.
+- **Proof assistant sources** (Rocq `.v`, Lean `.lean`, Isabelle `.thy`)
+  are themselves the scripts.
+
+### Hints
+
+Hints don't prove anything by themselves, but they make re-proving fast
+and robust:
+
+- **Unsat cores:** the subset of hypotheses a solver actually needed. If
+  you keep the core, a later run can give the solver only those, which is
+  often much faster, and still works if unrelated hypotheses change.
+  [cvc5](#cvc5) and [Z3](#z3) support them through SMT-LIB's standard
+  `get-unsat-core` command.
+- **[Alt-Ergo](#alt-ergo)** 2.4.3 can save the axioms and predicates it
+  used in a `.used` file (`--save-used-context`) and later replay with
+  just those (`--replay-used-context`). Its unsat-core support is marked
+  "experimental", and works only with its default Tableaux SAT solver
+  ([Try Alt-Ergo](https://try-alt-ergo.ocamlpro.com/index.html)).
+
+### Proof-assistant build files
+
+Proof assistants compile proof sources into checked binary files: Rocq
+`.vo` files and Lean `.olean` files. Large projects share these as a
+download cache; e.g., Lean's Mathlib library provides `lake exe cache get`
+to download compiled Mathlib files instead of building them
+([Mathlib install guide](https://leanprover-community.github.io/install/project.html)).
+Lean's `lean4checker` (**archived on GitHub**; newer Lean toolchains have
+a `leanchecker` command) replays the declarations in `.olean` files
+through the kernel to detect tampering; its documentation says it's "not
+an external verifier".
+
 ### Proofs and the source repository
 
 I found no standard for this, but these practices are well supported:
@@ -1817,54 +1836,54 @@ closely. Descriptions are from vendor sources.
   use by Chinese universities and research institutes), though some parts
   are MIT.
 
-## Documents comparing tools
+## Related documents
 
-These surveys, competitions, and side-by-side experiments compare several
-of the tools above; none is a complete, current evaluation for our
+These documents compare several of the tools above or report what it's
+like to use them; none is a complete, current evaluation for our
 purposes.
+
+### Hands-on comparisons
 
 - **provers-workshop:** <https://github.com/kalaninja/provers-workshop>.
   The same small Rust program verified with Creusot, Kani, Verus, Flux,
   Aeneas, hax, and VeriFast (Prusti was blocked), compared on trusted
   base, contract legibility, boundedness, repeatability, and how much
-  ordinary Rust must change. The closest thing to a hands-on comparison I
-  found.
+  ordinary Rust must change. The closest thing to a hands-on Rust
+  comparison I found.
+- **itp-c-lab:** <https://github.com/ExcitedSpider/itp-c-lab>
+  ([site](https://itp-c-lab.qiuyif.org/)). A small, recent (created
+  October 2026; no GitHub stars as of 2026-12-06) hands-on comparison of
+  VST, RefinedC, Frama-C/WP, and Isabelle with AutoCorres2 on five small
+  C programs, with proof sizes,
+  manual steps, check times, and trust assumptions. Its README says VST,
+  RefinedC, and AutoCorres2 checked all five, while WP left linked-list
+  reversal partly unproved (7 of 15 goals).
+
+### Competitions and shared challenges
+
 - **SV-COMP** (International Competition on Software Verification):
   <https://sv-comp.sosy-lab.org/>. Annual head-to-head results for
   automatic verifiers, mainly for C, on a public benchmark set; the 2026
   results are published. It's the best comparison of the automatic C
   tools, though its properties (reachability, memory safety, overflow,
   termination, races) are simpler than full specs.
-- **Holter et al., "Sound Static Data Race Verification for C: Is the
-  Race Lost?"**, 2025
-  ([PDF](https://patricklam.ca/papers/25.toplas.data-race-empirical.pdf)).
-  Compares sound race verifiers on real-world C (see
-  [Goblint](#ikos-mopsa-and-goblint)).
-- **Pulte et al., "CN: Verifying Systems C Code with Separation-Logic
-  Refinement Types"**, POPL 2023 ([DOI](https://doi.org/10.1145/3571194)).
-  Section 5 compares CN with Frama-C, RefinedC, and VeriFast.
 - **Rust standard library verification challenge:**
   <https://github.com/model-checking/verify-rust-std>, with per-tool pages
   and a table of which tool solved which challenge. AWS's
   [announcement](https://aws.amazon.com/blogs/opensource/verify-the-safety-of-the-rust-standard-library/)
   summarizes Aeneas, Creusot, Kani, Prusti, and Verus.
-- **Le Blanc and Lam, "Surveying the Rust Verification Landscape"**,
-  arXiv 2410.01981, 2024 (a research proposal):
-  <https://arxiv.org/abs/2410.01981>. Reviews Rust tools and techniques.
-- **Ho and Protzenko, "Aeneas: Rust Verification by Functional
-  Translation"**, ICFP 2022 ([arXiv 2206.07185](https://arxiv.org/abs/2206.07185)).
-  Its Fig. 14 compares verification frameworks for safe Rust.
-- **Alastair Reid, "Automatic Rust verification tools (2021)"**:
-  <https://alastairreid.github.io/automatic-rust-verification-tools-2021/>.
-  Dated, but a useful taxonomy (linters, interpreters, symbolic execution,
-  model checkers, abstract interpreters).
-- **Rust Formal Methods Interest Group:**
-  <https://rust-formal-methods.github.io/>. Monthly talks on Rust tools;
-  no tools table, but the meeting list is a good index.
-- **Zakharov, Novikov, and Shchepetkov, "Klever: Verification Framework
-  for Critical Industrial C Programs"**, arXiv 2309.16427, 2023:
-  <https://arxiv.org/abs/2309.16427>. On applying model checkers to large C
-  code such as kernels.
+- **Cook et al., "Verifying the Rust Standard Library"**, 2026
+  ([arXiv 2606.17374](https://arxiv.org/abs/2606.17374)). The Rust
+  standard library effort's own report on running several tools in one CI
+  (see [Kani](#kani)).
+- **Holter et al., "Sound Static Data Race Verification for C: Is the
+  Race Lost?"**, 2025
+  ([PDF](https://patricklam.ca/papers/25.toplas.data-race-empirical.pdf)).
+  Compares sound race verifiers on real-world C (see
+  [Goblint](#ikos-mopsa-and-goblint)).
+
+### Surveys and comparison tables
+
 - **Hähnle and Huisman, "Deductive Software Verification: From
   Pen-and-Paper Proofs to Industrial Tools"**, 2019
   ([DOI](https://doi.org/10.1007/978-3-319-91908-9_18);
@@ -1875,6 +1894,32 @@ purposes.
   verification is the lack of detailed enough specification annotations",
   and the need for "proof repositories that support incremental and
   evolutionary verification".
+- **Le Blanc and Lam, "Surveying the Rust Verification Landscape"**,
+  arXiv 2410.01981, 2024 (a research proposal):
+  <https://arxiv.org/abs/2410.01981>. Reviews Rust tools and techniques.
+- **Alastair Reid, "Automatic Rust verification tools (2021)"**:
+  <https://alastairreid.github.io/automatic-rust-verification-tools-2021/>.
+  Dated, but a useful taxonomy (linters, interpreters, symbolic execution,
+  model checkers, abstract interpreters).
+- **Pulte et al., "CN: Verifying Systems C Code with Separation-Logic
+  Refinement Types"**, POPL 2023 ([DOI](https://doi.org/10.1145/3571194)).
+  Section 5 compares CN with Frama-C, RefinedC, and VeriFast.
+- **Ho and Protzenko, "Aeneas: Rust Verification by Functional
+  Translation"**, ICFP 2022 ([arXiv 2206.07185](https://arxiv.org/abs/2206.07185)).
+  Its Fig. 14 compares verification frameworks for safe Rust.
+- **Farka, Abate, Linker, and Ertel, "Corten: Foundational Verification of
+  Rust Programs"**, 2026 ([arXiv 2609.04372](https://arxiv.org/abs/2609.04372)).
+  Its Table 3 compares Miri, Kani, Verus, Prusti, RustHorn(Belt), Creusot,
+  Flux, RefinedRust, and Aeneas on input level, whether they're
+  foundational, back end, automation, and coverage (unsafe code,
+  concurrency). Corten itself is a new Rocq/Iris framework; I found no
+  public code linked from the paper.
+- **Rust Formal Methods Interest Group:**
+  <https://rust-formal-methods.github.io/>. Monthly talks on Rust tools;
+  no tools table, but the meeting list is a good index.
+
+### Experience reports
+
 - **Huang, Ebersold, Kogtenkov, Meyer, and Liu, "Lessons from Formally
   Verified Deployed Software Systems"**, extended version, revised 2026
   ([arXiv 2301.02206](https://arxiv.org/abs/2301.02206)). Reviews deployed
@@ -1889,26 +1934,12 @@ purposes.
   expertise, proof maintenance, solver instability, and control over
   automation, with recommendations. Several interviewees expected AI to
   "change the cost-benefit landscape".
-- **Farka, Abate, Linker, and Ertel, "Corten: Foundational Verification of
-  Rust Programs"**, 2026 ([arXiv 2609.04372](https://arxiv.org/abs/2609.04372)).
-  Its Table 3 compares Miri, Kani, Verus, Prusti, RustHorn(Belt), Creusot,
-  Flux, RefinedRust, and Aeneas on input level, whether they're
-  foundational, back end, automation, and coverage (unsafe code,
-  concurrency). Corten itself is a new Rocq/Iris framework; I found no
-  public code linked from the paper.
-- **itp-c-lab:** <https://github.com/ExcitedSpider/itp-c-lab>
-  ([site](https://itp-c-lab.qiuyif.org/)). A small, recent (created
-  October 2026; no GitHub stars as of 2026-12-06) hands-on comparison of VST, RefinedC, Frama-C/WP, and
-  Isabelle with AutoCorres2 on five small C programs, with proof sizes,
-  manual steps, check times, and trust assumptions. Its README says VST,
-  RefinedC, and AutoCorres2 checked all five, while WP left linked-list
-  reversal partly unproved (7 of 15 goals).
-- **Cook et al., "Verifying the Rust Standard Library"**, 2026
-  ([arXiv 2606.17374](https://arxiv.org/abs/2606.17374)). The Rust
-  standard library effort's own report on running several tools in one CI
-  (see [Kani](#kani)).
+- **Zakharov, Novikov, and Shchepetkov, "Klever: Verification Framework
+  for Critical Industrial C Programs"**, arXiv 2309.16427, 2023:
+  <https://arxiv.org/abs/2309.16427>. On applying model checkers to large C
+  code such as kernels.
 
-## Broader background
+### Broader background
 
 - **Kulik et al., "A Survey of Practical Formal Methods for Security"**,
   Formal Aspects of Computing 34(1), 2022
@@ -1933,3 +1964,14 @@ I'd suggest:
   code change.
 - Recheck results with a second tool where possible, since that exposed
   spec errors at AWS.
+
+## About this document
+
+Claude Code (Opus 5.5) drafted and revised this document on 2026-12-06,
+checking each claim against the cited source: licenses against each
+repository's license file or package metadata, activity via the GitHub
+API, and capabilities against each tool's own documentation or a paper
+about it. Paywalled papers were read in full from copies David obtained;
+the links go to their official pages. Where a claim rests on weaker
+evidence, the text says so. Tools change quickly, so recheck details
+before relying on them.

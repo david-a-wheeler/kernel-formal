@@ -2089,3 +2089,24 @@ Metamath's CI, which runs six independent verifiers.
 Two gaps in our own setup turned up. `install.sh` checks that each prover
 proves a true goal, but not that a false goal fails. And we don't yet run
 `Print Assumptions` or `rocqchk` routinely on our Rocq proofs.
+
+### 2026-12-06 10:25 to 10:28: reorganizing tool-alternatives.md
+
+Reorganized `tool-alternatives.md` for clarity, moving text rather than
+rewriting it (the set of URLs and bold-labeled items is unchanged):
+
+- Split "Trusting and reusing proofs" into "Trusting proofs" (tool bugs,
+  certificates, our measurements, sizes) and "Maintaining proofs"
+  (kinds of records, caches, sessions, hints, build files, proofs and
+  the repository).
+- Moved &Atlas into a new "Large-scale efforts" section, with a pointer
+  from the C proof-assistant list.
+- Renamed "Documents comparing tools" to "Related documents" and grouped
+  it into hands-on comparisons, competitions and shared challenges,
+  surveys and comparison tables, experience reports, and broader
+  background (Kulik).
+- Moved "How this was checked" to an "About this document" section at
+  the end.
+
+Frama-C's kernel evidence was already a labeled "Kernel uses" group, so
+I left it alone.
