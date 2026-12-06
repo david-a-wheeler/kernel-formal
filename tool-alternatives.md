@@ -7,12 +7,12 @@ choose: it describes the viable options and their key pros and cons, and
 it says where the evidence is thin. It's *not* a hands-on evaluation;
 that would need running the candidates on the same code.
 
-This repository uses the Why3 collection: Frama-C/WP for C, with Why3, the
-SMT solvers Alt-Ergo, Z3, and cvc5, and the Rocq proof assistant
-underneath (see the [lab notebook](lab-notebook.md)). I chose it because
-it was familiar to me and because it handles both of the kernel's
-languages (Creusot is its Rust front end). This document looks at the
-alternatives.
+It also draws on the experiments in this repository, which used
+Frama-C/WP for C, with Why3, the SMT solvers Alt-Ergo, Z3, and cvc5, and
+the Rocq proof assistant underneath (see the [lab notebook](lab-notebook.md)).
+Where this document says "we" or "our", it means those experiments; I
+include that experience where it's relevant, but it isn't a reason to
+prefer those tools.
 
 I emphasize OSS tools. Many OSS projects won't accept a proprietary tool
 as a required dependency, so closed source tools get only a short
@@ -98,8 +98,9 @@ evidence.
   bugs and workarounds; we hit two. [CBMC](#cbmc) is a strong, widely
   used complement for bounded checks.
 - **For Rust, [Verus](#verus) is the most active deductive verifier,
-  [Creusot](#creusot) shares our Why3 back end, and [Kani](#kani) is the
-  easiest bounded checker.** The one Linux kernel Rust proof I found used
+  [Creusot](#creusot) shares Frama-C/WP's Why3 back end (so one setup
+  can cover C and Rust), and [Kani](#kani) is the easiest bounded
+  checker.** The one Linux kernel Rust proof I found used
   [Aeneas](#aeneas) and Lean. [RustBelt](#rustbelt) is the machine-checked
   foundation for trusting safe Rust built on verified `unsafe` libraries.
 - **"Bounded" isn't "proved".** Bounded model checkers only cover loop
@@ -243,6 +244,9 @@ plug-ins "industrialized"
 
 ### More amenable to real-world use
 
+These have years of development, institutional backing, and real users
+on real code:
+
 - **[Frama-C](#frama-c)** (WP, plus Eva).
   - CEA's tutorial slides give its history: first public release
     (Hydrogen) in 2008, WP and E-ACSL in 2012, and the CEA spin-off
@@ -269,12 +273,15 @@ plug-ins "industrialized"
 
 ### Promising and maintained, but younger or narrower
 
+These are actively maintained and have real users, but are newer, cover
+less of the language, or have smaller communities:
+
 - **[Verus](#verus)**: the most active Rust verifier, with users at AWS
   and Microsoft. You write code in its dialect.
 - **[Kani](#kani)**: backed by AWS and the main tool of the Rust standard
   library verification challenge. Bounded, and no concurrency.
-- **[Creusot](#creusot)**: active, and it shares our [Why3](#why3) back
-  end, but it has a smaller user base.
+- **[Creusot](#creusot)**: active, and it uses the same [Why3](#why3)
+  back end as Frama-C/WP, but it has a smaller user base.
 - **[Aeneas](#aeneas)**: very active, and the only tool with a Linux
   kernel Rust proof I found, but it covers only a subset of safe Rust.
 - **[ESBMC](#esbmc)**: active, with frequent releases; bounded, and its
@@ -299,6 +306,9 @@ release was 2023-08-22, though it publishes frequent prerelease builds).
 labor-intensive; AI may change that more for them than for others.
 
 ### Inactive or archived
+
+These have stopped or slowed development. Old results from them still
+stand, but I wouldn't start new work with them:
 
 - **AstraVer** (ISP RAS's Frama-C/Jessie toolset; see [Frama-C](#frama-c)):
   its GitHub mirror's last push was 2022-03-29
@@ -359,12 +369,18 @@ kernel or similar code where I found them.
 
 ### C: deductive verifiers
 
+These prove that annotated C code meets its specification, using
+automated solvers for most proof steps (see
+[What kind of tool is it?](#what-kind-of-tool-is-it)).
+
 #### Frama-C
 
-This is what we used in this repository as a demonstration.
+Frama-C is a framework of C analyzers, including a deductive verifier
+(WP) and an abstract interpreter (Eva). This repository's experiments
+used it, so this entry includes our experience.
 
 - **Links and status:** <https://frama-c.com/>. LGPL-2.1 (opam metadata).
-  Developed by CEA since before its first public release in 2008; we use
+  Developed by CEA since before its first public release in 2008; we used
   version 33.0.
 - **What it does:** a platform of plug-ins over one C front end, with
   specifications in ACSL (special comments). The main analyzers:
@@ -528,8 +544,11 @@ This is what we used in this repository as a demonstration.
 
 ### C: proof-assistant based
 
-See also [&Atlas](#atlas), a large campaign proving memory safety and
-no undefined behavior for C code in Lean (it isn't a tool you can run).
+These translate C into a proof assistant's logic, where you prove
+properties interactively (increasingly with AI help), and the proof
+assistant's kernel checks every step. See also [&Atlas](#atlas), a large
+campaign proving memory safety and no undefined behavior for C code in
+Lean (it isn't a tool you can run).
 
 #### VST
 
@@ -591,6 +610,9 @@ no undefined behavior for C code in Lean (it isn't a tool you can run).
   ([blog, 2026-09-10](https://www.certora.com/blog/formally-verifying-zlib-memory-safety-with-lean)).
 
 ### C: model checkers
+
+These automatically search a C program's possible executions for a
+violated check, such as an out-of-bounds access or a failed assertion.
 
 #### CBMC
 
@@ -736,6 +758,8 @@ no undefined behavior for C code in Lean (it isn't a tool you can run).
 
 ### C: abstract interpreters
 
+These automatically analyze every execution using approximate values,
+aiming to report every possible runtime error of the kinds they check.
 Frama-C's Eva is covered under [Frama-C](#frama-c).
 
 #### IKOS, MOPSA, and Goblint
@@ -808,6 +832,9 @@ Frama-C's Eva is covered under [Frama-C](#frama-c).
 
 ### C: symbolic execution
 
+These run code on symbolic inputs instead of concrete ones, so one run
+covers many concrete executions.
+
 #### SAW
 
 - **Links and status:** <https://github.com/GaloisInc/saw-script>
@@ -853,6 +880,10 @@ public evidence on real, unsafe-heavy library code. AWS's announcement
 summarizes several Rust tools.
 
 ### Rust: formal foundations
+
+This is the theory that explains why Rust's safety guarantees hold, and
+what `unsafe` code must do to preserve them; several Rust tools build on
+it.
 
 #### RustBelt
 
@@ -900,17 +931,23 @@ on it.
 
 ### Rust: deductive verifiers
 
+These prove that annotated Rust code meets its specification, using
+automated solvers; Rust's ownership rules let them avoid much of the
+memory reasoning that C needs.
+
 #### Creusot
 
-This is the Why3-based path we planned for Rust.
+Creusot is a deductive verifier for Rust built on [Why3](#why3), the
+same platform Frama-C/WP uses.
 
 - **Links and status:** <https://github.com/creusot-rs/creusot>. LGPL-2.1.
   Active (v0.16.0, 2026-12-02).
 - **What it does:** translates Rust to Coma, a [Why3](#why3) intermediate
-  language, so it uses the same solvers and Rocq as our C work. By default
+  language, so it uses the same solvers and Rocq as Frama-C/WP. By default
   it proves absence of panics, overflows, and assertion failures; with
   Pearlite specs, functional correctness.
-- **Pros:** shares our back end; uses Rust's ownership to simplify proofs;
+- **Pros:** shares Frama-C/WP's back end, so one solver setup can serve
+  both C and Rust; uses Rust's ownership to simplify proofs;
   used for a verified SAT solver (CreuSAT, per its README).
 - **Cons:** AWS's 2024 post describes it as verifying "safe Rust code". It
   now handles some raw-pointer code via ghost permission tokens
@@ -969,6 +1006,9 @@ This is the Why3-based path we planned for Rust.
 
 ### Rust: proof-assistant based
 
+These translate Rust into a proof assistant's logic for interactive (or
+AI-assisted) proof.
+
 #### Aeneas
 
 - **Links and status:** <https://github.com/AeneasVerif/aeneas>.
@@ -1024,6 +1064,10 @@ This is the Why3-based path we planned for Rust.
 
 ### Rust: model checkers
 
+These automatically search a Rust program's executions, usually up to a
+bound, for panics, overflows, undefined behavior in `unsafe` code, and
+failed assertions.
+
 #### Kani
 
 - **Links and status:** <https://github.com/model-checking/kani>. MIT or
@@ -1058,6 +1102,9 @@ This is the Why3-based path we planned for Rust.
 
 ### Other Rust tools
 
+These also handle Rust, but are covered elsewhere, don't fit the
+categories above, or are inactive:
+
 - **[VeriFast](#verifast):** covered under C; it handles Rust too,
   including unsafe code.
 - **KMIR** (<https://github.com/runtimeverification/mir-semantics>, BSD
@@ -1091,7 +1138,8 @@ them to solvers, so each front end doesn't have to.
 
 #### Why3
 
-- <https://www.why3.org/>. LGPL-2.1 (opam metadata). This is our core.
+- <https://www.why3.org/>. LGPL-2.1 (opam metadata). Both [Frama-C](#frama-c)/WP and
+  [Creusot](#creusot) use it.
 - Sends goals to many automatic provers ([Alt-Ergo](#alt-ergo),
   [cvc5](#cvc5), [Z3](#z3), Vampire, E, and more) and interactive ones
   ([Rocq](#rocq), [Isabelle](#isabelle), PVS). Front ends include
@@ -1122,13 +1170,13 @@ either finds a counterexample or shows there's none, with no human help
 
 #### Z3
 
-- <https://github.com/Z3Prover/z3>. MIT. We use 4.13.3.
+- <https://github.com/Z3Prover/z3>. MIT. We used 4.13.3.
 - Writes [Z3 proofs](#z3-proofs) in two forms (legacy proof terms and
   newer proof logs), and unsat cores ([hints](#hints)).
 
 #### cvc5
 
-- <https://github.com/cvc5/cvc5>. Modified BSD. We use 1.3.2 (1.4.2 is
+- <https://github.com/cvc5/cvc5>. Modified BSD. We used 1.3.2 (1.4.2 is
   current).
 - The most complete [proof certificate](#proof-certificates) support I
   found: writes [CPC](#cpc), [Alethe](#alethe), and [LFSC](#lfsc).
@@ -1137,7 +1185,7 @@ either finds a counterexample or shows there's none, with no human help
 
 - <https://github.com/OCamlPro/alt-ergo>. **Current versions are under
   the OCamlPro Non-Commercial License.** Version 2.4.x is available as
-  `alt-ergo-free` under CeCILL-C, which is what we use; the FSF calls
+  `alt-ergo-free` under CeCILL-C, which is what we used; the FSF calls
   CeCILL-C a free license that is incompatible with the GPL
   ([FSF](https://www.gnu.org/licenses/license-list.html#CeCILL-C)).
 - Doesn't write proof certificates, but can save [hints](#hints) for
@@ -1150,8 +1198,7 @@ either finds a counterexample or shows there's none, with no human help
 
 #### veriT
 
-- <https://www.verit-solver.org/>. BSD. Not one of our provers, but it's
-  the original producer of [Alethe](#alethe) proofs, and
+- <https://www.verit-solver.org/>. BSD. It's the original producer of [Alethe](#alethe) proofs, and
   [Isabelle](#isabelle) can replay them.
 
 ### Proof assistants
@@ -1408,9 +1455,9 @@ interface of verified and unverified components" (EuroSys 2017, above).
   WP `Admitted` bug); in Lean, `#print axioms` does the same.
 - **Use several checkers and require them to agree.** The more
   independent they are, the better:
-  - several SMT solvers on each goal (we use [Alt-Ergo](#alt-ergo),
-    [Z3](#z3), and [cvc5](#cvc5)); that helps against solver bugs, not
-    front-end bugs;
+  - several SMT solvers on each goal (e.g., Why3 can run
+    [Alt-Ergo](#alt-ergo), [Z3](#z3), and [cvc5](#cvc5) on the same
+    goal); that helps against solver bugs, not front-end bugs;
   - a second kernel for proof assistants. Rocq's `rocqchk` is "a
     standalone verifier" for compiled `.vo` files, so tactics or plugins
     can't taint it
@@ -1530,9 +1577,9 @@ appear.
   correctness guarantees extend to its machine code, via CakeML (Tan,
   Heule, and Myreen, TACAS 2021,
   [PDF](https://www.cs.cmu.edu/~mheule/publications/LPR-TACAS.pdf)).
-- They matter to us indirectly: bounded model checkers such as
-  [CBMC](#cbmc) and [Kani](#kani) reduce problems to SAT, so a SAT
-  certificate could back their results. They can be huge (see
+- They matter to program verification indirectly: bounded model
+  checkers such as [CBMC](#cbmc) and [Kani](#kani) reduce problems to
+  SAT, so a SAT certificate could back their results. They can be huge (see
   [sizes](#certificate-sizes)).
 
 #### Ethos
@@ -1582,6 +1629,9 @@ solver's proof inside its own kernel:
 
 #### Format support summary
 
+This table shows which tools write and read each certificate format; a
+format is only useful if some checker you trust can read it.
+
 | Format | Written by | Read (checked or replayed) by |
 | --- | --- | --- |
 | [CPC](#cpc) | [cvc5](#cvc5) | [Ethos](#ethos), [Logos](#logos), lean-smt |
@@ -1595,7 +1645,9 @@ solver's proof inside its own kernel:
 
 ### Our measurements
 
-On 2026-12-06 I (Claude) ran this on `hex2bin()` (81 WP goals; WP itself
+To see whether certificates are practical for real program proofs, I
+measured them on code from this repository. On 2026-12-06 I (Claude)
+generated and checked them for `hex2bin()` (81 WP goals; WP itself
 proved 48, leaving the rest for solvers), keeping the SMT-LIB files Why3
 sent to the solvers (`-wp-why3-opt=--debug=call_prover`). cvc5 1.3.2
 alone proved 33 of them, and for those:
@@ -1623,7 +1675,8 @@ goals. The notebook has the exact commands.
 
 ### Certificate sizes
 
-Broad ranges, from our data and published reports:
+Storage cost decides which records you can keep and publish. Broad
+ranges, from our data and published reports:
 
 - **Result caches:** tens of bytes per goal (WP's entries are about 60
   bytes).
@@ -1750,7 +1803,9 @@ an external verifier".
 
 ### Proofs and the source repository
 
-I found no standard for this, but these practices are well supported:
+This is about where specs and proofs live, and how they're rechecked as
+the code changes. I found no standard for this, but these practices are
+well supported:
 
 - **Keep specs and proof sources with the code they verify,** in the same
   repository (or pinned to exact code versions), and recheck them on every
@@ -1839,10 +1894,13 @@ closely. Descriptions are from vendor sources.
 ## Related documents
 
 These documents compare several of the tools above or report what it's
-like to use them; none is a complete, current evaluation for our
-purposes.
+like to use them; none is a complete, current evaluation for choosing tools for large
+C and Rust programs.
 
 ### Hands-on comparisons
+
+These apply several tools to the same programs, which is the most direct
+way to compare them:
 
 - **provers-workshop:** <https://github.com/kalaninja/provers-workshop>.
   The same small Rust program verified with Creusot, Kani, Verus, Flux,
@@ -1860,6 +1918,9 @@ purposes.
   reversal partly unproved (7 of 15 goals).
 
 ### Competitions and shared challenges
+
+These run many tools against shared problems, giving public evidence of
+what each can do:
 
 - **SV-COMP** (International Competition on Software Verification):
   <https://sv-comp.sosy-lab.org/>. Annual head-to-head results for
@@ -1883,6 +1944,8 @@ purposes.
   [Goblint](#ikos-mopsa-and-goblint)).
 
 ### Surveys and comparison tables
+
+These review tools from the literature rather than by running them:
 
 - **Hähnle and Huisman, "Deductive Software Verification: From
   Pen-and-Paper Proofs to Industrial Tools"**, 2019
@@ -1920,6 +1983,8 @@ purposes.
 
 ### Experience reports
 
+These report what using verification tools in practice was like:
+
 - **Huang, Ebersold, Kogtenkov, Meyer, and Liu, "Lessons from Formally
   Verified Deployed Software Systems"**, extended version, revised 2026
   ([arXiv 2301.02206](https://arxiv.org/abs/2301.02206)). Reviews deployed
@@ -1940,6 +2005,8 @@ purposes.
   code such as kernels.
 
 ### Broader background
+
+This covers formal methods more broadly than code verification:
 
 - **Kulik et al., "A Survey of Practical Formal Methods for Security"**,
   Formal Aspects of Computing 34(1), 2022

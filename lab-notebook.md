@@ -2110,3 +2110,15 @@ rewriting it (the set of URLs and bold-labeled items is unchanged):
 
 Frama-C's kernel evidence was already a labeled "Kernel uses" group, so
 I left it alone.
+
+### 2026-12-06 10:29 to 10:36: making tool-alternatives.md more general
+
+Per David's request, made `tool-alternatives.md` less centered on this
+repository's tool choice. The intro now says "we" and "our" mean this
+repository's experiments, which it reports where relevant without
+treating them as a reason to prefer those tools. Phrases like "our
+core", "shares our back end", and "not one of our provers" now describe
+the tools neutrally (e.g., "shares Frama-C/WP's Why3 back end"). I also
+added a one- or two-sentence introduction to each category and grouping
+section, for readers new to formal methods. Individual tool entries
+already open with a "What it does" bullet, so I didn't add leads to them.
