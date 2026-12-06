@@ -1,5 +1,7 @@
 # Alternative formal methods tools for C and Rust
 
+David A. Wheeler (with Claude Code's help)
+
 *Formal methods* use mathematics to specify what software should do and
 to show that it does it. Formal methods tools apply this to code (or to
 a model of it) and check the reasoning mechanically, so a result covers
@@ -9,23 +11,26 @@ let "complex behaviors" be "analyzed (by means of proofs), rather than
 merely reviewed", and "in their totality, rather than merely sampled as
 by testing or simulation" ("Formal Methods and the Certification of
 Critical Systems", 1993,
-[report page](https://www.csl.sri.com/papers/csl-93-7/)). This surveys formal methods tools that could plausibly be used
+[report page](https://www.csl.sri.com/papers/csl-93-7/)).
+
+This document surveys formal methods tools that could plausibly be used
 to prove properties of parts of large open source software (OSS)
 programs written in C and Rust, such as the Linux kernel and curl. It's
-meant to help you choose: it describes the viable options and their key pros and cons, and
-it says where the evidence is thin. It's *not* a hands-on evaluation;
-that would need running the candidates on the same code.
+meant to help you choose: it describes the viable options and their key
+pros and cons, and it says where the evidence is thin. It's *not* a
+hands-on evaluation; that would need running the candidates on the
+same code.
 
 It also draws on the experiments in this repository, which used
 Frama-C/WP for C, with Why3, the SMT solvers Alt-Ergo, Z3, and cvc5, and
 the Rocq proof assistant underneath (see the [lab notebook](lab-notebook.md)).
 Where this document says "we" or "our", it means those experiments; I
-include that experience where it's relevant, but it isn't a reason to
-prefer those tools.
+include that experience where it's relevant.
 
 I emphasize OSS tools. Many OSS projects won't accept a proprietary tool
-as a required dependency, so closed source tools get only a short
-section. Some "open" tools have licensing catches, and I note those.
+as a required dependency, so
+[closed source tools get only a short section](#closed-source-tools).
+Some "open" tools have licensing catches, and I note those.
 
 **This is about proving, not general bug finding.** Most static
 analyzers are *bug finders*: they report likely defects but can miss
