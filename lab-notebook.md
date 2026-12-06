@@ -2357,3 +2357,21 @@ David asked whether free Alt-Ergo is maintained. Only as delayed
 re-releases: `v2.4.3-free` came out 2026-02-05, nearly three years
 after 2.4.3, while the non-free line is at 2.6.5. I found no maintained
 community fork.
+
+### 2026-12-06 15:12 to 15:19: claim re-check finished
+
+I finished re-checking tool-alternatives.md against the local sources,
+from the proof assistants through the end. More errors fixed: TLA+
+v1.8.0 is a prerelease (last full release 2024-08-05); the kernel's
+`tools/memory-model/litmus-tests/` has 35 tests, not 36; the
+"small fragment of the full C language" quote is from
+`litmus-tests.txt`, not the README; Metamath's CI runs five verifiers,
+not six (no Python job); the cvc5 docs don't say CI forbids trust steps
+in safe builds (replaced with what they do say about Logos); Yin-Yang's
+page date (2022-12-12 per its HTTP header); a SAT certificate citation
+that a sed edit of mine had broken (now Table 1); nuXmv's and FDR's
+license quotes and where they're from; Ivy's quote is its GitHub
+description; and "several interviewees" expecting AI is 8 of 29. I could
+now source Kani's share of the Rust std challenge: the README table
+lists Kani for 7 of 10 resolved challenges. "About this document" now
+mentions the local source copies.

@@ -135,7 +135,7 @@ evidence.
   vulnerabilities; [&Atlas](#atlas) is attempting exactly that across
   open source C.
 - **For C, I think [Frama-C](#frama-c) is the most practical base
-  today.** It's been developed since 2008, its WP and Eva plug-ins are
+  today.** It's been publicly released since 2008, its WP and Eva plug-ins are
   labeled "industrialized" by their developers, it parses GNU C, and it
   has the most deductive proofs of Linux kernel code. Expect occasional
   bugs and workarounds; we hit two. [CBMC](#cbmc) is a strong, widely
@@ -183,7 +183,8 @@ evidence.
   x86, without trusting the compiler; see
   [Proving compiled code](#proving-compiled-code).
 - **Check the whole chain's licenses.** CompCert-based tools, current
-  Alt-Ergo versions, rocq-of-rust's translator, and some of ESBMC's
+  Alt-Ergo versions (the free version lags by years; see
+  [Alt-Ergo](#alt-ergo)), rocq-of-rust's translator, and some of ESBMC's
   optional solvers carry restrictions.
 
 ## What kind of tool is it?
@@ -337,7 +338,8 @@ on real code:
   - CEA's tutorial slides give its history: first public release
     (Hydrogen) in 2008, WP and E-ACSL in 2012, and the CEA spin-off
     TrustInSoft (a commercial analyzer company) in 2013
-    ([Kosmatov et al., FM 2019 tutorial](https://nikolai-kosmatov.eu/publications/tutorial_2019_10_10_fm2019.pdf)).
+    ([Kosmatov et al., FM 2019 tutorial](https://nikolai-kosmatov.eu/publications/tutorial_2019_10_10_fm2019.pdf),
+    slide "Frama-C Historical Context").
     It's on version 33, with 34 in beta
     ([versions](https://frama-c.com/html/framac-versions.html)).
   - It parses GNU C, and it offers deductive proof (WP) and automatic
@@ -1365,7 +1367,9 @@ failed assertions.
 - **Pros:** very easy to start; good for unsafe code; the Rust standard
   library effort's "initial plan relied almost exclusively on Kani", and
   its results "are dominated by model checking via Autoharness" (Cook et
-  al., below, §§5.3 and 4.3). Kani's own paper reports it "operates
+  al., below, §§5.3 and 4.3), and the challenge's README table lists Kani
+  as the proof for 7 of its 10 resolved challenges (checked 2026-12-06).
+  Kani's own paper reports it "operates
   at scale in production CI, with over 16,000 harnesses verified per code
   change" in that effort ([arXiv 2607.01504](https://arxiv.org/abs/2607.01504)).
   The effort's own paper (Cook et al., "Verifying the Rust Standard
@@ -1704,8 +1708,8 @@ that the code is correct, and the two can drift apart.
 ### TLA+
 
 - **Links and status:** <https://lamport.azurewebsites.net/tla/tla.html>;
-  tools at <https://github.com/tlaplus/tlaplus> (MIT; v1.8.0 released
-  2026-12-06). The TLAPS proof system is at
+  tools at <https://github.com/tlaplus/tlaplus> (MIT; v1.8.0 prerelease
+  2026-12-06; last full release v1.7.4, 2024-08-05). The TLAPS proof system is at
   <https://github.com/tlaplus/tlapm> (BSD-2-Clause; active).
 - **What it does:** you write a specification of a system's possible
   behaviors in TLA+ (or in PlusCal, a more code-like language translated
@@ -1756,8 +1760,8 @@ that the code is correct, and the two can drift apart.
   parallel algorithms" ([LWN, 2007](https://lwn.net/Articles/243851/))
   shows how to hand-translate kernel concurrency algorithms into Promela,
   including QRCU (an RCU variant). He calls Promela "a very powerful
-  tool for validating small parallel algorithms" but "not the only
-  tool": his confidence in QRCU came from the Promela validation, a proof
+  tool for validating small parallel algorithms" but "it should not be
+  the only tool": his confidence in QRCU came from the Promela validation, a proof
   of correctness, and stress testing together.
 
 ### P
@@ -1792,9 +1796,9 @@ that the code is correct, and the two can drift apart.
   file is Apache-2.0 text headed "THIS IS NOT VALID YET! CURRENTLY CODE IS
   UNDER MIT LICENSE"; v6.2.0, 2025-01-09).
 - **What it does:** "an open source language and analyzer for software
-  modeling"; "the Alloy Analyzer, is a solver that takes the constraints
-  of a model and finds structures that satisfy them"
-  ([about](https://alloytools.org/about.html)). It's best at structures
+  modeling" ([home page](https://alloytools.org/)); "the Alloy Analyzer,
+  is a solver that takes the constraints of a model and finds structures
+  that satisfy them" ([about](https://alloytools.org/about.html)). It's best at structures
   and relations, such as data models and access rules.
 - **Experience:** AWS's TLA+ paper (above) says Pamela Zave "used a
   language called Alloy to find serious bugs in the membership protocol"
@@ -1818,12 +1822,15 @@ that the code is correct, and the two can drift apart.
   which orderings of memory accesses the kernel's weak memory model
   allows (see [What kind of tool is it?](#what-kind-of-tool-is-it)). You
   write a *litmus test*, a few small threads in "a small fragment of the
-  full C language" using kernel primitives such as `READ_ONCE()` and
+  full C language"
+  ([litmus-tests.txt](https://github.com/torvalds/linux/blob/master/tools/memory-model/Documentation/litmus-tests.txt))
+  using kernel primitives such as `READ_ONCE()` and
   `smp_store_release()`, plus a question about a final state; herd7
   "exhaustively explores the state space of small litmus tests" to say
   whether that state can happen (the model's
   [README](https://github.com/torvalds/linux/blob/master/tools/memory-model/README)).
-  Kernel 7.3.7's tree includes 36 example tests.
+  Kernel 7.3.7's `tools/memory-model/litmus-tests/` has 35 example
+  tests.
 - **Why it matters here:** it's the formal tool kernel developers already
   use for memory-ordering questions, such as whether a barrier is
   needed. It checks small extracted snippets, not whole kernel
@@ -1851,8 +1858,8 @@ specs.
   Code: Verifying Signal's Security at the Machine-Code Level"
   ([PDF](https://storage.googleapis.com/gdm-deepmind-com-prod-public/media/documents/Formal_Verification_of_Signal_4.pdf);
   [Lean development](https://google-deepmind.github.io/code-verification)).
-  They compiled unmodified libsignal v0.105.4 with stock rustc to an
-  AArch64 Linux binary and proved forward secrecy, authentication,
+  They compiled unmodified libsignal v0.105.4 "with the standard
+  compiler" to an AArch64 Linux binary and proved forward secrecy, authentication,
   post-compromise security, and handshake secrecy for its one-to-one
   sessions (group messaging is out of scope). AI agents "generated about
   6.5 million lines of machine-checked Lean proof code, resting on about
@@ -1874,7 +1881,8 @@ specs.
   x86-compiled binary level, using Claude-generated "(and heavily
   tested)" x86 semantics. Limits it states: the proofs assume
   "single-threaded, static RISC-V binaries linked against musl libc", and
-  AddressSanitizer "doesn't detect all memory safety bugs".
+  AddressSanitizer "doesn't detect all memory safety bugs". See
+  [Proofs about zlib](#proofs-about-zlib) for the zlib parts.
 - **xv6 on RISC-V (2026):** Kaashoek and Zeldovich, "Extending concurrent
   separation logic to the hardware level to verify the xv6 OS kernel on
   RISC-V with AI agents"
@@ -1883,7 +1891,8 @@ specs.
   semantics", and verified the xv6 teaching kernel ("6,657 lines of C and
   assembly code", with multi-core support, fine-grained locking,
   interrupts, and DMA). They "uncovered 11 bugs in the xv6
-  implementation, as well as one bug in the Sail RISC-V semantics", and
+  implementation, as well as one bug in the Sail RISC-V semantics, and
+  one bug in Sail's Lean extraction", and
   the effort "took us 102 days", with LLM-based agents doing much of the
   low-level reasoning. It's the closest result I found to verifying a
   concurrent Unix-like kernel down to the hardware.
@@ -1964,16 +1973,17 @@ checker, and Lean's
   Semantic Fusion", PLDI 2020
   ([DOI](https://doi.org/10.1145/3385412.3385985)), found 45 confirmed
   bugs in Z3 and CVC4 in four months, 29 of them soundness bugs (wrong
-  answers); 41 were fixed. They note that before their work "almost all
-  critical SMT solver bugs in Z3 and CVC4" had been found by the solvers'
-  users, not their developers. Their project page (last modified
-  2022-09-29) counts 1,199 Z3 bugs (889 fixed) and 465 CVC4/cvc5 bugs (354
+  answers); 41 were fixed. They note that "almost all critical SMT solver
+  bugs in Z3 and CVC4 have been uncovered directly by their client
+  applications" (§1). Their project page (last modified 2022-12-12, per
+  its HTTP header) counts 1,199 Z3 bugs (889 fixed) and 465 CVC4/cvc5 bugs (354
   fixed) found by their fuzzers, including 386 and 77 soundness bugs (256
   and 68 fixed) ([Project Yin-Yang](https://testsmt.github.io/)).
 - **Proof assistant kernels:** Rocq keeps a public list of its critical
   (soundness) bugs since version 8.0
   ([critical-bugs.md](https://github.com/rocq-prover/rocq/blob/master/dev/doc/critical-bugs.md),
-  updated 2026-12-02). It has 109 entries, 5 of them not yet fixed; 15
+  updated 2026-12-02). It has 109 entries, 5 of them under "Non fixed
+  bugs"; 15
   credit AI tools (Gemini, OpenAI, or Claude) with finding or exploiting
   the bug. Several Lean releases in 2026 fixed kernel soundness bugs that
   could accept a proof of `False`
@@ -1987,7 +1997,9 @@ checker, and Lean's
   the trusted boundary"; it affected stable Lean through 4.33.1
   ([blog, 2026-09-09](https://blog.trailofbits.com/2026/09/09/a-proof-of-fermats-last-theorem-that-fits-the-margin/)).
 - **Checkers too:** a 2026 Z3 pull request fixed a soundness gap in Z3's
-  own proof-log checker ([#11248](https://github.com/Z3Prover/z3/pull/11248)).
+  own proof-log checker: in some cases "any logged clause passed as
+  `verified-smt`" ([#11248](https://github.com/Z3Prover/z3/pull/11248),
+  "Motivation").
 - **Front ends and glue:** we found a soundness bug in Frama-C/WP's
   byte-level memory model (`void *` arithmetic), and found that WP reports
   a Rocq proof ending in `Admitted.` (Rocq's command for accepting an
@@ -2027,8 +2039,9 @@ have tested for which Csmith cannot find wrong-code errors" (Yang et al.,
 Fonseca et al. found 16 bugs in three verified distributed systems, but
 none in the verified protocols despite "more than eight months" of
 searching, while mature unverified systems had many protocol bugs. The
-bugs they did find came from violated assumptions, "mostly at the
-interface of verified and unverified components" (EuroSys 2017, above).
+bugs they did find came from violated assumptions; "the identified bugs
+occur at the interface between verified and other components" (EuroSys
+2017, above, Introduction).
 
 **Ways to counter tool bugs**, roughly from cheapest to strongest:
 
@@ -2062,7 +2075,8 @@ interface of verified and unverified components" (EuroSys 2017, above).
     affected both. Lean's `lake comparator --paranoid` runs several
     independently written kernels (see [Lean](#lean));
   - fully independent checkers. Metamath's main database is checked in
-    CI by six verifiers (in C, C++, Rust (two), Java, and Python),
+    CI by five verifiers (in C, C++, Rust (two), and Java; its "Verify
+    using" jobs),
     because "using multiple verifiers counters the risk that a verifier
     might have a defect in its implementation"; they're "written by
     different people in different languages", so all of them would have
@@ -2106,15 +2120,17 @@ appear.
 
 - The Cooperating Proof Calculus, cvc5's native and most complete format
   ([docs](https://cvc5.github.io/docs/latest/proofs/output_cpc.html)). Its
-  rules are formally defined in Eunoia, a logical framework (`Cpc.eo` in
-  the cvc5 repository).
+  rules are formally defined in Eunoia, a logical framework (under
+  `proofs/eo/cpc` in the cvc5 repository, per the docs).
 - **Written by:** [cvc5](#cvc5) (`--dump-proofs --proof-format-mode=cpc`;
   `--proof-granularity=dsl-rewrite` for full detail).
 - **Read by:** [Ethos](#ethos) and [Logos](#logos); lean-smt
   [replays](#reconstruction-in-proof-assistants) it in Lean.
 - Unsupported steps appear as explicit `trust` steps, which checkers
-  report (Ethos says `incomplete` rather than `correct`). The docs say
-  cvc5's CI requires proofs from its "safe" builds to have none.
+  report: "ethos will return the output incomplete if any trust step is
+  used in the proof". The docs say Logos "targets the fragment of CPC
+  that is used by safe builds of cvc5" (`./configure.sh safe`); rules
+  used by non-safe builds are outside it.
 - In our test, it was the only format that was both complete and
   independently checked on all our goals; see
   [our measurements](#our-measurements).
@@ -2144,7 +2160,7 @@ appear.
 
 - The Logical Framework with Side Conditions, an older cvc5 (and CVC4)
   format, checked by `lfscc` ([repository](https://github.com/cvc5/LFSC),
-  BSD). **Inactive: the checker was last updated 2023-09-14.** cvc5's
+  BSD). **Inactive: the checker's last commit was 2023-09-14.** cvc5's
   proof documentation now describes [CPC](#cpc) and [Alethe](#alethe),
   so I think LFSC is legacy. In our test, cvc5 wrote LFSC for 32 of 33
   goals, but all contained trusted steps.
@@ -2160,7 +2176,8 @@ appear.
   checker. In our test Z3 produced them for 31 of 33 goals.
 - **Proof logs** (Z3 4.12 and later, with its newer `sat.euf` core): a
   sequence of `assume`, `infer`, and `del` clauses with hints. Z3 checks
-  them itself (`solver.proof.check`), partly by calling the SMT solver
+  them itself (`solver.proof.check=true`, which the guide calls
+  "self-validation"), partly by calling the SMT solver
   again, so that isn't independent. A merged 2026 pull request adds
   clause-proof checking in F\* with verified elaboration
   ([#11264](https://github.com/Z3Prover/z3/pull/11264)), and there's a
@@ -2174,7 +2191,8 @@ appear.
   simple. The SAT Competition doesn't count an "unsatisfiable" answer as
   solved unless a checker accepts its proof, and DRAT was its only
   accepted format until a change announced in 2023
-  ([Pollitt, Fleury, and Biere, 2023](https://cca.informatik.uni-freiburg.de/papers/PollittFleuryBiere-MBMV23.pdf)).
+  ([Pollitt, Fleury, and Biere, 2023](https://cca.informatik.uni-freiburg.de/papers/PollittFleuryBiere-MBMV23.pdf),
+  Introduction and footnote 1).
 - **Written by:** SAT solvers such as CaDiCaL.
 - **Read by:** [drat-trim](https://github.com/marijnheule/drat-trim) (MIT;
   checks DRAT and converts it to LRAT) and
@@ -2201,8 +2219,11 @@ appear.
   [Lean](#lean) whose soundness is *proved* in Lean against a Lean
   formalization of SMT-LIB semantics; its README says there are "no
   `sorry`s in the soundness proof or its dependencies". It covers proofs
-  from cvc5's "safe" builds (cvc5 1.4 or later), and it documents where its
-  semantics differs from full SMT-LIB (e.g., arrays). This is the strongest
+  from cvc5's "safe" builds ([CPC](#cpc) docs); cvc5 1.4.0's release
+  notes say it "Added support for checking CPC proofs with **Logos**"
+  ([releases](https://github.com/cvc5/cvc5/releases)). Its README
+  documents where its semantics differs from full SMT-LIB (e.g., "arrays
+  are almost-constant maps"). This is the strongest
   assurance for SMT results I found.
 
 #### Carcara
@@ -2284,16 +2305,18 @@ Storage cost decides which records you can keep and publish. Broad
 ranges, from our data and published reports:
 
 - **Result caches:** tens of bytes per goal (WP's entries are about 60
-  bytes).
+  bytes in this repository's WP caches).
 - **Sessions and scripts:** kilobytes per function.
 - **SMT certificates for small functions:** tens to hundreds of KB per
   goal, around 1 to 10 times the goal's size ([ours](#our-measurements)).
   They compress well (about 5 times with gzip).
 - **SAT certificates for hard problems:** gigabytes to terabytes. A 2022
   SAT Competition instance had a 21 GB DRAT proof (70 GB as LRAT)
-  ([Pollitt, Fleury, and Biere, 2023](https://cca.informatik.uni-freiburg.de/papers/PollittFleuryBiere-MBMV23.pdf)),
+  ([Pollitt, Fleury, and Biere, 2023](https://cca.informatik.uni-freiburg.de/papers/PollittFleuryBiere-MBMV23.pdf),
+  Table 1),
   and the proof that the packing chromatic number of the infinite square
-  grid is 15 used 34 TB of compressed DRAT (122 TB of LRAT)
+  grid is 15 used 34 TB of compressed DRAT (122 TB of uncompressed LRAT;
+  §5)
   ([arXiv 2301.09757](https://arxiv.org/abs/2301.09757)). These are
   extreme math problems, not typical program goals.
 
@@ -2345,7 +2368,7 @@ unchanged goal isn't sent to a prover again:
   a procedure. In eight recorded editing sessions, basic caching cut
   verification time by "more than an order of magnitude for many
   sessions", fine-grained caching cut it further, and caching helped
-  responsiveness more than running several solvers in parallel.
+  responsiveness more than running several solvers in parallel (§5).
 - **Proof-assistant projects** do the same at file or declaration level.
   iCoq (Celik, Palmskog, and Gligoric, ASE 2017,
   [IEEE](https://ieeexplore.ieee.org/document/8115630)) tracks
@@ -2390,8 +2413,10 @@ and robust:
   `get-unsat-core` command.
 - **[Alt-Ergo](#alt-ergo)** 2.4.3 can save the axioms and predicates it
   used in a `.used` file (`--save-used-context`) and later replay with
-  just those (`--replay-used-context`). Its unsat-core support is marked
-  "experimental", and works only with its default Tableaux SAT solver
+  just those (`--replay-used-context`), per `alt-ergo --help`. Its
+  unsat-core support is marked "Experimental", and its default Tableaux
+  SAT solver "is the only one compatible with model, interpretation and
+  unsat-core generation"
   ([Try Alt-Ergo](https://try-alt-ergo.ocamlpro.com/index.html)).
 
 ### Proof-assistant build files
@@ -2401,8 +2426,9 @@ Proof assistants compile proof sources into checked binary files: Rocq
 download cache; e.g., Lean's Mathlib library provides `lake exe cache get`
 to download compiled Mathlib files instead of building them
 ([Mathlib install guide](https://leanprover-community.github.io/install/project.html)).
-Lean's `lean4checker` (**archived on GitHub**; newer Lean toolchains have
-a `leanchecker` command) replays the declarations in `.olean` files
+Lean's `lean4checker` (**archived on GitHub**; its README says it "is
+now distributed as `leanchecker` with every Lean toolchain (starting
+from v4.28.0)") replays the declarations in `.olean` files
 through the kernel to detect tampering; its documentation says it's "not
 an external verifier".
 
@@ -2449,18 +2475,21 @@ well supported:
   changes needed months (see [Frama-C](#frama-c)); s2n needed three manual
   proof updates in a year (see [SAW](#saw)). In 2025 interviews with 30
   verification practitioners, 12 of the 29 analyzed raised proof
-  maintenance and 8
+  maintenance ("Proof maintenance is an open issue that a lot of
+  interviewees addressed (12/29)") and 8
   complained of proof instability ("you slightly tweak a definition, then
   you have random proofs breaking CI"); the authors found a "consensus
   that verification efforts should target 'frozen' code rather than
   evolving software", and call that a major barrier (Brugger, Denis, and
   Müller, [arXiv 2510.20514](https://arxiv.org/abs/2510.20514)). The more
   hopeful data: several deployed projects report that re-verification
-  costs much less than the original (for seL4, a large new feature cost
-  less than 10% of the initial effort; for iFACTS, small changes
-  re-verified in seconds versus 3 hours initially), though the survey's
-  authors note that information on maintenance was hard to find (Huang et
-  al., [arXiv 2301.02206](https://arxiv.org/abs/2301.02206), §8).
+  costs much less than the original (for seL4, "adding a significant
+  feature ... would cost 1.5 to 2 p/y", against about 20.5 person-years
+  for the functional correctness proof, §7.10; for iFACTS, where "a
+  single proof run took 3 hours", "re-verification of small changes can
+  take only seconds", §7.22), though the survey's authors say "It has
+  been difficult to find information on updates" (§8.1) (Huang et al.,
+  [arXiv 2301.02206](https://arxiv.org/abs/2301.02206)).
 
 ## Closed source tools
 
@@ -2493,9 +2522,11 @@ Evolution from Limmat to Nanosat", ETH Zürich TR 444, 2004,
   correctness of concurrent access of global variables shared across
   tasks". (MathWorks sells Ada analysis as separate Polyspace products.)
 - **TrustInSoft Analyzer** (<https://www.trust-in-soft.com/>): its vendor
-  claims sound, exhaustive analysis of C, C++, and Rust. TrustInSoft began
+  claims "Sound and exhaustive analysis, zero false negatives" for C, C++,
+  and Rust. TrustInSoft began
   in 2013 as a spin-off of CEA, Frama-C's developer
-  ([FM 2019 tutorial](https://nikolai-kosmatov.eu/publications/tutorial_2019_10_10_fm2019.pdf)).
+  ([FM 2019 tutorial](https://nikolai-kosmatov.eu/publications/tutorial_2019_10_10_fm2019.pdf),
+  slide "Frama-C Historical Context": "2013: CEA Spin-off TrustInSoft").
 - **CompCert** (AbsInt and INRIA,
   [LICENSE](https://github.com/AbsInt/CompCert/blob/master/LICENSE)): a
   verified C compiler, non-commercial unless licensed (some files are
@@ -2514,12 +2545,13 @@ Evolution from Limmat to Nanosat", ETH Zürich TR 444, 2004,
   applications in academia", with commercial licenses sold separately.
 - **nuXmv** (<https://nuxmv.fbk.eu/>): "a new symbolic model checker for
   the analysis of synchronous finite-state and infinite-state systems",
-  distributed as binaries that "can be used only for non-commercial or
-  academic purposes".
+  "currently licensed in binary form, for non-commercial or academic
+  purposes".
 - **FDR** (<https://cocotec.io/fdr/>): "The CSP Refinement Checker", which
-  checks designs written in the process algebra CSP. It's "only freely
-  available for academic teaching and research purposes" and otherwise
-  sold commercially ([licensing](https://cocotec.io/fdr/licensing.html));
+  checks designs written in the process algebra CSP. Its download notice
+  says it's "only freely available for academic teaching and research
+  purposes", and it's otherwise sold commercially
+  ([licensing](https://cocotec.io/fdr/licensing.html));
   its front end has been open-sourced.
 
 ## Large-scale efforts
@@ -2723,7 +2755,8 @@ readers know they weren't forgotten.
   2026-12-04): "a specification language integrated with support tools
   and a theorem prover" from SRI (its README).
 - **Event-B and Rodin** (<https://sourceforge.net/projects/rodin-b-sharp/>;
-  Eclipse Public License; last update 2026-07-26): Rodin is a toolset
+  the project page lists the Common Public License 1.0 and Eclipse Public
+  License; last update 2026-07-26): Rodin is a toolset
   for the "Event-B formal method and provides natural support for
   refinement and mathematical proof" (its project page). *Refinement*
   here means proving that each more detailed model preserves the
@@ -2735,12 +2768,13 @@ readers know they weren't forgotten.
 - **Ivy** (<https://github.com/kenmcmil/ivy>; GitHub reports a
   nonstandard license; last push 2026-11-02): "a
   research tool intended to allow interactive development of protocols
-  and their proofs of correctness" (its README).
+  and their proofs of correctness" (its GitHub description).
 - **SPARK** (<https://github.com/AdaCore/spark2014>; GPL-3.0; last push
   2026-12-04): "a programming language and a set of verification tools
   designed to meet the needs of high-assurance software development",
   based on Ada ([SPARK User's
-  Guide](https://docs.adacore.com/spark2014-docs/html/ug/en/introduction.html)).
+  Guide](https://docs.adacore.com/spark2014-docs/html/ug/en/introduction.html),
+  §2).
   It's for Ada, not C or Rust, but Ada is also used for low-level,
   performance-sensitive code, and SPARK's prover is built on the same
   stack as several C and Rust tools here: GNATprove "can call other
@@ -2794,7 +2828,8 @@ what each can do:
 - **SV-COMP** (International Competition on Software Verification):
   <https://sv-comp.sosy-lab.org/>. Annual head-to-head results for
   automatic verifiers, mainly for C, on a public benchmark set; the 2026
-  results are published. It's the best comparison of the automatic C
+  results are published (its home page lists the 2026 edition's
+  "Verification" and "Validation" results). It's the best comparison of the automatic C
   tools, though its properties (reachability, memory safety, overflow,
   termination, races) are simpler than full specs.
 - **Rust standard library verification challenge:**
@@ -2866,8 +2901,9 @@ These report what using verification tools in practice was like:
   ([arXiv 2510.20514](https://arxiv.org/abs/2510.20514)). Interviews with
   30 practitioners about what helps and hinders deductive verification:
   expertise, proof maintenance, solver instability, and control over
-  automation, with recommendations. Several interviewees expected AI to
-  "change the cost-benefit landscape".
+  automation, with recommendations. Eight of 29 looked forward to AI for
+  specification and proof generation; one said it could "change the
+  cost-benefit landscape".
 - **Zakharov, Novikov, and Shchepetkov, "Klever: Verification Framework
   for Critical Industrial C Programs"**, arXiv 2309.16427, 2023:
   <https://arxiv.org/abs/2309.16427>. On applying model checkers to large C
@@ -2939,5 +2975,10 @@ repository's license file or package metadata, activity via the GitHub
 API, and capabilities against each tool's own documentation or a paper
 about it. Paywalled papers were read in full from copies David obtained;
 the links go to their official pages. Where a claim rests on weaker
-evidence, the text says so. Tools change quickly, so recheck details
-before relying on them.
+evidence, the text says so. We keep local copies of every cited source,
+plus GitHub release and contributor data recorded on 2026-12-06, so
+claims can be rechecked without network access; we can't redistribute
+some of them, so they aren't published with this document. Quotes and
+section or table numbers are there so you can find each claim in its
+source quickly. Tools change quickly, so recheck details before relying
+on them.
