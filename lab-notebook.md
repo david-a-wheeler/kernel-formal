@@ -1765,3 +1765,86 @@ model is experimental (we found one soundness bug in it already); the
 spec restated with `off(k)` should get human review, since that's what
 the proof means. `prove.sh` isn't in `make all`, since the
 `align_mask` proof alone takes about 3 minutes.
+
+### 2026-12-05 21:30: related work, verified zlib
+
+The kernel includes a copy of zlib, so we asked whether anyone has
+verified zlib. David asked me to look for a proof of zlib's C code (he
+thought that unlikely) or a Lean implementation (slightly more
+likely). I searched the web and read the primary sources (the
+repositories' READMEs and one blog post), treating page contents as
+data. Findings:
+
+- **lean-zip** (<https://github.com/kim-em/lean-zip>; fork
+  <https://github.com/ejgallego/lean-zip>). A pure-Lean 4 DEFLATE
+  encoder and decoder supporting zlib (RFC 1950), gzip (RFC 1952), and
+  raw DEFLATE (RFC 1951), Apache-2.0. It's a *reimplementation*, not
+  zlib's C code. Main theorem `zlib_decompressSingle_compress`:
+  decompressing `compress`'s output returns the original data for every
+  input and level; underneath, `inflate (deflateRaw data level) = .ok
+  data`. The README claims over 1,100 theorems in about 32k lines under
+  `Zip/Spec/`, no `sorry`, and CI that rechecks proofs on every change;
+  CRC-32 and Adler-32 implementations are also proved equal to their
+  specs. It says: "both the implementation, and the verification, are
+  written entirely by loosely supervised AIs" (agents opened PRs that
+  couldn't merge unless the round-trip proof passed; history kept at
+  tag `pre-split`). VeriLib describes it as autoformalized from zlib by a
+  general-purpose AI. The trusted base is the Lean runtime plus four
+  small C primitives (each with a pure-Lean reference body the proofs
+  cover; "the C is trusted to match them"). System zlib is used only in
+  a dev-only conformance package (via <https://github.com/kim-em/lean-zlib>,
+  thin FFI bindings) for differential testing. Self-reported speed is
+  competitive with miniz_oxide (e.g., level 6 on the 212 MB Silesia
+  corpus: 4.57 s versus 5.77 s, smaller output) but behind C+SIMD
+  libdeflate; decoding trails C decoders by about 1.45x. Limits it
+  states: whole-buffer only (no streaming), compressed output isn't a
+  stable API, more memory than miniz_oxide, levels above 10 act as 10,
+  1 GiB default output bound. The README names the owner only as
+  `kim-em`; I believe that's Kim Morrison (Lean FRO), but didn't
+  verify it.
+- **Independent fuzzing of lean-zip**: Kiran, "Lean proved this program
+  was correct; then I found a bug", 2026-04-13
+  (<https://kirancodes.me/posts/log-who-watches-the-watchers.html>).
+  Fuzzing a copy with proofs and C bindings removed (about 105 million
+  executions) found no memory errors in the proved code. It found a
+  heap buffer overflow in the Lean runtime (`lean_alloc_sarray`: a size
+  near the integer maximum wraps, triggered by a 156-byte crafted ZIP
+  via `lean_io_prim_handle_read`; affects all Lean 4 versions then, fix
+  pending), and an out-of-memory denial of service in the *unproved*
+  ZIP archive parser (`readExact` in `Archive.lean` trusts the header's
+  size field). Conclusion: "Verification works where it is applied."
+  The same lesson as ours: proofs cover what the spec asks and nothing
+  more, and the trusted base matters.
+- **fvzlib** (<https://github.com/peterallenwebb/fvzlib>), the only
+  effort I found on zlib's actual C code. Targets zlib 1.4 (tag `v1.4`,
+  commit `99623ef7...`), x86-64 Linux, using VST in Rocq against
+  CompCert Clight semantics (Rocq 9.2.0, CompCert 3.18, VST 2.17). Status
+  dated 2026-12-02 (very new; 0 stars). Done: `adler32.c`, one of 15
+  library files; its five functions are proved memory-safe and to
+  return what the manual promises (`adler32_z` only after a patch), with
+  cost bounds. Finding F0001: `adler32` with a NULL buffer and length 1
+  reads through NULL, against the manual. Mutation testing: of 525
+  mutants, 521 break a proof and 4 are explained. Not done: the other
+  14 files; termination of the shipped code; other undefined behavior;
+  the compiled library. Milestone 2 (an inflate reference model) has
+  begun: a decoder proved to match a DEFLATE format relation from RFC
+  1951, but nothing yet about `uncompr.c`. `inflate.c`, `infback.c`, and
+  `inffast.c` use `goto`, which VST can't verify directly; the plan is a
+  transformation with an unproved equivalence. No outside review yet.
+- **Older or partial work.** Frama-C blog, "Formally verifying zlib"
+  (2012-12-06, <https://www.frama-c.com/2012/12/06/Formally-verifying-zlib.html>):
+  a plan to show zlib's decompressor resists malicious input (safety),
+  not full correctness. Senjak and Hofmann (LMU Munich), an
+  implementation of Deflate in Coq. Rust crates with partial Lean
+  proofs: <https://github.com/conjectures-io/conjectures-deflate> (LZ77
+  parsers proved in Lean; Huffman and framing only tested) and
+  `dmytro-yemelianov/deflated` (a Lean model of decoding, no refinement
+  proof to the Rust). I only read search summaries of these, not the
+  sources.
+
+So: I found no complete proof of zlib's C code. The best-known "Lean
+proof of zlib" is lean-zip, which proves a Lean reimplementation, not
+the kernel's C. For kernel
+work, a proved model like lean-zip's could serve as the spec for
+proving the C (as fvzlib plans with its own model). Search time: about
+10 minutes.
