@@ -2122,3 +2122,15 @@ the tools neutrally (e.g., "shares Frama-C/WP's Why3 back end"). I also
 added a one- or two-sentence introduction to each category and grouping
 section, for readers new to formal methods. Individual tool entries
 already open with a "What it does" bullet, so I didn't add leads to them.
+
+### 2026-12-06 10:40 to 10:52: more kinds of automatic provers
+
+David pointed out that "Back ends" listed only SMT solvers as automatic
+provers. Added "Automated theorem provers" (Vampire, E, Zipperposition,
+and the others Why3 can call, plus Isabelle's Sledgehammer, which
+reconstructs ATP proofs so its kernel checks them) and "SAT, Horn-clause,
+and specialized solvers" (CaDiCaL and Kissat via Kani/CBMC; Spacer,
+Eldarica, and Golem for invariant inference; Gappa for floating point).
+Also renamed "Proof assistants" to "Interactive proof assistants", at
+David's suggestion, to stress that they're for creating proofs
+interactively, and grouped the back ends by kind in the intro.

@@ -54,8 +54,10 @@ checked.
     [Viper](#viper), [Boogie](#boogie)
   - [SMT solvers](#smt-solvers): [Z3](#z3), [cvc5](#cvc5),
     [Alt-Ergo](#alt-ergo), [veriT](#verit)
-  - [Proof assistants](#proof-assistants): [Rocq](#rocq), [Lean](#lean),
-    [Isabelle](#isabelle)
+  - [Automated theorem provers](#automated-theorem-provers)
+  - [SAT, Horn-clause, and specialized solvers](#sat-horn-clause-and-specialized-solvers)
+  - [Interactive proof assistants](#interactive-proof-assistants):
+    [Rocq](#rocq), [Lean](#lean), [Isabelle](#isabelle)
 - [Large-scale efforts](#large-scale-efforts): [&Atlas](#atlas)
 - [Trusting proofs](#trusting-proofs):
   [tool bugs and how to counter them](#tool-bugs-and-how-to-counter-them),
@@ -1130,7 +1132,10 @@ categories above, or are inactive:
 
 Most front ends above don't prove anything themselves: they turn code
 and specs into logical formulas and hand those to the general-purpose
-provers below. Their licenses matter because a tool's whole chain must be
+provers below. Verification platforms sit in between and generate the
+formulas; automatic provers (SMT solvers, automated theorem provers, and
+other solvers) try to prove them with no human help; and interactive
+proof assistants check proofs that a human or AI writes. Their licenses matter because a tool's whole chain must be
 acceptable.
 
 ### Verification platforms
@@ -1205,11 +1210,70 @@ either finds a counterexample or shows there's none, with no human help
 - <https://www.verit-solver.org/>. BSD. It's the original producer of [Alethe](#alethe) proofs, and
   [Isabelle](#isabelle) can replay them.
 
-### Proof assistants
+### Automated theorem provers
+
+Automated theorem provers (ATPs) are also fully automatic, but they're
+built for first-order logic with quantifiers (some also handle
+higher-order logic), not for built-in theories such as integer
+arithmetic and bit vectors. Program verification goals are usually heavy
+in arithmetic and bit vectors, so I think SMT solvers do most of the
+work there; ATPs help most on goals that are mainly quantified reasoning
+over axiomatized definitions. They share a standard problem format and
+library, [TPTP](https://www.tptp.org/).
+
+- **Where they're used:** [Why3](#why3) can call Vampire, E (as
+  "Eprover"), SPASS, iProver, Princess, Beagle, Zenon, Zenon Modulo, and
+  Metis, among others
+  ([Why3's prover list](https://gitlab.inria.fr/why3/why3/-/blob/master/share/provers-detection-data.conf)).
+  [Isabelle](#isabelle)'s Sledgehammer runs ATPs (e.g., E, SPASS,
+  Vampire, and Zipperposition) and SMT solvers in parallel on a goal;
+  "For each successful prover, Sledgehammer gives a one-line Isabelle
+  proof", which Isabelle's kernel then checks
+  ([Sledgehammer manual](https://isabelle.in.tum.de/doc/sledgehammer.pdf)).
+  That's a good pattern for trust: the ATP finds the proof, but you don't
+  have to trust it.
+- **Vampire:** <https://github.com/vprover/vampire>. BSD-3-Clause
+  ([LICENCE](https://github.com/vprover/vampire/blob/master/LICENCE)).
+  Active.
+- **E:** <https://github.com/eprover/eprover>. both GPL-2.0-or-later and
+  LGPL-2.1-or-later (its `COPYING` file). Active.
+- **Zipperposition:** <https://github.com/sneeuwballen/zipperposition>.
+  BSD-2-Clause. A higher-order prover; last push 2026-10-26.
+
+### SAT, Horn-clause, and specialized solvers
+
+Some tools use other kinds of automatic solvers:
+
+- **SAT solvers** decide pure Boolean formulas. Bounded model checkers
+  reduce programs to SAT: [Kani](#kani) passes its choice of MiniSat,
+  CaDiCaL (the default), or Kissat to its CBMC engine
+  ([Kani attributes](https://github.com/model-checking/kani/blob/main/docs/src/reference/attributes.md)).
+  CaDiCaL (<https://github.com/arminbiere/cadical>) and Kissat
+  (<https://github.com/arminbiere/kissat>) are MIT-licensed and active.
+  SAT solvers can write [DRAT and LRAT](#drat-and-lrat) certificates.
+- **Constrained Horn clause (CHC) solvers** find loop invariants
+  automatically, which is how some model checkers prove unbounded
+  properties. [SeaHorn](#seahorn-and-smack)'s "main back-end solver is
+  [Spacer](https://github.com/Z3Prover/z3/tree/master/src/muz/spacer)",
+  part of [Z3](#z3) ([README](https://github.com/seahorn/seahorn)). Others
+  include Eldarica (<https://github.com/uuverifiers/eldarica>, BSD) and
+  Golem (<https://github.com/usi-verification-and-security/golem>, MIT),
+  and they're compared annually in [CHC-COMP](https://chc-comp.github.io/).
+- **Specialized provers** handle domains general solvers struggle with.
+  E.g., Why3 can call Gappa, "a tool intended to help verifying and
+  formally proving properties on numerical programs dealing with
+  floating-point or fixed-point arithmetic"
+  ([Gappa](https://gappa.gitlabpages.inria.fr/)), as well as COLIBRI and
+  MetiTarski.
+
+### Interactive proof assistants
 
 A proof assistant (or interactive theorem prover) checks proofs that a
-human or AI writes step by step. It can prove things automated solvers
-can't, and every proof is checked by a small, trusted kernel.
+human or AI writes step by step. It's designed for creating proofs
+interactively, not for finding them automatically, though most include
+some automation and can call automatic provers (e.g., Sledgehammer). It
+can prove things automated solvers can't, and every proof is checked by a
+small, trusted kernel.
 
 #### Rocq
 
