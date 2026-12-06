@@ -2194,3 +2194,14 @@ ACSL, separation logic, aliasing, lemma functions, ownership, unwinding,
 MIR, WhyML, Pearlite, ghost code, axioms, extraction, harnesses, unsat
 cores, `Admitted`, vacuous proofs, tactics, and SMT-LIB. Rewrapped the
 affected paragraphs; the number of list items is unchanged.
+
+### 2026-12-06 11:36 to 11:52: design-level tools
+
+Added a "Design-level tools" section to `tool-alternatives.md`: TLA+
+(MIT; TLC and TLAPS; AWS's CACM 2015 experience, including its stated
+limit that nothing checks code against the spec), SPIN (BSD-3-Clause;
+embedded `c_code` and the old, unlicensed Modex extractor; McKenney's
+2007 LWN article on verifying QRCU with Promela), and the Linux kernel
+memory model with herd7 (in-tree; litmus tests in a small C fragment;
+its documented limits, starting with compiler optimizations). Linked it
+from the Summary's concurrency bullet and the concurrency paragraph.

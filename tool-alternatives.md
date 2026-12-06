@@ -60,6 +60,9 @@ checked.
     solvers](#sat-horn-clause-and-specialized-solvers)
   - [Interactive proof assistants](#interactive-proof-assistants):
     [Rocq](#rocq), [Lean](#lean), [Isabelle](#isabelle)
+- [Design-level tools](#design-level-tools): [TLA+](#tla),
+  [SPIN](#spin),
+  [kernel memory model](#the-linux-kernel-memory-model-and-herd7)
 - [Trusting proofs](#trusting-proofs):
   [tool bugs and how to counter them](#tool-bugs-and-how-to-counter-them),
   [certificates](#proof-certificates) ([CPC](#cpc), [Alethe](#alethe),
@@ -123,7 +126,9 @@ evidence.
   programs at all, and found *unsoundness* (missed races) in leading
   ones (see [Goblint](#ikos-mopsa-and-goblint)). Practical kernel work
   means picking sequential pieces and stating assumptions about
-  concurrency.
+  concurrency. For concurrent *designs*, model checkers such as TLA+ and
+  SPIN, and the kernel's own memory model, can help (see
+  [design-level tools](#design-level-tools)).
 - **Tools have bugs, and specs have mistakes.** Proof tools, even proof
   assistant kernels, have had *soundness* bugs (bugs that let them
   "prove" something false), yet in the studies I found, verified code
@@ -232,8 +237,9 @@ does) or using one of the few concurrency-capable tools: [VeriFast](#verifast),
 framework for proving concurrent programs) for proofs;
 [CBMC](#cbmc) and [ESBMC](#esbmc) within bounds; and race detectors such
 as [Goblint](#ikos-mopsa-and-goblint), whose real-world limits are
-discussed there. See also the notebook's "Limits: concurrent code"
-section.
+discussed there. [Design-level tools](#design-level-tools) can check
+concurrent algorithms and memory ordering, though not the code itself.
+See also the notebook's "Limits: concurrent code" section.
 
 **Kernel and curl specifics.** The kernel is GNU C (statement expressions,
 `typeof`, inline assembly, attributes) and huge, so a tool must parse GNU C
@@ -1417,6 +1423,97 @@ small, trusted kernel.
   main code base BSD-style; Isabelle2026 came out in October 2026. Used by
   seL4 and [AutoCorres2](#autocorres2); its `smt` method
   [replays](#reconstruction-in-proof-assistants) Z3 and veriT proofs.
+
+## Design-level tools
+
+The tools above check code. These instead check a *model*: a separate,
+simplified description of an algorithm or protocol, written in the
+tool's own language. A model checker then explores every reachable
+state of the model (its *state space*), usually for small
+configurations (e.g., two or three threads), looking for a violated
+assertion or property. This is how people most often verify concurrent
+and distributed designs, which code-level tools mostly can't handle (see
+[What kind of tool is it?](#what-kind-of-tool-is-it)). The catch: unless
+something links the model to the code, a correct model doesn't show
+that the code is correct, and the two can drift apart.
+
+### TLA+
+
+- **Links and status:** <https://lamport.azurewebsites.net/tla/tla.html>;
+  tools at <https://github.com/tlaplus/tlaplus> (MIT; v1.8.0 released
+  2026-12-06). The TLAPS proof system is at
+  <https://github.com/tlaplus/tlapm> (BSD-2-Clause; active).
+- **What it does:** you write a specification of a system's possible
+  behaviors in TLA+ (or in PlusCal, a more code-like language translated
+  into TLA+). The TLC model checker exhaustively checks it for small
+  configurations, and TLAPS can prove properties for all
+  configurations. It has no C or Rust support.
+- **Experience:** Newcombe et al., "How Amazon Web Services Uses Formal
+  Methods", CACM 2015 ([DOI](https://doi.org/10.1145/2699417)); quotes
+  here are from their 2014
+  [preprint](https://lamport.azurewebsites.net/tla/formal-methods-amazon.pdf).
+  They used TLA+ on "10 large complex real-world systems", and "in every
+  case TLA+ has added significant value". E.g., for DynamoDB's
+  replication and group-membership system, their table reads "Found 3
+  bugs, some requiring traces of 35 steps". Engineers "have been able to
+  learn TLA+ from scratch and get useful results in 2 to 3 weeks". They
+  also note its limit: they "would like to verify that the executable
+  code correctly implements the high-level specification", but knew of
+  no tools that could do that for systems like theirs.
+
+### SPIN
+
+- **Links and status:** <https://spinroot.com/>;
+  <https://github.com/nimble-code/Spin> (BSD-3-Clause license text; last
+  push 2026-11-03).
+- **What it does:** you write a model in Promela, a C-like modeling
+  language for concurrent processes, and SPIN exhaustively checks it.
+  Its overview says it reports "deadlocks, race conditions" and other
+  errors, and can check "all correctness requirements expressible in
+  linear time temporal logic" (*LTL*, a way to state properties about
+  sequences of events, e.g., "every request eventually gets a reply")
+  ([SPIN overview](https://spinroot.com/spin/what.html)). It has two
+  links to C: Promela models can embed C code fragments
+  ([`c_code`](https://spinroot.com/spin/Man/c_code.html)), and Modex
+  "can be used to mechanically extract verification models from
+  implementation level C code", guided by a user-written test harness
+  ([Modex](https://spinroot.com/modex/)). Modex is old (version 2.10,
+  2017; last push 2025-01-03), and its
+  [repository](https://github.com/nimble-code/Modex) has no license file.
+- **Kernel use:** Paul McKenney's "Using Promela and Spin to verify
+  parallel algorithms" ([LWN, 2007](https://lwn.net/Articles/243851/))
+  shows how to hand-translate kernel concurrency algorithms into Promela,
+  including QRCU (an RCU variant). He calls Promela "a very powerful
+  tool for validating small parallel algorithms" but "not the only
+  tool": his confidence in QRCU came from the Promela validation, a proof
+  of correctness, and stress testing together.
+
+### The Linux kernel memory model and herd7
+
+- **Links and status:** the model is in the kernel tree,
+  [`tools/memory-model/`](https://github.com/torvalds/linux/tree/master/tools/memory-model);
+  the herd7 tool that runs it is part of
+  <https://github.com/herd/herdtools7> (mostly CeCILL-B, per its
+  `LICENSE.txt`; active). The model is described in Alglave, Maranget,
+  McKenney, Parri, and Stern, "Frightening Small Children and
+  Disconcerting Grown-ups: Concurrency in the Linux Kernel", ASPLOS 2018
+  ([DOI](https://doi.org/10.1145/3173162.3177156)).
+- **What it does:** the Linux kernel memory model (LKMM) formally defines
+  which orderings of memory accesses the kernel's weak memory model
+  allows (see [What kind of tool is it?](#what-kind-of-tool-is-it)). You
+  write a *litmus test*, a few small threads in "a small fragment of the
+  full C language" using kernel primitives such as `READ_ONCE()` and
+  `smp_store_release()`, plus a question about a final state; herd7
+  "exhaustively explores the state space of small litmus tests" to say
+  whether that state can happen (the model's
+  [README](https://github.com/torvalds/linux/blob/master/tools/memory-model/README)).
+  Kernel 7.3.7's tree includes 36 example tests.
+- **Why it matters here:** it's the formal tool kernel developers already
+  use for memory-ordering questions, such as whether a barrier is
+  needed. It checks small extracted snippets, not whole kernel
+  functions, and its documentation lists limitations, starting with
+  "Compiler optimizations are not accurately modeled"
+  ([litmus-tests.txt](https://github.com/torvalds/linux/blob/master/tools/memory-model/Documentation/litmus-tests.txt)).
 
 ## Trusting proofs
 
