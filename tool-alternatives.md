@@ -39,44 +39,64 @@ before relying on any detail.
 
 ## What kind of tool is it?
 
-The tools below use very different techniques, and the technique largely
-determines the serious limits. In brief:
+Formal methods tools use mathematics to show that a program has a
+property for *every* possible input and execution, not just the ones a
+test happened to try. They use very different techniques, and the
+technique largely determines the serious limits.
+
+The first two kinds are the ones I'm most interested in, because they
+can prove *arbitrary* properties (including "it computes the right
+answer") of code with loops:
 
 - **Deductive verification** (Frama-C/WP, Creusot, Verus, VeriFast,
-  Prusti, CN, and others). You write a specification (preconditions,
-  postconditions) and the tool generates proof goals for solvers or a
-  proof assistant. It proves results for *all* inputs and any number of
-  loop iterations, but *every loop needs a loop invariant*, which is
-  often the hardest part. AI help with invariants is a big part of what
+  Prusti, CN, and others). You write a specification (preconditions and
+  postconditions, usually as special comments or attributes), and the tool
+  turns the code plus spec into logical formulas ("proof goals") for
+  automated solvers or a proof assistant. It proves results for *all*
+  inputs and any number of loop iterations, but *every loop needs a loop
+  invariant* (a fact that holds on every iteration), which is often the
+  hardest part. AI help with specs and invariants is a big part of what
   this repository is testing.
+- **Translation to a proof assistant** (VST, AutoCorres2, RefinedC,
+  Aeneas, hax, rocq-of-rust, CLean). The code becomes a model in a proof
+  assistant (Rocq, Lean, Isabelle, HOL4, or F\*), where you can prove
+  anything you can state, with each step checked by a small trusted
+  kernel. It's the most expressive, with the smallest trusted base for
+  some (foundational) tools, but historically the most expensive in human
+  time. AI may change that; the Binder and zlib `inflate_table()` proofs
+  cited below were largely AI-written.
+
+The other kinds can't prove arbitrary properties (or can't handle
+unbounded loops), but they're often far more automatic, and many
+functions only need what they offer (e.g., "no buffer overflows"). It may
+well be most effective to combine them: e.g., use abstract interpretation
+or a model checker to show the absence of runtime errors broadly, and
+deductive proofs where functional correctness matters.
+
 - **Bounded model checking** (CBMC, ESBMC, Kani, SMACK by default).
   Mostly automatic; it unrolls loops and recursion up to a bound, then
-  asks a SAT or SMT solver. *Serious limit:* by itself, it only checks
-  executions within the bound. That's a complete proof only when the
-  bound covers every possible iteration (e.g., a loop over a fixed-size
-  buffer); otherwise, it's very thorough bug hunting, not a proof. Some
-  of these tools add k-induction or loop contracts to get unbounded
-  proofs. Also, large unrolled programs can be too big for the solver.
+  asks a SAT or SMT solver whether any execution can violate a check.
+  *Serious limit:* by itself, it only checks executions within the bound.
+  That's a complete proof only when the bound covers every possible
+  iteration (e.g., a loop over a fixed-size buffer); otherwise, it's very
+  thorough bug hunting, not a proof. Some of these tools add k-induction
+  or loop contracts to get unbounded proofs. Also, large unrolled
+  programs can be too big for the solver.
 - **Software model checking with abstraction** (CPAchecker, Ultimate,
   SeaHorn). Automatic. It can prove properties without a loop bound by
   finding invariants itself, but on hard programs it may time out or
   answer "unknown". It usually checks simple properties (reachability of
   an error, memory safety), not full functional specs.
 - **Abstract interpretation** (Frama-C Eva, IKOS, MOPSA, Goblint, and the
-  closed Astrée). Automatic, and it scales to large code. It's designed to
-  report *every* possible runtime error of the kinds it checks, so a clean
-  result proves their absence. *Limits:* false alarms (sometimes many) that
-  someone must triage, and it proves the absence of runtime errors, not
-  that the code does the right thing.
-- **Translation to a proof assistant** (VST, AutoCorres2, RefinedC,
-  Aeneas, hax, rocq-of-rust, CLean). The code becomes a model in Rocq,
-  Lean, Isabelle, HOL4, or F\*, where you can prove anything you can
-  state. It's the most expressive, with the smallest trusted base for some
-  (foundational) tools, but historically the most expensive in human time.
-  AI may change that.
+  closed Astrée). Automatic, and it scales to large code. It runs the
+  program on approximate values (e.g., "an integer between 0 and 255")
+  and is designed to report *every* possible runtime error of the kinds it
+  checks, so a clean result proves their absence. *Limits:* false alarms
+  (sometimes many) that someone must triage, and it proves the absence of
+  runtime errors, not that the code does the right thing.
 - **Symbolic execution for testing** (KLEE, Crux-MIR). It explores many
-  paths automatically, but it's bug finding, not proof, unless every path
-  is covered.
+  paths automatically with symbolic inputs, but it's bug finding, not
+  proof, unless every path is covered.
 
 **Concurrency is a limit almost everywhere.** Most tools below handle only
 sequential code. The kernel is heavily concurrent (interrupts, RCU,
@@ -94,6 +114,10 @@ callbacks and I/O. Every tool below needs a human (or AI) to decide what
 the environment of the code under test looks like.
 
 ## C tools
+
+These are front ends that read C source (or the LLVM IR a C compiler
+produces) and check it with one or more of the techniques above; VeriFast
+handles Rust too, so it's here with a pointer from the Rust section.
 
 ### Frama-C (WP, Eva, E-ACSL): what we use
 
@@ -116,10 +140,29 @@ the environment of the code under test looks like.
   byte-level memory model has a `void *` arithmetic soundness bug, and
   its Rocq support needed repair (see the notebook).
 - Kernel uses (good starting points):
-  - VerKer: ACSL specs and proofs for kernel library functions, mostly
-    `lib/string.c` ([repository](https://github.com/evdenis/verker);
+  - The Ivannikov Institute for System Programming of the Russian Academy
+    of Sciences (ISP RAS, Moscow) did the most sustained work. Because
+    WP then couldn't handle kernel idioms such as `container_of` and
+    pointer type reinterpretation, they built **AstraVer**, a
+    Frama-C/Jessie/Why3 toolset for deductive verification of kernel code
+    ([project](https://forge.ispras.ru/projects/astraver)). Their 2018
+    [slides](https://linuxtesting.org/downloads/20180628-ssas-khoroshilov-astraver.pdf)
+    describe proving Astra Linux's custom Linux Security Module (parsec,
+    about 3,000 lines) free of runtime errors and compliant with its
+    formal security policy model, assuming the rest of the kernel meets
+    its specs and no concurrent access to data; they also show a kernel
+    bug their work found (`clean_sort_range()` in `kernel/range.c`, fixed
+    in 2010). Mandrykin and Khoroshilov,
+    ["Towards Deductive Verification of Concurrent Linux Kernel Code with Jessie"](https://www.ispras.ru/en/publications/towards_deductive_verification_of_concurrent_linux_kernel_code_with_jessie.pdf),
+    discusses extending this to concurrent code, which neither Frama-C
+    nor Why3 then supported.
+  - VerKer (also ISP RAS): ACSL specs and proofs for kernel library
+    functions, mostly `lib/string.c`
+    ([repository](https://github.com/evdenis/verker);
     [Efremov, Mandrykin, and Khoroshilov, ISoLA 2018](https://arxiv.org/abs/1809.00626)).
-    Its README reports 36 of 40 functions proved with WP.
+    The paper fully proved 23 of 26 functions with AstraVer; VerKer has
+    since moved to stock WP, and its README reports 36 of 40 functions
+    proved.
   - Lawall, Nishimura, and Lozi, "Should We Balance? Towards Formal
     Verification of the Linux Kernel Scheduler", SAS 2024
     ([DOI](https://doi.org/10.1007/978-3-031-74776-2_8)): WP on the
@@ -188,7 +231,9 @@ the environment of the code under test looks like.
   - Configurable software model checker for C: predicate abstraction,
     CEGAR, interpolation, and more.
 - Klever: <https://github.com/ldv-klever/klever> (read-only mirror).
-  Apache-2.0. Last push 2026-04.
+  Apache-2.0. Last push 2026-04. Developed by ISP RAS (the same Moscow
+  institute behind AstraVer and VerKer) as part of its Linux Driver
+  Verification work (<http://linuxtesting.org/>).
   - A framework for applying software model checkers to large industrial
     GNU C code; it supports Linux kernel loadable modules and subsystems,
     generating environment models (how the kernel calls a driver).
@@ -338,6 +383,11 @@ the environment of the code under test looks like.
 
 ## Rust tools
 
+These are front ends that read Rust (usually via the compiler's internal
+MIR representation, so they see code after type and borrow checking) and
+check it with one of the techniques above; Rust's ownership rules often
+make proofs easier than for equivalent C.
+
 The Rust standard library verification challenge
 (<https://github.com/model-checking/verify-rust-std>) currently accepts
 Flux, ESBMC, Kani, KMIR, and VeriFast, so those have public evidence on
@@ -468,11 +518,17 @@ real, unsafe-heavy library code.
 
 ## Back ends: solvers, proof assistants, and intermediate languages
 
-Most front ends above don't prove anything themselves; they hand goals to
-these. Their licenses matter because a tool's whole chain must be
+Most front ends above don't prove anything themselves: they turn code
+and specs into logical formulas and hand those to the general-purpose
+provers below. Their licenses matter because a tool's whole chain must be
 acceptable.
 
 ### Intermediate verification platforms
+
+An intermediate verification language is a simple programming language
+with specs, designed to be a translation target: a C or Rust front end
+translates into it, and the platform generates the proof goals and sends
+them to many solvers, so each front end doesn't have to.
 
 - **Why3** (<https://www.why3.org/>): LGPL-2.1 (opam metadata). Sends
   goals to many automatic provers (Alt-Ergo, cvc5, Z3, Vampire, E, and
@@ -486,6 +542,11 @@ acceptable.
 
 ### SMT solvers
 
+An SMT (satisfiability modulo theories) solver is an automatic prover:
+given a logical formula over integers, bit vectors, arrays, and so on, it
+either finds a counterexample or shows there's none, with no human help
+(but it can time out).
+
 - **Z3** (<https://github.com/Z3Prover/z3>): MIT.
 - **cvc5** (<https://github.com/cvc5/cvc5>): modified BSD; can emit
   checkable proof certificates (see this repository's README).
@@ -494,6 +555,10 @@ acceptable.
   is available as `alt-ergo-free` under CeCILL-C, which is what we use.
 
 ### Proof assistants
+
+A proof assistant (or interactive theorem prover) checks proofs that a
+human or AI writes step by step; it can prove things automated solvers
+can't, and every proof is checked by a small, trusted kernel.
 
 - **Rocq** (formerly Coq, <https://github.com/rocq-prover/rocq>):
   LGPL-2.1. Used by Frama-C/WP (interactive goals), VST, RefinedC,
@@ -512,7 +577,8 @@ acceptable.
 
 ## Closed source tools (brief)
 
-These may be good, but I don't think they're acceptable as a required
+These are proprietary tools, some widely used in safety-critical
+industries. These may be good, but I don't think they're acceptable as a required
 dependency for most OSS projects, so I haven't examined them closely.
 Descriptions are from vendor or secondary sources.
 
@@ -532,6 +598,10 @@ Descriptions are from vendor or secondary sources.
   and research institutes), though some parts are MIT.
 
 ## Documents comparing tools
+
+These are surveys, competitions, and side-by-side experiments that
+compare several of the tools above; none is a complete, current
+evaluation for our purposes.
 
 - **Le Blanc and Lam, "Surveying the Rust Verification Landscape"**,
   arXiv 2410.01981, 2024 (a research proposal):
@@ -579,6 +649,9 @@ Descriptions are from vendor or secondary sources.
 
 ## Observations for an eventual evaluation
 
+These are lessons from this survey that I think a real evaluation should
+account for.
+
 - Pick the property first. "No runtime errors" can be largely automatic
   (Eva, CPAchecker/Klever, bounded checkers with full bounds); "does what
   it should" needs deductive or proof-assistant tools and specs.
@@ -590,8 +663,9 @@ Descriptions are from vendor or secondary sources.
 - Concurrency narrows the field to VeriFast, VST, Verus, and Iris-based
   tools for proofs.
 - For the kernel specifically, CPAchecker/Klever has the longest track
-  record for bug finding; Frama-C/WP has the most deductive proofs of
-  kernel C (VerKer, the scheduler work, and this repository); CBMC,
+  record for bug finding; Frama-C (with WP, or ISP RAS's AstraVer) has
+  the most deductive proofs of kernel C (the parsec security module,
+  VerKer, the scheduler work, and this repository); CBMC,
   ESBMC, Goblint, CN, and VeriFast each have kernel case studies; and
   Aeneas/Lean has the one kernel Rust proof I found (Binder). Each
   tool's section cites these, including the problems they reported.
