@@ -263,15 +263,14 @@ correctness.
   - **[RefinedC](#refinedc)** (Rocq and Iris):
     - Strengths: foundational yet automated; after translation its
       automation "takes over to prove user-defined function specs".
-    - Weaknesses: research tool; you need Rocq and Iris expertise; its
-      C semantics omits some C details, per the CN paper.
+    - Weaknesses: research tool; its C semantics omits some C details,
+      per the CN paper.
   - **[AutoCorres2](#autocorres2)** ([Isabelle](#isabelle)):
     - Strengths: BSD; maintained in the Archive of Formal Proofs (with a
       release for Isabelle2026); it produces
       simpler, proved-equivalent abstractions of the C code to reason
       about.
-    - Weaknesses: a C subset that's still expanding; you need Isabelle
-      expertise.
+    - Weaknesses: a C subset that's still expanding.
   - **[CLean](#clean)** ([Lean](#lean)):
     - Strengths: Lean has strong AI-tooling momentum and is also a
       target for Rust ([Aeneas](#aeneas)); Certora's proof of memory
@@ -787,7 +786,7 @@ used it, so this entry includes our experience.
   (`linked_list`, `RawVec`;
   [verify-rust-std](https://github.com/model-checking/verify-rust-std)).
 - **Cons:** heavy annotation burden; its README calls it a "research
-  prototype"; needs an experienced user (or a good AI). The 2023 CN paper
+  prototype". The 2023 CN paper
   notes that it uses an ad hoc C semantics, further from ISO C than CN's
   ([CN paper](https://doi.org/10.1145/3571194), §5). Lawall et al.'s first
   attempt to use it on kernel scheduler code failed on parsing errors,
@@ -866,7 +865,7 @@ Lean (it isn't a tool you can run).
   automation ... takes over to prove user-defined function specs" (its
   README). I think that makes it less laborious than VST, though I
   haven't measured it.
-- **Cons:** research tool; requires Rocq and Iris expertise. The CN paper
+- **Cons:** research tool. The CN paper
   notes its C semantics (Caesium) omits some C details, such as weak
   sequencing of memory actions.
 
@@ -882,7 +881,7 @@ Lean (it isn't a tool you can run).
 - **Pros:** foundational.
 - **Cons:** supports a C subset that's still expanding (its AFP history
   lists additions such as "Some support for post increment / decrement in
-  expressions"); Isabelle expertise needed.
+  expressions").
 
 #### CLean
 
@@ -1384,8 +1383,7 @@ on it.
   `mem::swap`, `thread::spawn`, `rayon::join`, and `take_mut`. Studying the
   model uncovered "a previously unknown soundness bug in Rust itself". I
   think this is the best answer to "why trust that safe Rust is safe?",
-  and it's the natural method for kernel Rust's own `unsafe` abstractions,
-  though applying it to new libraries takes Iris expertise.
+  and it's the natural method for kernel Rust's own `unsafe` abstractions.
 - **Limits:** it covers λRust, a core language modeled on MIR, not full
   Rust or the actual compiler; it omits traits; and it originally assumed
   sequentially consistent memory. Dang et al., "RustBelt Meets Relaxed

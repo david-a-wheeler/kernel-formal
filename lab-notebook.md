@@ -2480,3 +2480,11 @@ do unbounded proofs, so it belongs there, with its less-tested unbounded
 mode noted as a weakness rather than a disqualification. I added CBMC to
 the C candidates and Kani (whose loop contracts are unstable) to the
 Rust ones, and updated the Summary.
+
+## 2026-12-06 16:25 to 16:27: drop "needs expertise" as a weakness
+
+David noted that needing Rocq, Iris, or Isabelle expertise isn't a
+differentiator: every foundational route needs expertise from whoever
+writes the proofs, human or AI. I removed those weaknesses from the top
+candidates and from the RefinedC, AutoCorres2, VeriFast, and RustBelt
+entries.
