@@ -733,7 +733,17 @@ used it, so this entry includes our experience.
   number (its number of protons) matches the version: v1 is Hydrogen, v8
   Oxygen, v20 Calcium, v33 (ours) Arsenic, and v34, in beta, Selenium
   ([versions](https://frama-c.com/html/framac-versions.html)). So when
-  you see a Frama-C element name, its atomic number is the version.
+  you see a Frama-C element name, its atomic number is the version. (Why3
+  uses plain version numbers, e.g.,
+  [1.8.2](https://opam.ocaml.org/packages/why3/why3.1.8.2/).) Early releases had no
+  version numbers, just the element and a date; the site numbers them
+  now. E.g., the
+  [Hydrogen](https://frama-c.com/fc-versions/hydrogen.html) download is
+  `frama-c-Hydrogen-20080502.tar.gz` and the
+  [Chlorine](https://frama-c.com/fc-versions/chlorine.html) (v17) one
+  `frama-c-Chlorine-20180502.tar.gz`; numbers in release names start
+  with [Argon](https://frama-c.com/fc-versions/argon.html),
+  `frama-c-18.0-Argon.tar.gz`.
 - **What it does:** a platform of plug-ins over one C front end, with
   specifications in ACSL (ANSI/ISO C Specification Language), written as
   special comments. The main analyzers:
