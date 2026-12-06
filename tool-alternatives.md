@@ -259,6 +259,23 @@ callbacks and I/O. Every tool here needs a human (or AI) to decide what
 the environment of the code under test looks like, and that model is part
 of what you trust.
 
+**You choose how much rigor, and where.** Rushby's classic report for
+the FAA and NASA sorts formal methods into four levels of rigor: Level 0
+is none; Level 1 uses mathematical notation with hand proofs; Level 2
+adds formal specification languages with some tool support (e.g.,
+parsing and type checking), but proofs are still informal; and Level 3
+adds machine-checked proofs ("Mechanized theorem proving is the dividing
+line between Level 2 and Level 3"). He also notes that "Higher levels of
+rigor in the application of formal methods are not always superior"
+(Rushby, "Formal Methods and the Certification of Critical Systems",
+SRI CSL-93-7, 1993, §2.1;
+[report page](https://www.csl.sri.com/papers/csl-93-7/)). The tools
+here are Level 3 in that sense (the machine does the checking), but you still choose which
+code and which properties to check. Narrow properties (e.g., "no
+runtime errors") are affordable on far more code than full functional
+correctness; [SPARK's adoption levels](#other-tools-briefly) are a
+worked-out example of grading this.
+
 ## Maturity
 
 None of these tools is mature the way a compiler is, but some are much
@@ -1895,7 +1912,13 @@ interface of verified and unverified components" (EuroSys 2017, above).
   Caches also make several checkers affordable: each checker's result is
   stored per goal, so only changed goals pay the extra cost.
 - **Have someone review the specs.** No checker can tell you that a spec
-  says what you meant.
+  says what you meant. One easy trap: "for all x, if x is in S then P(x)"
+  is true when S is empty. As I noted in ["The Allsome
+  Quantifier"](https://dwheeler.com/essays/allsome.html), "All Martians
+  are green" and "All Martians are not green" are "simultaneously true if
+  there are no Martians". So a spec such as "every byte read is a hex
+  digit" holds trivially when nothing was read; if you mean "and there's
+  at least one", say so.
 
 ### Proof certificates
 
@@ -2270,6 +2293,19 @@ industries. They may be good, but I don't think they're acceptable as a
 required dependency for most OSS projects, so I haven't examined them
 closely. Descriptions are from vendor sources.
 
+Why insist on OSS tools? An OSS project's proofs should be an *open
+proof*: one where "all required source code, proofs of that source code,
+and all required tools to verify and update the code and proofs are open
+source software", so anyone can "legally examine, critique, improve, and
+collaborate" on them ([openproofs.org](https://openproofs.org/)). If a
+proof needs a proprietary tool, most contributors can't recheck or update
+it. Tool source also matters to people who build and evaluate tools:
+Biere couldn't match the SAT solver Chaff's performance from its papers
+alone, and concluded that "important details are often omitted in
+publications and can only be extracted from source code" ("The
+Evolution from Limmat to Nanosat", ETH Zürich TR 444, 2004,
+[PDF](https://fmv.jku.at/papers/Biere-ETH-TR-444-2004.pdf)).
+
 - **Astrée** (AbsInt, <https://www.absint.com/astree/index.htm>): sound
   abstract interpretation of C and C++, finding runtime errors and data
   races; the vendor says "if no errors are signaled, the absence of errors
@@ -2427,6 +2463,29 @@ readers know they weren't forgotten.
   nonstandard license; last push 2026-11-02): "a
   research tool intended to allow interactive development of protocols
   and their proofs of correctness" (its README).
+- **SPARK** (<https://github.com/AdaCore/spark2014>; GPL-3.0; last push
+  2026-12-04): "a programming language and a set of verification tools
+  designed to meet the needs of high-assurance software development",
+  based on Ada ([SPARK User's
+  Guide](https://docs.adacore.com/spark2014-docs/html/ug/en/introduction.html)).
+  It's for Ada, not C or Rust, but Ada is also used for low-level,
+  performance-sensitive code, and SPARK's prover is built on the same
+  stack as several C and Rust tools here: GNATprove "can call other
+  provers, as long as they are supported by the Why3 platform", and its
+  FSF version ships Alt-Ergo, cvc5, and Z3 ([Alternative
+  Provers](https://docs.adacore.com/spark2014-docs/html/ug/en/appendix/alternative_provers.html)).
+  So its experience transfers well. Its most reusable idea for C and Rust
+  projects is graded adoption. AdaCore and Thales define five levels,
+  each building on the last: Stone (valid SPARK), Bronze (initialization
+  and correct data flow), Silver (absence of runtime errors), Gold (proof
+  of key integrity properties), and Platinum (full functional proof of
+  requirements). They recommend Bronze "for as large
+  a part of the code as possible", Silver "as the default target for
+  critical software", and Gold "only for a subset of the code"
+  ([Implementation Guidance for the Adoption of
+  SPARK](https://www.adacore.com/uploads/books/Spark-Guidance-1.2-web.pdf),
+  release 1.2, 2020, §2). A C or Rust project could set similar per-module
+  targets.
 
 ## Related documents
 
@@ -2551,6 +2610,36 @@ This covers formal methods more broadly than code verification:
   [open copy](https://eprints.whiterose.ac.uk/id/eprint/194011/)). A broad
   survey of formal methods for security (protocols, hardware, and
   systems), not of tools for verifying C or Rust code.
+- **Wheeler, "Secure Software Design & Programming, Lecture 10: Formal
+  Methods (with an emphasis on tools you can freely use & improve on)"**,
+  2023
+  ([PowerPoint](https://dwheeler.com/secure-class/presentations/Secure-Software-10-Formal-Methods.ppt);
+  CC BY-SA 3.0). My course lecture introducing formal methods: the logic
+  behind them (propositional, first-order, and higher-order logic; Hoare
+  logic, weakest preconditions, and separation logic), the main kinds of
+  tools with small examples of each (Alloy, Prover9, PVS, Isabelle, Coq,
+  SAT and SMT solvers, SPIN, TLA+, ACL2, Frama-C, and SPARK), common
+  specification mistakes, and the open proofs idea. Some tool details are
+  dated (e.g., Coq is now Rocq, and CVC4's successor is cvc5).
+- **Rushby, "Formal Methods and the Certification of Critical
+  Systems"**, SRI CSL-93-7, 1993
+  ([report page](https://www.csl.sri.com/papers/csl-93-7/)). A long,
+  readable report for certifiers on what formal methods can and can't
+  deliver, including the levels of rigor described in
+  [What kind of tool is it?](#what-kind-of-tool-is-it).
+- **Black et al., "Dramatically Reducing Software Vulnerabilities"**,
+  NISTIR 8151, 2016 ([DOI](https://doi.org/10.6028/NIST.IR.8151)). A
+  report to the White House Office of Science and Technology Policy whose
+  §2.1 argues that formal methods are now practical. It says their 1990s
+  reputation for "requiring a PhD in computer science and mathematics to
+  use them" is "no longer the case".
+- **Wiedijk (compiler), "The Seventeen Provers of the World"**
+  ([PDF](https://www.cs.ru.nl/~freek/comparison/comparison.pdf)). The
+  same small proof (that √2 is irrational) in 17 proof assistants,
+  including HOL, PVS, Coq, Isabelle, ACL2, and Metamath; an easy way to
+  see how their styles differ. His ["Formalizing 100
+  Theorems"](https://www.cs.ru.nl/~freek/100/) tracks how much
+  mathematics each system has formalized.
 
 ## Next steps for a real evaluation
 

@@ -2111,7 +2111,7 @@ rewriting it (the set of URLs and bold-labeled items is unchanged):
 Frama-C's kernel evidence was already a labeled "Kernel uses" group, so
 I left it alone.
 
-### 2026-12-06 10:29 to 10:36: making tool-alternatives.md more general
+### 2026-12-06 10:28 to 11:03: making tool-alternatives.md more general
 
 Per David's request, made `tool-alternatives.md` less centered on this
 repository's tool choice. The intro now says "we" and "our" mean this
@@ -2123,7 +2123,7 @@ added a one- or two-sentence introduction to each category and grouping
 section, for readers new to formal methods. Individual tool entries
 already open with a "What it does" bullet, so I didn't add leads to them.
 
-### 2026-12-06 10:40 to 10:52: more kinds of automatic provers
+### 2026-12-06 11:09 to 11:17: more kinds of automatic provers
 
 David pointed out that "Back ends" listed only SMT solvers as automatic
 provers. Added "Automated theorem provers" (Vampire, E, Zipperposition,
@@ -2135,7 +2135,7 @@ Also renamed "Proof assistants" to "Interactive proof assistants", at
 David's suggestion, to stress that they're for creating proofs
 interactively, and grouped the back ends by kind in the intro.
 
-### 2026-12-06 10:53 to 10:57: correcting the ATP introduction
+### 2026-12-06 11:18 to 11:19: correcting the ATP introduction
 
 David caught that the new "Automated theorem provers" introduction
 implied ATPs can't do arithmetic (Gappa is an automatic prover for
@@ -2146,7 +2146,7 @@ whose core strength is quantified reasoning in a general logic
 site says it reasons with arithmetic, arrays, and datatypes and accepts
 SMT-LIB input.
 
-### 2026-12-06 10:58 to 11:03: ATPs aren't a superset of SMT solvers
+### 2026-12-06 11:20 to 11:21: ATPs aren't a superset of SMT solvers
 
 David objected that calling SMT solvers a kind of ATP is confusing,
 since SMT solvers decide satisfiability. Rewrote both introductions: ATPs
@@ -2156,7 +2156,7 @@ its negation unsatisfiable. I noted that many ATPs also work by
 refutation, and that usage varies (Sledgehammer separates the two; Why3's
 configuration labels all 80 of its automatic-prover entries "ATP").
 
-### 2026-12-06 11:04 to 11:08: plainer ATP and SMT introductions
+### 2026-12-06 11:22 to 11:24: plainer ATP and SMT introductions
 
 Rewrote the "Automated theorem provers" and "SMT solvers" introductions
 for programmers without a formal methods background: plain descriptions
@@ -2164,13 +2164,13 @@ of what each is good at, a separate, clearly labeled paragraph on the
 terminology split (Why3 calls every automatic prover an "ATP";
 Sledgehammer separates ATPs and SMT solvers), and the practical upshot.
 
-### 2026-12-06 11:09 to 11:11: moving &Atlas next to closed source tools
+### 2026-12-06 11:25: moving &Atlas next to closed source tools
 
 Moved "Large-scale efforts" (&Atlas) to just after "Closed source tools",
 since in both cases we can't see the details, and said so in its
 introduction.
 
-### 2026-12-06 11:12 to 11:18: formal terms, explained in place
+### 2026-12-06 11:26 to 11:29: formal terms, explained in place
 
 Per David's guidance (use the formal terms, but explain them as you go),
 revised the ATP and SMT introductions to name and explain satisfiability,
@@ -2182,7 +2182,7 @@ support), and refutation. Did the same for the C model checker
 domains, sound, false alarms), symbolic execution (symbolic inputs, path
 conditions), and proof-assistant (kernel) introductions.
 
-### 2026-12-06 11:19 to 11:32: explaining formal terms on first use
+### 2026-12-06 11:30 to 11:32: explaining formal terms on first use
 
 Went through `tool-alternatives.md` for the less obvious formal terms and
 added a brief explanation where each first appears, keeping the term
@@ -2195,7 +2195,7 @@ MIR, WhyML, Pearlite, ghost code, axioms, extraction, harnesses, unsat
 cores, `Admitted`, vacuous proofs, tactics, and SMT-LIB. Rewrapped the
 affected paragraphs; the number of list items is unchanged.
 
-### 2026-12-06 11:36 to 11:52: design-level tools
+### 2026-12-06 11:33 to 11:37: design-level tools
 
 Added a "Design-level tools" section to `tool-alternatives.md`: TLA+
 (MIT; TLC and TLAPS; AWS's CACM 2015 experience, including its stated
@@ -2206,7 +2206,7 @@ memory model with herd7 (in-tree; litmus tests in a small C fragment;
 its documented limits, starting with compiler optimizations). Linked it
 from the Summary's concurrency bullet and the concurrency paragraph.
 
-### 2026-12-06 11:55 to 12:45: weak-memory checkers, machine-code proofs, more tools
+### 2026-12-06 11:38 to 11:51: weak-memory checkers, machine-code proofs, more tools
 
 Added to `tool-alternatives.md`, checking each claim against its source:
 
@@ -2232,7 +2232,7 @@ I couldn't fetch the 2025 CACM P article or a 2025 LKML thread about
 qspinlock and mixed-size accesses (bot blocks), so neither is used for
 any claim.
 
-### 2026-12-06 12:46 to 12:55: working around blocked fetches
+### 2026-12-06 11:52 to 11:56: working around blocked fetches
 
 The CACM article on P at AWS was available from the Internet Archive
 (snapshot 2026-12-03), so I read it there and used it: AWS adopted P
@@ -2243,7 +2243,7 @@ Firecracker used Kani. The LKML qspinlock thread is behind Anubis on
 both lkml.org and lore.kernel.org, with no archived copy, so it still
 needs a human with a browser.
 
-### 2026-12-06 12:56 to 12:59: keeping source copies
+### 2026-12-06 11:56: keeping source copies
 
 At David's request, moved the downloaded copies of cited sources from
 `,sources/` (temporary by our comma convention) to `sources/`, so we can
@@ -2252,7 +2252,7 @@ from each URL to its local file is now `sources/url-map.tsv`. The
 directory is git-ignored for now, since several files are paywalled
 papers we may read but not redistribute.
 
-### 2026-12-06 13:00 to 13:08: the qspinlock mixed-size thread
+### 2026-12-06 11:57 to 11:59: the qspinlock mixed-size thread
 
 David downloaded the lore.kernel.org thread (as an mbox of search
 results) into `sources/`. It confirms the story: in June 2025 Thomas Haas
@@ -2263,3 +2263,39 @@ under Arm's model; Will Deacon suggested tightening Arm's model; Arm did
 and in December 2025 Haas reported Dartagnan no longer finds violations,
 "No patches needed". Added this to the Dartagnan entry, citing lore
 links by Message-ID.
+
+### 2026-12-06 12:00 to 12:10: leads from David's formal methods lecture
+
+David downloaded his 2023 lecture "Formal Methods (with an emphasis on
+tools you can freely use & improve on)" into `sources/`. LibreOffice
+crashed converting the `.ppt`, so I extracted its text with a small
+olefile script (`,scripts/ppt2txt.py`). I cited the lecture under
+"Broader background" and followed the leads relevant to choosing tools,
+saving each source in `sources/background/`:
+
+- Rushby's 1993 levels of rigor (0 to 3; the PDF link in the lecture is
+  dead, but SRI still serves the PostScript), now a short "how much
+  rigor, and where" paragraph in "What kind of tool is it?". The
+  lecture's own Level 0 to 2 grouping is a different scheme, so I cited
+  Rushby only for his.
+- The empty-set (vacuous "for all") specification trap, citing David's
+  allsome essay, under "Have someone review the specs".
+- Open proofs (openproofs.org) and Biere's LIMMAT/NANOSAT lesson that
+  important details "can only be extracted from source code", as the
+  reason for preferring OSS tools, in "Closed source tools".
+- SPARK, at David's suggestion, under "Other tools, briefly": it's Ada,
+  but GNATprove sits on Why3 with the same solvers, and AdaCore and
+  Thales's Stone to Platinum adoption levels are a reusable way to set
+  per-module goals.
+- NISTIR 8151 and Wiedijk's "Seventeen Provers of the World" under
+  "Broader background".
+
+I skipped leads that are dated or off-topic here: MOPS (its 2005
+Linux distribution study is interesting, but the tool is inactive),
+Prover9, Satallax, Mizar, hs-to-coq, and the proprietary CodeHawk and
+CodeSonar.
+
+While adding this entry, I found that the times on the previous 13
+entries (from "making tool-alternatives.md more general" on) had
+drifted up to an hour ahead of the clock. I corrected them to match
+the commit times.
