@@ -1954,3 +1954,29 @@ which ISP RAS used for the kernel proofs, is now unmaintained (VerKer's
 Verified Code" (arXiv 2107.00723) reports that rerunning AWS's CBMC proofs
 with other tools found a bug that led AWS to review all its CBMC proofs,
 a concrete case for cross-checking with a second tool.
+
+### 2026-12-06 06:35: source check and reorganization of `tool-alternatives.md`
+
+Checked every non-trivial claim in [`tool-alternatives.md`](tool-alternatives.md)
+against its cited source (papers read in full where available), then
+reorganized it: a summary up front, and tools grouped by technique within
+each language, each with the same template (links and status, what it
+does, pros, cons, kernel use). Corrections:
+
+- **Correction to the previous entry:** "Verifying Verified Code" found no
+  new bugs in the AWS code. It found errors in the *specifications* (e.g.,
+  how `malloc` was modeled), and reporting them triggered AWS's review of
+  its CBMC proofs.
+- The tnum paper's new multiplication is upstream since Linux 6.18, and
+  its Rocq proofs cover a modified C implementation; the
+  OpenSourceVerif repository proves Rocq models, not the C itself.
+- SMTCoq checks ZChaff, veriT, and CVC4 witnesses; I'd wrongly implied
+  cvc5 Alethe and DRAT support.
+- Polyspace Code Prover is C/C++ only. Ultimate Automizer's six SV-COMP
+  overall wins come from its site.
+- Removed unverified claims: Mathlib build time and size, LeanCP, and a
+  Zenodo artifact I couldn't confirm.
+- Added the 2025 TOPLAS race-verification study (most sound race
+  verifiers produced no result on real-world C, and some were unsound),
+  the RCU/CBMC costs and simplifications, and the Creusot soundness
+  caveat from its CPP 2026 paper.
