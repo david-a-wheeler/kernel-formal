@@ -107,6 +107,7 @@ checked.
   [proofs and the repository](#proofs-and-the-source-repository)
 - [Closed source tools](#closed-source-tools)
 - [Large-scale efforts](#large-scale-efforts): [&Atlas](#atlas)
+- [Proofs about zlib](#proofs-about-zlib)
 - [Other tools, briefly](#other-tools-briefly)
 - [Related documents](#related-documents):
   [hands-on comparisons](#hands-on-comparisons),
@@ -387,7 +388,7 @@ I wouldn't build a project on these yet, though they're worth watching:
 [CN](#cn), [RefinedC](#refinedc), [SeaHorn and SMACK](#seahorn-and-smack),
 [CLean](#clean), [Flux](#flux), [CodeHawk](#codehawk) (active, but
 mostly one developer), and [Prusti](#prusti) (whose last full
-release was 2023-08-22, though it publishes frequent prerelease builds).
+release was 2024-02-28, though it publishes frequent prerelease builds).
 [VST](#vst) and [AutoCorres2](#autocorres2) are mature research but very
 labor-intensive; AI may change that more for them than for others.
 
@@ -443,8 +444,8 @@ CBMC, <https://github.com/diffblue/cbmc/graphs/contributors> and
 | [Creusot](#creusot) | 60 | 9 | v0.16.0 (2026-12-02) |
 | [Verus](#verus) | 129 | 54 | 2026-11-30 build |
 | [Kani](#kani) | 95 | 2 | 0.68.0 (2026-09-16) |
-| [Prusti](#prusti) | 74 | 5 (prereleases) | 2023-08-22 (full release) |
-| [Aeneas](#aeneas) | 56 | 100 (nightlies) | nightly builds only |
+| [Prusti](#prusti) | 74 | 5 (prereleases) | 2024-02-28 (full release) |
+| [Aeneas](#aeneas) | 56 | 326 (nightlies) | nightly builds only |
 | [Flux](#flux) | 39 | 5 (nightlies) | nightly builds only |
 
 ## C tools
@@ -493,15 +494,16 @@ used it, so this entry includes our experience.
   structures are expensive: WP doesn't use *separation logic* (a logic
   in which each piece of code describes the memory it owns, so separate
   pieces of memory are known not to overlap), so such separation
-  properties often must be stated explicitly. Verifying all of Contiki
-  OS's linked-list module (about 176 lines of C) took about 1,700 lines
-  of annotations; the first attempt (Blanchard, Kosmatov, and Loulergue,
-  NFM 2018, [DOI](https://doi.org/10.1007/978-3-319-77935-5_3)) helped
-  find "a dangerous bug", and a later approach using logic lists needed
-  37% fewer guiding annotations and proved about 4 times faster
-  (Blanchard, Kosmatov, and Loulergue, SAC 2019,
-  [PDF](https://allan-blanchard.fr/publis/bkl_sac_2019.pdf)). Kernel
-  code is full of linked lists, so expect this.
+  properties often must be stated explicitly. Blanchard, Kosmatov, and
+  Loulergue verified all of Contiki OS's linked-list module twice. Their
+  first approach, using "ghost arrays" (NFM 2018,
+  [DOI](https://doi.org/10.1007/978-3-319-77935-5_3)), "helped to detect
+  and fix a dangerous bug". Their second, using logic lists, needed
+  "about 1700 lines of annotations" for "about 176 lines of C code", but
+  that was "37% less annotations" than the first, and the total proof was
+  "∼4× faster" (SAC 2019,
+  [PDF](https://allan-blanchard.fr/publis/bkl_sac_2019.pdf), Introduction
+  and §§4 to 5). Kernel code is full of linked lists, so expect this.
 - **Kernel uses** (good starting points):
   - The Ivannikov Institute for System Programming of the Russian
     Academy of Sciences (ISP RAS, Moscow) did the most sustained work.
@@ -512,12 +514,14 @@ used it, so this entry includes our experience.
     now [inactive](#inactive-or-archived), but the results stand. Their
     2018
     [slides](https://linuxtesting.org/downloads/20180628-ssas-khoroshilov-astraver.pdf)
-    describe proving Astra Linux's custom Linux Security Module (parsec,
-    about 3,000 lines) free of runtime errors and compliant with its
-    formal security policy model, assuming the rest of the kernel meets
-    its specs and no concurrent access to data; they also show a kernel
-    bug their work found (`clean_sort_range()` in `kernel/range.c`,
-    fixed in 2010). Mandrykin and Khoroshilov, ["Towards Deductive
+    describe verifying Astra Linux's custom Linux Security Module
+    (parsec, "Small: 3 KLoC") for "Absence of run-time errors" and
+    "Compliance to MROSL-DP functional specifications" (MROSL-DP is its
+    formal security policy model), with the assumptions "Linux kernel
+    core conforms with its specifications" and "No concurrent access to
+    data"; under "Bugs in target software" they show a kernel bug their
+    work found (`clean_sort_range()` in `kernel/range.c`, fixed by
+    commit 834b40380e93 in 2010). Mandrykin and Khoroshilov, ["Towards Deductive
     Verification of Concurrent Linux Kernel Code with
     Jessie"](https://www.ispras.ru/en/publications/towards_deductive_verification_of_concurrent_linux_kernel_code_with_jessie.pdf),
     discusses extending this to concurrent code.
@@ -529,8 +533,8 @@ used it, so this entry includes our experience.
     26 unmodified functions: 23 were completely proved with AstraVer (11
     of them needed two new ACSL constructs), 2 after minor source
     changes, and 1 couldn't be with the memory model then available.
-    VerKer has since moved to stock WP, which its README says proves 36
-    of 40.
+    VerKer has since moved to stock WP; its README's table (the "WP"
+    column) marks 35 of 40 functions "proved".
   - Lawall, Nishimura, and Lozi, "Should We Balance? Towards Formal
     Verification of the Linux Kernel Scheduler", SAS 2024
     ([DOI](https://doi.org/10.1007/978-3-031-74776-2_8); [talk
@@ -544,17 +548,20 @@ used it, so this entry includes our experience.
       specifications", often fixed "in a matter of minutes", but
       algorithmic changes "require a major new verification effort"
       ("several months of work" for the latest ones);
-    - every major algorithmic change had introduced a bug or missed an
-      optimization, and they found a previously unknown bug whose fix has
-      been in Linux since v6.8;
-    - none of the authors had used Frama-C before; the hardest part was
-      specifying memory: validity, *aliasing* (whether two pointers can
-      refer to the same memory), and what each function modifies. Proofs
-      took about a minute per version until a change raised that to 9
-      minutes or more;
-    - with Alt-Ergo, CVC4, cvc5, and Z3 (600 s timeouts), Alt-Ergo proved
-      every goal of every version, while cvc5 missed some in the latest
-      versions and CVC4 and Z3 missed some in all of them.
+    - the algorithmic changes "all reveal opportunities for improvement,
+      either to fix bugs or to generalize an optimization", and they found
+      a previously unknown bug whose fix "has been part of the Linux
+      kernel since v6.8" (Introduction);
+    - "None of the authors of this paper had any previous experience with
+      Frama-C"; "A recurring challenge was the need to define properties
+      of memory regions": validity, *aliasing* (whether two pointers can
+      refer to the same memory), and what each function modifies (§4.2).
+      Each version's proof took about one minute until a change raised
+      that "to 9 minutes or more" (§4.1);
+    - with Alt-Ergo, CVC4, cvc5, and Z3, "Within 1000 seconds, Alt-Ergo
+      was able to prove all verification conditions for all variants",
+      while cvc5 "misses some" after a later change and "CVC4 and Z3 miss
+      some for all variants" (§4.1).
 
     A 2025 follow-up (Lawall, Nishimura, and Lozi, "Understanding Linux
     Kernel Code through Formal Verification: A Case Study of the
@@ -567,16 +574,17 @@ used it, so this entry includes our experience.
     `for_each_cpu_wrap()`). Findings:
     - it took "roughly one month"; an earlier attempt "got stuck" when a
       loop also modified a mask, and they succeeded by starting from
-      simplified loops and adding the real structure step by step;
+      simplified loops and adding the real structure step by step (§5);
     - they reimplemented the kernel's packed bitmasks as boolean arrays,
       and again ignored concurrency;
     - with Frama-C 29.0 (Alt-Ergo 2.5.4, CVC4, and cvc5), total proof
       time grew from 28 s for the simplest variant to almost 16 minutes,
-      with single goals taking up to about 14 minutes, and later
-      versions needed added assertions;
+      with single goals taking up to about 14 minutes (Table 1), and
+      later versions needed added assertions;
     - studying the iterators exposed confusing semantics: a 2009 ia64
       refactoring using `cpumask_next(cpuid+1)` skipped a CPU, and the code
-      stayed that way until ia64 support was removed in 2022;
+      stayed that way until ia64 support was removed in 2022 (commit
+      cf8e8658100d);
     - they conclude that "the proof of any snapshot is typically quickly
       out of date, making specification maintenance an important
       problem".
@@ -612,18 +620,20 @@ used it, so this entry includes our experience.
   ([SAS 2024](https://doi.org/10.1007/978-3-031-74776-2_8), §5;
   issues [#500](https://github.com/verifast/verifast/issues/500) and
   [#507](https://github.com/verifast/verifast/issues/507)).
-- **Kernel use:** its README lists a proof of memory safety and thread
-  safety of the Linux USB boot protocol keyboard driver
+- **Kernel use:** its README lists "A proof of memory safety and thread
+  safety of the Linux boot protocol keyboard driver"
   ([example](https://github.com/verifast/verifast/tree/master/examples/usbkbd)).
 
 #### CN
 
 - **Links and status:** <https://github.com/rems-project/cn>. BSD
-  2-clause. Active research tool, built on the Cerberus C semantics.
+  2-clause, "Apart from the exceptions" its LICENSE file lists. Active
+  research tool, built on the Cerberus C semantics.
 - **What it does:** verifies that C code is free of undefined behavior
   and meets separation-logic specifications of *ownership* (which code
   may access which memory) and functional correctness. It can also turn
-  specs into runtime assertions for testing (Fulminate).
+  specs into runtime assertions for testing (Fulminate; see its README's
+  publications list).
 - **Pros:** designed for existing systems C, not a clean-slate dialect.
 - **Cons:** the 2023 paper says "CN does not currently support
   concurrency" (the authors commented out locks); research tool. Lawall
@@ -661,10 +671,14 @@ Lean (it isn't a tool you can run).
 - **What it does:** separation logic in [Rocq](#rocq), connected to
   CompCert's semantics, so proofs are foundational (checked by Rocq's
   kernel).
-- **Pros:** very small trusted base; supports concurrency; fvzlib uses it
-  on zlib's `adler32.c` (see the notebook's zlib entries).
+- **Pros:** very small trusted base; supports concurrency (its LICENSE
+  lists a `concurrency` component); fvzlib uses it on zlib, where
+  "`adler32.c`" is done
+  ([fvzlib](https://github.com/peterallenwebb/fvzlib), README "Status").
 - **Cons:** the most labor-intensive option here; `goto` isn't directly
-  supported (fvzlib plans a transformation for zlib's inflate).
+  supported: "VST can prove a goto statement only when it is
+  unreachable", so fvzlib plans a transformation for zlib's inflate
+  (README, "No goto").
 
 #### RefinedC
 
@@ -673,7 +687,10 @@ Lean (it isn't a tool you can run).
   says all files are BSD-licensed "except as noted otherwise".
 - **What it does:** foundational, semi-automated verification of C via
   refined ownership types, implemented in [Rocq](#rocq) on Iris.
-- **Pros:** foundational, yet more automated than VST.
+- **Pros:** foundational, yet automated: after translation, "the RefinedC
+  automation ... takes over to prove user-defined function specs" (its
+  README). I think that makes it less laborious than VST, though I
+  haven't measured it.
 - **Cons:** research tool; requires Rocq and Iris expertise. The CN paper
   notes its C semantics (Caesium) omits some C details, such as weak
   sequencing of memory actions.
@@ -681,12 +698,16 @@ Lean (it isn't a tool you can run).
 #### AutoCorres2
 
 - **Links and status:** <https://www.isa-afp.org/entries/AutoCorres2.html>.
-  BSD. A fork of AutoCorres from the seL4 project, in the Archive of
-  Formal Proofs (release for Isabelle2025-1 on 2025-12-19).
-- **What it does:** parses C into [Isabelle](#isabelle)/HOL and produces
-  simpler, proved-equivalent abstractions to reason about.
-- **Pros:** seL4's verified-kernel heritage; foundational.
-- **Cons:** supports a C subset (expanding); Isabelle expertise needed.
+  BSD. "a fork of AutoCorres", in the Archive of Formal Proofs; its
+  latest release listed there is for Isabelle2026 (2026-10-26).
+- **What it does:** "a tool to facilitate the verification of C programs
+  within Isabelle" (its AFP abstract): it parses C into
+  [Isabelle](#isabelle)/HOL and produces simpler, proved-equivalent
+  abstractions to reason about.
+- **Pros:** foundational.
+- **Cons:** supports a C subset that's still expanding (its AFP history
+  lists additions such as "Some support for post increment / decrement in
+  expressions"); Isabelle expertise needed.
 
 #### CLean
 
@@ -700,12 +721,15 @@ Lean (it isn't a tool you can run).
 - **Pros:** brings C verification to Lean, which has strong AI-tooling
   momentum and is also a target of Rust tools ([Aeneas](#aeneas),
   [hax](#hax)).
-- **Cons:** license; the Lean semantics is checked against CompCert by
-  differential testing, not connected to CompCert's Rocq proofs.
-- **Use:** Certora proved memory safety and termination (not functional
-  correctness) of zlib's `inflate_table()`, with LLMs writing most of
-  about 20,000 lines of proof
-  ([blog, 2026-09-10](https://www.certora.com/blog/formally-verifying-zlib-memory-safety-with-lean)).
+- **Cons:** license; "The Lean semantics is validated by differential
+  testing with CompCert as the oracle", not connected to CompCert's Rocq
+  proofs as VST's are (Certora's blog, below, "Trusting the proof").
+- **Use:** Certora proved memory safety and termination ("not (yet)
+  functional correctness") of zlib's `inflate_table()`. "The proofs were
+  written almost entirely by LLMs"; the proof was "around 20,000 lines of
+  Lean" for "266 lines of C" ([blog,
+  2026-09-10](https://www.certora.com/blog/formally-verifying-zlib-memory-safety-with-lean),
+  "Trusting the proof" and "Measuring the effort").
 
 ### C: model checkers
 
@@ -723,8 +747,9 @@ to a fixed number of loop iterations; others use *abstraction*
   that BSD 4-clause code is GPL-incompatible
   ([ESBMC COPYING](https://github.com/esbmc/esbmc/blob/master/COPYING)).
   Latest release 6.11.0 (2026-08-21).
-- **What it does:** bounded model checker for C and C++ (C89 through C23
-  and most GCC extensions, per its README). It checks array bounds,
+- **What it does:** bounded model checker for C and C++; its README says
+  it "supports C89, C99, most of C11, C17, C23 and most compiler
+  extensions provided by gcc and Visual Studio". It checks array bounds,
   pointer safety, other undefined behavior, and user assertions by
   *unwinding* loops (copying a loop's body a fixed number of times) and
   passing the result to a solver. It also supports
@@ -744,8 +769,8 @@ to a fixed number of loop iterations; others use *abstraction*
 - **A lesson about specs:** Priya et al., "Verifying Verified Code"
   ([arXiv 2107.00723](https://arxiv.org/abs/2107.00723)), ported AWS's
   CBMC proofs to SeaHorn and KLEE. They found no new bugs in the library,
-  but "multiple errors in specifications" (one about how `malloc` was
-  modeled), and "reporting them to AWS triggered a massive review of
+  but "multiple errors in specifications" (one found with their model of
+  `malloc`; §3.2), and "reporting them to AWS triggered a massive review of
   existing unit proofs with many similar issues found and fixed". A proof
   is only as good as its spec, and a second tool can expose weak specs.
 - **Kernel use:** Liang, McKenney, Kroening, and Melham, "Verification of
@@ -755,7 +780,8 @@ to a fixed number of loop iterations; others use *abstraction*
   verified real concurrent kernel code, including under the weak memory
   models TSO and PSO, but needed heavy simplification: the authors stubbed
   all list-related code, trivialized tree-traversal loops (by limiting the
-  number of CPUs), and called interrupt handlers directly. The basic check
+  number of CPUs), and, "instead of placing the scheduling-clock
+  interrupt in its own thread", invoked its functions directly. The basic check
   "took more than 9 hours" and 23 GB of memory; the weak-memory checks
   "more than 11 hours and 33 GB".
 
@@ -778,7 +804,9 @@ to a fixed number of loop iterations; others use *abstraction*
   exploration; license needs care if you pick a solver.
 - **Kernel use:** an ICCE 2026 paper from ESBMC's group checks memory
   safety of Linux device drivers (kernels 4.19, 5.10, and 6.1) with an
-  ESBMC-based framework, reporting out-of-bounds and null-pointer bugs, and
+  ESBMC-based framework; it "uncovered three vulnerabilities, including
+  out-of-bounds writes, out-of-bounds reads, and null pointer
+  dereferences", and
   lists "concurrency effects, interrupt-driven executions, and driver
   life-cycles" as future work
   ([PDF](https://ssvlab.github.io/lucasccordeiro/papers/icce2026.pdf)).
@@ -793,7 +821,7 @@ to a fixed number of loop iterations; others use *abstraction*
     Apache-2.0. Developed by ISP RAS (the institute behind AstraVer and
     VerKer) for its Linux Driver Verification work
     (<http://linuxtesting.org/>). **Low recent activity on GitHub: the
-    mirror's last commit was 2026-04-27, and it has no GitHub releases.**
+    mirror's last push was 2026-04-27, and it has no GitHub releases.**
     Its primary home is ISP RAS's forge
     (<https://forge.ispras.ru/projects/klever>), whose news list (viewed
     2026-12-06) shows Klever 4.0, posted "almost 2 years ago", as the
@@ -818,15 +846,18 @@ to a fixed number of loop iterations; others use *abstraction*
   at kernel scale: environment modeling, requirement specification, many
   versions and configurations, and expert assessment of results.
 - **Kernel use:** the Klever paper reports "more than 400 faults
-  acknowledged by the Linux kernel developers"; the Linux Driver
-  Verification project lists the bugs found with Klever
-  (<http://linuxtesting.org/results/ldv>) and with CPAchecker
-  (<http://linuxtesting.org/results/ldv-cpachecker>).
+  acknowledged by the Linux kernel developers"; ISP RAS lists "problems
+  in Linux kernel found within Linux Driver Verification program" (and
+  two related projects) at <http://linuxtesting.org/results/ldv>, and
+  problems found by CPAchecker at
+  <http://linuxtesting.org/results/ldv-cpachecker>.
 
 #### Ultimate
 
 - **Links and status:** <https://github.com/ultimate-pa/ultimate>,
-  <https://www.ultimate-pa.org/>. LGPLv3 with a linking exception. Active
+  <https://www.ultimate-pa.org/>. "LGPLv3 with a custom linking
+  exception unless noted" ([license
+  page](https://github.com/ultimate-pa/ultimate/wiki/License)). Active
   (v0.3.2, 2026-11-18).
 - **What it does:** a program analysis framework; its Automizer tool does
   "verification of safety properties based on an automata-theoretic
@@ -849,8 +880,9 @@ to a fixed number of loop iterations; others use *abstraction*
     (2026-07-08).
 - **What they do:** SeaHorn offers abstract interpretation, SMT-based
   bounded model checking, and CHC-based model checking (invariant
-  inference); its README says it's a research framework, not an
-  out-of-the-box tool. SMACK translates LLVM IR into [Boogie](#boogie);
+  inference); its README says it's "developed primarily as a framework
+  for conducting research in automated verification" and "not an
+  'out-of-the-box' static analysis tool". SMACK translates LLVM IR into [Boogie](#boogie);
   **by default its verification is bounded** in loop iterations and
   recursion depth, and unbounded support is "experimental".
 - **Pros:** working on LLVM IR sidesteps C parsing issues; SeaHorn
@@ -919,7 +951,7 @@ accesses), which real hardware and the kernel don't promise.
   to restructure the lock (the 2025 work above added that support for
   Arm), and its run time "is exponential in the number of
   threads and the size of the code" (checking the Linux CNA lock patch
-  with 4 threads took up to 16 hours).
+  with 4 threads "took less than 16 hours under LKMM"; see its Table 2).
 
 ### C: abstract interpreters
 
@@ -933,8 +965,9 @@ Frama-C's Eva is covered under [Frama-C](#frama-c).
 #### IKOS, MOPSA, and Goblint
 
 - **IKOS:** <https://github.com/NASA-SW-VnV/ikos>. NASA Open Source
-  Agreement 1.3, which is OSI-approved
-  ([OSI](https://opensource.org/license/nasa1-3-php)) but which the FSF
+  Agreement 1.3 ([OSI's copy](https://opensource.org/license/nasa1-3-php)),
+  which the [SPDX License List](https://spdx.org/licenses/) marks as OSI
+  approved (`NASA-1.3`), but which the FSF
   calls nonfree because it requires changes to be your "original
   creation" ([FSF](https://www.gnu.org/licenses/license-list.html#NASA));
   some projects may object. **Slow: last release v3.5 (2024-12-31).** A C
@@ -943,7 +976,9 @@ Frama-C's Eva is covered under [Frama-C](#frama-c).
 - **MOPSA:** <https://gitlab.com/mopsa/mopsa-analyzer>,
   <https://mopsa.lip6.fr/>. LGPL-3.0-or-later. A research platform for
   sound static analyzers for C and Python, with relational domains
-  (octagons, polyhedra).
+  (octagons, polyhedra; [user
+  manual](https://mopsa.gitlab.io/mopsa-analyzer/user-manual/options/universal.html),
+  "Relational Domains").
 - **Goblint:** <https://github.com/goblint/analyzer>. MIT. Active (v2.9.0,
   2026-11-20). A static analysis framework for C specializing in data
   races; its [documentation](https://goblint.readthedocs.io/en/latest/)
@@ -954,11 +989,12 @@ Frama-C's Eva is covered under [Frama-C](#frama-c).
 - **Kernel use and a reality check on concurrency:**
   - Vojdani et al., "Static race detection for device drivers: the Goblint
     approach", ASE 2016 ([DOI](https://doi.org/10.1145/2970276.2970337)),
-    describes a decade-long effort to handle Linux driver locking idioms.
+    describes an effort "having lasted well over ten years" to handle
+    Linux driver locking idioms.
     They analyzed the 26 character device drivers of Linux 4.0 that
     Goblint's front end could parse (96 to 3,184 lines each), each in
-    under about 75 s. On average 5% of memory locations were reported as
-    possible races; on inspection they couldn't rule these out, but found
+    under about 75 s. "On average less than 5% of memory locations" were
+    reported as possible races (§6); on inspection they couldn't rule these out, but found
     no races in maintained drivers they were convinced could cause a crash
     or corruption. Goblint didn't support RCU, atomic operations, or some
     per-element locking, and they concluded that "the limiting factor is
@@ -967,9 +1003,10 @@ Frama-C's Eva is covered under [Frama-C](#frama-c).
   - The LR-Miner paper (USENIX Security 2024,
     [PDF](https://www.usenix.org/system/files/usenixsecurity24-li-tuo.pdf))
     reports that its authors "encountered too many error[s] when parsing
-    Linux 5.17 code" with Goblint, and argues that Goblint's assumption
-    that all driver interface functions can run concurrently "is actually
-    incorrect during kernel execution, causing many false results".
+    Linux 5.17 code" with Goblint. Its introduction groups Goblint (its
+    reference [73]) with kernel race detectors that "assume all the
+    functions can be concurrently executed or require the user to provide
+    guidance", and says "these approaches report many false races".
   - Holter, Saan, Lam, and Vojdani (Goblint's own group), "Sound Static
     Data Race Verification for C: Is the Race Lost?", 2025
     ([PDF](https://patricklam.ca/papers/25.toplas.data-race-empirical.pdf)),
@@ -1069,7 +1106,8 @@ ask an SMT solver whether that path is possible.
 - **Pros:** strong for proving that an implementation matches a reference
   model; industrial use at AWS (see below); handles both C and Rust.
 - **Cons:** **bounded**: each proof covers one fixed size for each loop or
-  unbounded data structure, and SAW doesn't support induction, so the s2n
+  unbounded data structure, and in 2018 SAW had "support for equational
+  rewriting ... but not for induction" (CAV 2018 paper below), so the s2n
   team proved some lemmas only for sample sizes ("short of full proof")
   and others in Coq. It always needs [Z3](#z3), per its README.
 - **Use:** Amazon's s2n TLS library. The proofs of its HMAC, DRBG, and TLS
@@ -1171,7 +1209,8 @@ same platform Frama-C/WP uses.
 - **Pros:** shares Frama-C/WP's back end, so one solver setup can serve
   both C and Rust; uses Rust's ownership to simplify proofs;
   used for a verified [SAT solver](#sat-horn-clause-and-specialized-solvers)
-  (CreuSAT, per its README).
+  (its README's "Projects built with Creusot" lists CreuSAT, "a verified
+  SAT solver written in Rust and verified with Creusot").
 - **Cons:** AWS's 2024 post describes it as verifying "safe Rust code". It
   now handles some raw-pointer code via *ghost* permission tokens
   (values that exist only for the proof, not in the compiled program)
@@ -1179,8 +1218,9 @@ same platform Frama-C/WP uses.
   [PDF](https://armael.deuxfleurs.page/publis/golfouse-gueneau-jourdan-ghost-ownership.pdf)).
   That paper says Creusot's core method was proved sound in
   [RustHornBelt](#rustbelt) (with the limits noted there), but the newer
-  ghost features aren't covered yet,
-  and extending the proof "requires a lot of work". Needs loop
+  ghost features aren't covered yet ("This work misses important recent
+  features of Creusot presented in this paper"),
+  and extending the proof "requires a lot of work" (§7.2). Needs loop
   invariants. I found no documented concurrency support.
 
 #### Verus
@@ -1196,18 +1236,21 @@ same platform Frama-C/WP uses.
   not supported.
 - **Pros:** the most systems-oriented Rust verifier; its
   [projects list](https://verus-lang.github.io/verus/publications-and-projects/)
-  includes verified OS components (Atmosphere, Asterinas's OSTD, page
-  tables, a memory allocator) and work at AWS and Microsoft.
+  includes verified OS components (Atmosphere, Asterinas OSTD, "An OS Page
+  Table Management Implementation", "A Concurrent Memory Allocator") and
+  posts from AWS ("Formal Verification with Verus at Amazon") and the
+  Microsoft Research Blog.
 - **Cons:** you write code in Verus's dialect and use its library in place
-  of some std types; its README says it doesn't intend to support all Rust
-  features. I found no use on Linux kernel code.
+  of some std types; its README says it "currently supports a subset of
+  Rust (which we are working to expand)". I found no use on Linux kernel code.
 
 #### Prusti
 
 - **Links and status:** <https://github.com/prusti/prusti>. MPL-2.0.
-  Development continues (its toolchain is nightly-2026-08-15, and it
+  Development continues (its `rust-toolchain` file pins
+  nightly-2026-08-15, and it
   publishes prerelease builds, most recently 2026-11-27), but **its last
-  full release was 2023-08-22**
+  full release was 2024-02-28** (v-2024-02-28-1817)
   ([releases](https://github.com/prusti/prusti/releases)).
 - **What it does:** deductive verifier built on ETH's [Viper](#viper)
   infrastructure; proves absence of panics and overflows, and contracts
@@ -1216,7 +1259,8 @@ same platform Frama-C/WP uses.
 - **Cons:** AWS's 2024 post describes it as proving "functional
   correctness of safe Rust code"; a 2026 comparison couldn't use it
   because it was "blocked by edition 2024 and resolver 3"
-  ([provers-workshop](https://github.com/kalaninja/provers-workshop)).
+  ([provers-workshop](https://github.com/kalaninja/provers-workshop),
+  README table).
 
 #### Flux
 
@@ -1225,7 +1269,8 @@ same platform Frama-C/WP uses.
 - **What it does:** refinement type checking for Rust (types annotated
   with logical constraints), discharged by liquid-fixpoint and [Z3](#z3),
   per [provers-workshop](https://github.com/kalaninja/provers-workshop).
-- **Pros:** lightweight; accepted for the Rust standard library challenge.
+- **Pros:** lightweight; one of the "currently accepted tools" of the
+  [Rust standard library verification challenge](https://github.com/model-checking/verify-rust-std).
 - **Cons:** refinement types express less than full contracts.
 
 ### Rust: proof-assistant based
@@ -1239,13 +1284,14 @@ AI-assisted) proof.
   Apache-2.0. Very active (nightly builds).
 - **What it does:** translates Rust (via Charon) into pure functional code
   for [Lean](#lean), HOL4, F\*, or [Rocq](#rocq), where you prove
-  properties. Its README says Lean and HOL4 are the most mature back
-  ends.
+  properties. Its README says "Our most mature backends are Lean and
+  HOL4".
 - **Pros:** proofs in a full proof assistant; no memory reasoning needed
   for supported code.
-- **Cons:** its README says it handles "a subset of safe Rust"; **no unsafe
-  code or concurrency yet**; some loop forms (`break` to an outer loop,
-  `return` in nested loops) aren't supported yet. The Corten authors'
+- **Cons:** its README ("Targeted Subset And Current Limitations") says it
+  handles "a subset of safe Rust"; **no unsafe code or concurrency yet**;
+  some loop forms (`break`/`continue` to an outer loop, `return` in
+  nested loops) aren't supported yet. The Corten authors'
   comparison says the Lean, F\*, or Rocq proofs are kernel-checked, but
   "a soundness argument connecting the translation to Rust's actual
   semantics is, per the authors, still future work"
@@ -1257,12 +1303,16 @@ AI-assisted) proof.
   (2026-08-05). Using Charon and Aeneas into Lean 4, with AI provers,
   they proved that the deserializer of Binder (Android's IPC driver, in
   mainline Linux) returns a valid object or `EINVAL` and never panics,
-  for all userspace input. Problems they hit: Aeneas lacks union
-  support, so the union was re-modeled as a byte array pinned to the
-  real layout by compile-time assertions, and `size_of` is an *axiom*
-  (assumed without proof). They also ran *extraction* (Aeneas's
-  translation from Rust to Lean) over all 92k lines of kernel Rust; most
-  whole-crate failures came from the unstubbed `kernel` crate.
+  for all userspace input ("a valid object or EINVAL, never a panic").
+  Problems they hit: "Aeneas does not support union types", so the union
+  was re-modeled as a byte array pinned to the real layout by
+  compile-time assertions, and `size_of` is "an opaque axiom" (assumed
+  without proof). They also ran "all of the kernel's Rust through the
+  extraction stage" (92k lines); "27 of 28 whole-crate failures" came
+  from "the unstubbed kernel crate surface". Since they also report
+  "Zero failures on language features" despite the union problem, I
+  think that stage means Charon's extraction, not the full translation
+  to Lean.
   Repositories:
   [proofs](https://github.com/runtimeverification/kernel-rust-verification-spike),
   [coverage
@@ -1284,11 +1334,18 @@ AI-assisted) proof.
 #### RefinedRust and rocq-of-rust
 
 - **RefinedRust:** <https://gitlab.mpi-sws.org/lgaeher/refinedrust-dev>.
-  BSD 3-clause. Foundational verification of safe and unsafe Rust in
-  [Rocq](#rocq)/Iris; a research tool.
+  Its LICENSE says the front end and the Rocq code have separate license
+  files and that it reuses MIT, BSD 3-clause, and MPL 2.0 code; I
+  couldn't retrieve those separate files to confirm their terms. Its PLDI
+  2024 paper aims at "foundational semi-automated functional correctness
+  verification of both safe and unsafe Rust code" in
+  [Rocq](#rocq)/Iris (Abstract,
+  [PDF](https://plv.mpi-sws.org/refinedrust/paper-refinedrust.pdf)); it
+  calls the tool a "prototype".
 - **rocq-of-rust:** <https://github.com/formal-land/rocq-of-rust>.
-  Translates Rust to [Rocq](#rocq). Its Rocq libraries are MIT, but the
-  translator is **AGPL-3.0**, which some users avoid.
+  Translates Rust to [Rocq](#rocq). Its README ("License") says its Rocq
+  libraries are MIT, but the translator is **AGPL-3.0**, which some users
+  avoid.
 
 ### Rust: model checkers
 
@@ -1305,31 +1362,38 @@ failed assertions.
   assertions, and function contracts, using *harnesses*
   (small functions, much like tests, that set up inputs and call the
   code).
-- **Pros:** very easy to start; good for unsafe code; most solved Rust
-  standard library challenges used it, and its paper reports it "operates
+- **Pros:** very easy to start; good for unsafe code; the Rust standard
+  library effort's "initial plan relied almost exclusively on Kani", and
+  its results "are dominated by model checking via Autoharness" (Cook et
+  al., below, §§5.3 and 4.3). Kani's own paper reports it "operates
   at scale in production CI, with over 16,000 harnesses verified per code
   change" in that effort ([arXiv 2607.01504](https://arxiv.org/abs/2607.01504)).
   The effort's own paper (Cook et al., "Verifying the Rust Standard
   Library", [arXiv 2606.17374](https://arxiv.org/abs/2606.17374)) reports
   that its Autoharness tool generated 16,748 Kani harnesses (4,645 for
   unsafe functions), of which 11,970 verified, and that 989 functions were
-  verified against formal contracts. Without loop contracts, Kani checks
-  that its unwinding bound is sufficient and reports a failure otherwise,
+  verified against formal contracts (Introduction). Without loop
+  contracts, Kani checks that its unwinding bound is sufficient ("If the
+  bound is insufficient, Kani reports an unwinding assertion failure",
+  arXiv 2607.01504),
   so a passing harness is a bounded proof, not just a test. AWS's Firecracker
   team "used a tool called Kani ... to prove key properties" of its
   emulated device boundary between untrusted guest and trusted host
   (Brooker and Desai, CACM 2025; see [P](#p)).
-- **Cons:** the same paper says manually written contracts "plateaued"
-  around October 2025, "a fundamental scalability limitation", and lists
+- **Cons:** Cook et al. say manually written contracts "plateaued"
+  around October 2025, "a fundamental scalability limitation" (§3.2), and list
   generic functions, compiler intrinsics, and concurrency as open
   problems. **Bounded**: loops are unwound unless you use loop contracts,
   which are unstable (`-Z loop-contracts`) and have documented soundness
-  caveats (e.g., side effects in contracts aren't checked;
+  caveats (e.g., "Kani does not verify that decreases clause expressions
+  are side-effect free", and without a decreases clause proofs "are sound
+  assuming the loop terminates";
   [docs](https://model-checking.github.io/kani/reference/experimental/loop-contracts.html)).
   **No concurrency**: its docs say concurrent code is compiled "as if it
   was sequential code"
   ([feature support](https://model-checking.github.io/kani/rust-feature-support.html)).
-  No inline assembly.
+  No inline assembly ("Kani does not support assembly code for now",
+  same page).
 
 [ESBMC](#esbmc) also lists Rust support.
 
@@ -1341,16 +1405,19 @@ categories above, or are inactive:
 - **[VeriFast](#verifast):** covered under C; it handles Rust too,
   including unsafe code.
 - **KMIR** (<https://github.com/runtimeverification/mir-semantics>, BSD
-  3-clause): a formal semantics of Rust's Stable MIR in the K Framework;
-  accepted for the Rust standard library challenge.
+  3-clause): its README says it "models the semantics of Rust Stable MIR
+  in K" (the K Framework); one of the challenge's
+  [accepted tools](#rust-tools).
 - **[SAW](#saw)**: covered under C; it verifies Rust via MIR too.
 - **Crux-MIR** (part of <https://github.com/GaloisInc/crucible>, BSD
-  3-clause): its README calls it "a static simulator for Rust programs"
+  3-clause): its
+  [README](https://github.com/GaloisInc/crucible/blob/master/crux-mir/README.md)
+  calls it "a static simulator for Rust programs"
   that "runs a set of test cases and attempts to prove that all assertions
   pass on all valid inputs".
 - **Gillian** (<https://github.com/GillianPlatform/Gillian>, BSD
-  3-clause): a symbolic-execution platform with a C instantiation (via
-  CompCert C) in its main repository; Gillian-Rust is a research extension
+  3-clause): a symbolic-execution platform whose README lists
+  "Gillian-C   # Instantiation of Gillian for CompCert-C"; Gillian-Rust is a research extension
   ([arXiv 2403.15122](https://arxiv.org/abs/2403.15122)).
 - **MIRAI**: an abstract interpreter for Rust MIR. **Inactive: archived
   on GitHub** (see [inactive](#inactive-or-archived)).
@@ -1374,12 +1441,17 @@ them to solvers, so each front end doesn't have to.
 
 #### Why3
 
-- <https://www.why3.org/>. LGPL-2.1 (opam metadata). Both [Frama-C](#frama-c)/WP and
+- <https://www.why3.org/>. LGPL-2.1
+  ([opam metadata](https://opam.ocaml.org/packages/why3/why3.1.8.2/):
+  `LGPL-2.1-only`). Both [Frama-C](#frama-c)/WP and
   [Creusot](#creusot) use it.
 - Sends goals to many automatic provers ([Alt-Ergo](#alt-ergo),
   [cvc5](#cvc5), [Z3](#z3), Vampire, E, and more) and interactive ones
-  ([Rocq](#rocq), [Isabelle](#isabelle), PVS). Front ends include
-  [Frama-C](#frama-c)/WP, SPARK (Ada), and [Creusot](#creusot).
+  ([Rocq](#rocq), [Isabelle](#isabelle), PVS), per its
+  [prover detection file](https://gitlab.inria.fr/why3/why3/-/blob/master/share/provers-detection-data.conf).
+  Front ends include [Frama-C](#frama-c)/WP, SPARK (Ada), and
+  [Creusot](#creusot) (all listed under "Projects using Why3" on its
+  home page).
 - Records what proved each goal in a [session](#proof-sessions-and-scripts).
 
 #### Viper
@@ -1412,7 +1484,8 @@ no human help, but it can time out.
 
 #### Z3
 
-- <https://github.com/Z3Prover/z3>. MIT. We used 4.13.3.
+- <https://github.com/Z3Prover/z3>. MIT. We used 4.13.3 (5.5.0 is
+  current; [releases](https://github.com/Z3Prover/z3/releases)).
 - Writes [Z3 proofs](#z3-proofs) in two forms (legacy proof terms and
   newer proof logs), and *unsat cores* (the subset of assumptions a
   proof actually needed; see [hints](#hints)).
@@ -1420,7 +1493,7 @@ no human help, but it can time out.
 #### cvc5
 
 - <https://github.com/cvc5/cvc5>. Modified BSD. We used 1.3.2 (1.4.2 is
-  current).
+  current; [releases](https://github.com/cvc5/cvc5/releases)).
 - The most complete [proof certificate](#proof-certificates) support I
   found: writes [CPC](#cpc), [Alethe](#alethe), and [LFSC](#lfsc).
 
@@ -1428,21 +1501,41 @@ no human help, but it can time out.
 
 - <https://github.com/OCamlPro/alt-ergo>. **Current versions are under
   the OCamlPro Non-Commercial License.** Version 2.4.x is available as
-  `alt-ergo-free` under CeCILL-C, which is what we used; the FSF calls
-  CeCILL-C a free license that is incompatible with the GPL
+  `alt-ergo-free` under CeCILL-C, which is what we used (its README: "We
+  also publish a free release of Alt-Ergo under the terms of
+  [CeCILL-C License v1]"); the FSF calls CeCILL-C a free license that is
+  incompatible with the GPL
   ([FSF](https://www.gnu.org/licenses/license-list.html#CeCILL-C)).
+- **Is the free version maintained?** Only as delayed re-releases by
+  OCamlPro, and the delay is long. Its
+  [releases](https://github.com/OCamlPro/alt-ergo/releases) show
+  `v2.4.3-free` published 2026-02-05, nearly three years after 2.4.3
+  itself (2023-04-27); the previous free release was `2.3.3-free`
+  (2022-05-20). Meanwhile the non-free line reached 2.6.5 (2026-11-10).
+  There's no separate free branch receiving fixes between those
+  re-releases. I found no maintained community fork of the free code:
+  GitHub's 39 forks of the repository (checked 2026-12-06) are copies of
+  the current (non-commercial) tree, and the only one with releases
+  holds what look like 2024 release-process tests. So if
+  you need an OSS-only chain, plan on Alt-Ergo lagging by years, and
+  lean more on [cvc5](#cvc5) and [Z3](#z3).
 - Doesn't write proof certificates, but can save [hints](#hints) for
   replay (unsat cores and the axioms it used).
 - It can matter a lot: in Lawall et al.'s kernel scheduler study, Alt-Ergo
   2.5.3 (newer than `alt-ergo-free`) was the only one of four solvers that
-  proved every goal (see [Frama-C](#frama-c)), so the license question
+  proved every goal ("Within 1000 seconds, Alt-Ergo was able to prove all
+  verification conditions for all variants", §4.1; see
+  [Frama-C](#frama-c)), so the license question
   isn't academic. I haven't measured how much `alt-ergo-free` 2.4 loses
   compared to current versions.
 
 #### veriT
 
-- <https://www.verit-solver.org/>. BSD. It's the original producer of [Alethe](#alethe) proofs, and
-  [Isabelle](#isabelle) can replay them.
+- <https://www.verit-solver.org/>. BSD (its home page: "veriT is
+  open-source and distributed under the BSD license"). It's the original
+  producer of [Alethe](#alethe) proofs, and [Isabelle](#isabelle) can
+  replay them (the home page says Isabelle/HOL "reconstructs the proofs
+  generated by veriT inside the trusted kernel").
 
 ### Automated theorem provers
 
@@ -1497,11 +1590,13 @@ a standard problem format and benchmark library,
   ([Sledgehammer manual](https://isabelle.in.tum.de/doc/sledgehammer.pdf)).
   That's a good pattern for trust: the ATP finds the proof, but you don't
   have to trust it.
-- **Vampire:** <https://github.com/vprover/vampire>. BSD-3-Clause
+- **Vampire:** <https://github.com/vprover/vampire>. "a (modified) BSD
+  3-Clause licence"
   ([LICENCE](https://github.com/vprover/vampire/blob/master/LICENCE)).
   Active.
-- **E:** <https://github.com/eprover/eprover>. both GPL-2.0-or-later and
-  LGPL-2.1-or-later (its `COPYING` file). Active.
+- **E:** <https://github.com/eprover/eprover>. "licensed under both the
+  GNU General Public License (2.0 or later), and the GNU Lesser General
+  Public License (2.1 or later)" (its `COPYING` file). Active.
 - **Zipperposition:** <https://github.com/sneeuwballen/zipperposition>.
   BSD-2-Clause. A higher-order prover; last push 2026-10-26.
 
@@ -1522,7 +1617,8 @@ Some tools use other kinds of automatic solvers:
   [Spacer](https://github.com/Z3Prover/z3/tree/master/src/muz/spacer)",
   part of [Z3](#z3) ([README](https://github.com/seahorn/seahorn)). Others
   include Eldarica (<https://github.com/uuverifiers/eldarica>, BSD) and
-  Golem (<https://github.com/usi-verification-and-security/golem>, MIT),
+  Golem (<https://github.com/usi-verification-and-security/golem>, MIT;
+  Eldarica's LICENSE is BSD 3-clause-style),
   and they're compared annually in [CHC-COMP](https://chc-comp.github.io/).
 - **Specialized provers** handle domains general solvers struggle with.
   E.g., Why3 can call Gappa, "a tool intended to help verifying and
@@ -1716,7 +1812,8 @@ that the code is correct, and the two can drift apart.
   `LICENSE.txt`; active). The model is described in Alglave, Maranget,
   McKenney, Parri, and Stern, "Frightening Small Children and
   Disconcerting Grown-ups: Concurrency in the Linux Kernel", ASPLOS 2018
-  ([DOI](https://doi.org/10.1145/3173162.3177156)).
+  ([DOI](https://doi.org/10.1145/3173162.3177156);
+  [PDF](http://www0.cs.ucl.ac.uk/staff/j.alglave/papers/asplos18.pdf)).
 - **What it does:** the Linux kernel memory model (LKMM) formally defines
   which orderings of memory accesses the kernel's weak memory model
   allows (see [What kind of tool is it?](#what-kind-of-tool-is-it)). You
@@ -2028,7 +2125,9 @@ appear.
   language for SMT solvers), mixing coarse and
   fine-grained steps; first used by veriT
   ([specification](https://github.com/alethe-proofs/specification);
-  [Schurr et al., arXiv 2107.02354](https://arxiv.org/abs/2107.02354)).
+  [Schurr et al., arXiv 2107.02354](https://arxiv.org/abs/2107.02354):
+  "The first iteration of the proof format used by the SMT solver veriT
+  was presented ten years ago").
 - **Written by:** [veriT](#verit) and [cvc5](#cvc5)
   (`--proof-format-mode=alethe`). cvc5's Alethe output supports
   uninterpreted functions, linear arithmetic, bit-vectors, and parts of
@@ -2509,6 +2608,103 @@ proprietary, but its scale and methods offer lessons.
     itself; published proofs would show a past version was safe, not that
     later ones are. I think a project should ask before relying on it who
     can re-prove a changed function, and with what tools.
+
+## Proofs about zlib
+
+zlib is a useful test case: it's small, widely used, written in C, and
+has a precise external specification (RFCs 1950 to 1952). Several groups
+have tried to prove things about it. They differ in two ways you should
+check before relying on any of them: *what* was proved (memory safety,
+crash freedom, or functional correctness), and *about what* (zlib's own
+C code, a compiled zlib binary, or a separate implementation written
+for proof). As of 2026-12-06, no one has publicly proved functional
+correctness of all of zlib's C code.
+
+**Proofs about zlib's own C code (source level):**
+
+- **fvzlib** (VST and CompCert in [Rocq](#rocq); see [VST](#vst)).
+  Its README says "One of zlib's fifteen library source files is done:
+  `adler32.c`". Its five functions are "proven memory safe, and proven
+  to return what the manual promises, for zlib 1.4 with one patch, on
+  x86-64 Linux, under CompCert's semantics of C". The README's limits:
+  "Not covered by the claim: termination, the rest of what ISO C leaves
+  open, and the compiled library", and "No one outside the project has
+  reviewed the specification". It found one bug ("`adler32` with a null
+  buffer and a length of 1 read through the null pointer, against the
+  manual"). Its inflate work so far is a proven Deflate decoder in Rocq,
+  differentially tested against zlib; "Nothing is proven of
+  `uncompr.c` yet", and VST's `goto` limit blocks a direct proof of
+  zlib's inflate ([fvzlib](https://github.com/peterallenwebb/fvzlib),
+  README "Status").
+- **Certora, `inflate_table()`** ([CLean](#clean), Lean). Memory safety
+  and termination of one 266-line function, "not (yet) functional
+  correctness. We cannot infer from the proof that the decoding tables
+  are correct." The proof is "about the Clight representation of the C
+  source, not about compiled machine code", and it assumes five
+  conditions about the caller ("its five assumptions are hypotheses
+  today")
+  ([blog](https://www.certora.com/blog/formally-verifying-zlib-memory-safety-with-lean),
+  "Trusting the proof" and "Next steps").
+- **[&Atlas](#atlas).** Its map claims 39 of zlib 1.4's 160 functions
+  verified for memory safety and absence of undefined behavior, but its
+  engine is proprietary and I found no public proofs, so I couldn't
+  check what was proved or under which assumptions.
+
+**Proofs about compiled zlib binaries:**
+
+- **Linux kernel zlib (Anthropic).** Claude wrote "a formal spec of RFC
+  1950" and proved "that the zlib implementation in the Linux kernel
+  correctly implements that spec", on the x86-compiled binary, using
+  Claude-generated "(and heavily tested)" x86 semantics
+  ([article](https://www.anthropic.com/research/formal-verification)).
+  It's the strongest claim here (functional correctness of real C, below
+  the compiler), but the article gives few details: it doesn't say which
+  functions or what the spec covers, and I didn't find proofs published
+  for this part. The x86 semantics and the spec, both AI-written, are
+  trusted.
+- **OSS-Fuzz zlib (Theorem's OSS Verify).** Rocq proofs for 13 zlib fuzz
+  entry points (e.g., `zlib_uncompress_fuzzer`, `compress_fuzzer`,
+  `gzio_fuzzer`) that the ASan, UBSan, and combined builds never hit an
+  error the sanitizer detects, on every input within the memory budget.
+  Its README lists the limits: "It does not say that the library is
+  correct", it's "about the code that one entry point reaches", it's
+  about "static riscv64 programs, built with clang 20.1.8 against musl"
+  (not OSS-Fuzz's x86-64 builds), and its Linux model "is best effort and
+  not complete"
+  ([oss-verify-proofs](https://github.com/theorem-labs/oss-verify-proofs),
+  "What is proved" and "What a proof does not say"). The proofs are
+  public.
+
+**Proofs about separate implementations (not zlib's C code):**
+
+- **lean-zip** (Lean 4, Apache-2.0). A reimplementation of Deflate,
+  zlib, and gzip in Lean with the round-trip theorem
+  `inflate (deflateRaw data level) = .ok data`, backed by "more than
+  1,100 theorems across ~32k lines of proof"; "both the implementation,
+  and the verification, are written entirely by loosely supervised AIs"
+  ([lean-zip](https://github.com/kim-em/lean-zip)). Its sibling
+  `lean-zlib` binds to system zlib, which isn't proved. An independent
+  fuzzing run found "Zero memory vulnerabilities in the verified Lean
+  application code" but a heap buffer overflow in the Lean runtime and a
+  denial of service in the unverified archive parser
+  ([blog](https://kirancodes.me/posts/log-who-watches-the-watchers.html)),
+  a reminder that a proof covers only what it covers.
+- **Senjak and Hofmann, "An implementation of Deflate in Coq" (2016).**
+  A relational specification of raw Deflate, with a compressor and
+  decompressor "formally verified against this specification and tested
+  against the ZLib", extracted to Haskell
+  ([arXiv 1609.01220](https://arxiv.org/abs/1609.01220), Introduction).
+  fvzlib's README says it "covers raw Deflate only, was last updated in
+  2017, and has no license for the project itself" ("Related work").
+
+**Not a proof:** a 2016 Mozilla-funded audit used TrustInSoft's
+tis-interpreter "to identify C undefined behaviors along the execution
+traces" that Trail of Bits's tools generated
+([TrustInSoft](https://trust-in-soft.com/auditing-zlib/)), and reported
+"five areas where code in zlib invokes undefined behavior"
+([report](https://wiki.mozilla.org/images/0/09/Zlib-report.pdf)). That
+checks the executions it's given, not all inputs, so it's a bug finder
+in this document's terms.
 
 ## Other tools, briefly
 

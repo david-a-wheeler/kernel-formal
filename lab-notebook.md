@@ -2320,3 +2320,40 @@ Rushby's 2009 slides that bug-finding vendors "give up soundness" (he
 names Coverity and CodeSonar among others), notes OSS bug finders make
 the same trade, and points readers wanting bug finders to the OWASP,
 NIST, and analysis-tools.dev lists.
+
+### 2026-12-06 12:45 to 15:12: local sources, claim re-check (partial), zlib, Alt-Ergo
+
+David asked that every cited URL have a local copy, so re-checking
+claims doesn't depend on the network. All 311 external URLs in
+tool-alternatives.md now map to files under `sources/` (git-ignored,
+since some papers aren't ours to share; the document never links into
+it). ACM and IEEE DOIs that block scripts map to the open copies we
+already cite; I deleted bot-check pages instead of scripting around them.
+
+With sources local, I've re-checked claims from the top through the
+back ends so far, adding short quotes and section or table numbers so
+anyone can re-verify. Real errors I fixed include: Prusti's last full
+release date, Aeneas's release count, VerKer's proved-function count
+(35, not 36), "Should We Balance?" timeouts and wording, Goblint
+statistics, the Contiki attribution, VeriFast "USB", Dartagnan's "up to
+16 hours", Verus's README (it plans to *expand* its Rust subset, not
+avoid full support), the Binder "extraction" stage (I think it's
+Charon's, not Aeneas's, since Aeneas rejects unions), Kani's share of
+the Rust std challenge (unsourced; replaced with the paper's own
+words), RefinedRust's license (couldn't confirm; now says so), Vampire's
+license ("(modified) BSD 3-Clause"), and the Crux-MIR quote (from the
+crux-mir README, not crucible's).
+
+Greg asked about proofs of zlib. I added a section separating proofs
+about zlib's C source (fvzlib's `adler32.c`, Certora's
+`inflate_table()`, &Atlas's unverifiable claim), about compiled zlib
+(Anthropic's kernel zlib on x86, Theorem's 13 OSS-Fuzz zlib entry
+points on RISC-V), and about separate implementations (lean-zip,
+Senjak and Hofmann's Coq Deflate), plus the 2016 tis-interpreter audit
+as not a proof. No one has publicly proved functional correctness of
+all of zlib's C code.
+
+David asked whether free Alt-Ergo is maintained. Only as delayed
+re-releases: `v2.4.3-free` came out 2026-02-05, nearly three years
+after 2.4.3, while the non-free line is at 2.6.5. I found no maintained
+community fork.
