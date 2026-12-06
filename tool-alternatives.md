@@ -979,7 +979,9 @@ Lean (it isn't a tool you can run).
 - **Links and status:** <https://github.com/Certora/clean>. Very new
   (repository created 2026-08-19). Its LICENSE is CompCert's
   (non-commercial, with some files dual-licensed LGPL), so it's **not
-  fully OSS**. In detail: its Lean additions (the Lean backend, the Lean
+  fully OSS**. The nuance is that CLean's repository is a fork of all of
+  CompCert, so it carries CompCert's non-free files (e.g., the compiler's
+  back end) along with Certora's additions. In detail: its Lean additions (the Lean backend, the Lean
   Clight semantics, and the separation logic) are all under `export/`
   ([README](https://github.com/Certora/clean/blob/123f7f7767e215aceb4821f0d044336d78103ade/README.md)), which CompCert's LICENSE
   dual-licenses as LGPL, so I think *those* are usable as OSS. But its
@@ -987,7 +989,9 @@ Lean (it isn't a tool you can run).
   ([ExportDriver.ml](https://github.com/Certora/clean/blob/123f7f7767e215aceb4821f0d044336d78103ade/export/ExportDriver.ml)), which
   aren't dual-licensed, so translating your own C needs a CompCert
   license for anything beyond "educational, research or evaluation"
-  use, as with [VST](#vst). I'm not a lawyer; check with AbsInt.
+  use, as with [VST](#vst). So the blocker isn't CLean's own code; it's
+  the mandatory CompCert translator it ships with. I'm not a lawyer;
+  check with AbsInt.
 - **What it does:** a CompCert fork whose `clightgen` emits [Lean](#lean)
   4 instead of Rocq, with a Lean port of CompCert's Clight semantics and a
   separation logic.
