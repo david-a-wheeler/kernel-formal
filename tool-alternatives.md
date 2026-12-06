@@ -49,9 +49,13 @@ checked.
     [Aeneas](#aeneas), [hax](#hax), [RefinedRust and rocq-of-rust](#refinedrust-and-rocq-of-rust)
   - [Model checkers](#rust-model-checkers): [Kani](#kani)
   - [Other Rust tools](#other-rust-tools)
-- [Back ends](#back-ends): [Why3](#why3), [Viper](#viper),
-  [Boogie](#boogie), [Z3](#z3), [cvc5](#cvc5), [Alt-Ergo](#alt-ergo),
-  [veriT](#verit), [Rocq](#rocq), [Lean](#lean), [Isabelle](#isabelle)
+- [Back ends](#back-ends)
+  - [Verification platforms](#verification-platforms): [Why3](#why3),
+    [Viper](#viper), [Boogie](#boogie)
+  - [SMT solvers](#smt-solvers): [Z3](#z3), [cvc5](#cvc5),
+    [Alt-Ergo](#alt-ergo), [veriT](#verit)
+  - [Proof assistants](#proof-assistants): [Rocq](#rocq), [Lean](#lean),
+    [Isabelle](#isabelle)
 - [Large-scale efforts](#large-scale-efforts): [&Atlas](#atlas)
 - [Trusting proofs](#trusting-proofs):
   [tool bugs and how to counter them](#tool-bugs-and-how-to-counter-them),
