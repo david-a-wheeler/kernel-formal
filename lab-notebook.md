@@ -38,6 +38,16 @@ that are already done are skipped.
 - Ubuntu 26.04.1 LTS VM (kernel 7.0.0-44-generic) under UTM on a macOS host,
   2 vCPUs, 5 GiB RAM, running inside a constrained compartment.
 
+### AI
+
+- Claude Code with Claude Opus 5.5 (model `claude-opus-5-5`), as recorded
+  2026-12-05. Its training data ends around **June 2026**. That matters
+  when judging what the AI found versus remembered: anything published
+  after that (e.g., the September 2026 ihex truncation fix in experiment
+  C) can't have come from training, only from a search, and we log
+  searches. It also explains gaps: the AI doesn't know about later tool
+  releases, patches, or papers unless it looks them up.
+
 ### Linux kernel source
 
 - Linux **7.3.7** (the latest stable release on 2026-11-30; mainline was
@@ -1375,7 +1385,13 @@ Greg Kroah-Hartman pointed us at `include/linux/ihex.h`, said
 `ihex_validate_fw()` (and what it calls) has a bug fixed in one of his
 development trees, and asked whether proving it finds the bug. We
 didn't look at his trees or the mailing lists. (I can't rule out that
-the fix is in my training data, but I don't recall it.)
+the fix is in my training data, but I don't recall it.) Correction
+(2026-12-05 21:00): my training data ends around June 2026, and the
+fix was first posted 2026-09-02 (syzbot's small-image RFC, 2026-08-03),
+so neither can be in my training data. The bug dates from 2019
+(9fb4ab4d3dd6), but I don't recall any public report of it before the
+fix. So the proof found it without help from memory; my first search
+for Greg's fix (15:49) came after the proof had already failed.
 
 Setup (`proofs/ihex/ihex.c`): the kernel code verbatim, plus stubs for
 `be16_to_cpu` (trusted: byte swap on little-endian), `ALIGN` (the
