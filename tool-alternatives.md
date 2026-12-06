@@ -1,4 +1,4 @@
-# Alternative formal methods tools for C and Rust
+# Choosing formal methods tools for existing large C and Rust open source software
 
 David A. Wheeler (with Claude Code's help)
 
@@ -15,8 +15,10 @@ Critical Systems", 1993,
 
 This document surveys formal methods tools that could plausibly be used
 to prove properties of parts of large open source software (OSS)
-programs written in C and Rust, such as the Linux kernel and curl. It's
-meant to help you choose: it describes the viable options and their key
+programs written in C and Rust, such as the Linux kernel and curl. The
+focus is on the *existing* code: tools that can work with it as it is,
+not ones that assume you'll rewrite it from scratch in a verification
+language or dialect. It's meant to help you choose: it describes the viable options and their key
 pros and cons, and it says where the evidence is thin. It's *not* a
 hands-on evaluation; that would need running the candidates on the
 same code.
