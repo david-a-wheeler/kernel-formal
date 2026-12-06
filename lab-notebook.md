@@ -1939,3 +1939,18 @@ untracked in git (`proofs/ihex-fixed2/wp-session/cache/`), which I
 think is right for a derived artifact.
 
 Time: about 25 minutes, including web research for the document.
+
+### 2026-12-06: maturity assessment of the surveyed tools
+
+Added a "Maturity" section to [`tool-alternatives.md`](tool-alternatives.md):
+my judgment of which tools are most amenable to real-world use with
+occasional fixes (Frama-C and CBMC for C; the proof assistants), which are
+promising (Verus, Kani, Creusot, Aeneas, ESBMC, CPAchecker/Klever,
+VeriFast), which are research tools, and which are inactive (AstraVer,
+MIRAI, lean4checker, the LFSC checker; IKOS is slow). Activity numbers
+come from the GitHub API on 2026-12-06. Two findings worth noting: AstraVer,
+which ISP RAS used for the kernel proofs, is now unmaintained (VerKer's
+2026-09-14 PR calls it that when moving to stock WP); and "Verifying
+Verified Code" (arXiv 2107.00723) reports that rerunning AWS's CBMC proofs
+with other tools found a bug that led AWS to review all its CBMC proofs,
+a concrete case for cross-checking with a second tool.

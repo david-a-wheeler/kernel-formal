@@ -30,6 +30,10 @@ before relying on any detail.
 ## Contents
 
 - [What kind of tool is it?](#what-kind-of-tool-is-it)
+- [Maturity](#maturity): [more amenable](#more-amenable-to-real-world-use),
+  [promising](#promising-and-maintained-but-younger-or-narrower),
+  [research](#research-tools-i-wouldnt-build-on-them-yet),
+  [inactive](#inactive-or-archived), [activity](#activity-snapshot)
 - [C tools](#c-tools): [Frama-C](#frama-c), [CBMC](#cbmc),
   [ESBMC](#esbmc), [CPAchecker and Klever](#cpachecker-and-klever),
   [Ultimate](#ultimate), [SeaHorn and SMACK](#seahorn-and-smack),
@@ -143,6 +147,165 @@ portable C, which is easier to parse, but it's also large and full of
 callbacks and I/O. Every tool below needs a human (or AI) to decide what
 the environment of the code under test looks like.
 
+## Maturity
+
+None of these tools is mature the way a compiler is, but some are much
+closer than others. This section is my judgment of which are most
+amenable to real-world use today, if you're willing to make occasional
+fixes or workarounds (as we've done with [Frama-C](#frama-c) and
+[Why3](#why3); see the [lab notebook](lab-notebook.md)). It's a judgment
+from this survey, not a measurement.
+
+The signals I weighed:
+
+- years of continuous development and releases;
+- an institution or company that depends on the tool, not just a research
+  group;
+- real users on real code, ideally kernel-like C or Rust;
+- whether it parses real-world code (e.g., GNU C extensions);
+- whether results can be rechecked (see
+  [trusting and reusing proofs](#trusting-and-reusing-proofs)).
+
+Maturity is per feature, not per tool. For example, Frama-C/WP's default
+memory models are long-used, but its `Bytes` model (which `ihex.h`
+needed) is labeled "(experimental)" in `frama-c -wp-help`, and that's
+where we found a soundness bug.
+
+### More amenable to real-world use
+
+- **[Frama-C](#frama-c)** (WP, plus Eva).
+  - CEA's own tutorial slides give the history: first public release
+    (Hydrogen) in 2008, WP and E-ACSL in 2012, and the CEA spin-off
+    TrustInSoft (a commercial analyzer based on Frama-C technology) in 2013
+    ([Kosmatov et al., FM 2019 tutorial](https://nikolai-kosmatov.eu/publications/tutorial_2019_10_10_fm2019.pdf)).
+  - It's on version 33, with 34 in beta
+    ([versions](https://frama-c.com/html/framac-versions.html)).
+  - It parses GNU C, and it offers both deductive proof (WP) and automatic
+    runtime-error analysis (Eva) under one spec language.
+  - It has the best Linux kernel record of any proof tool (AstraVer,
+    VerKer, Lawall's scheduler work, and this repository; see
+    [Frama-C](#frama-c)).
+  - We hit two real bugs, diagnosed them, and worked around them, which I
+    think is the realistic expectation.
+- **[CBMC](#cbmc)**.
+  - Its license file's copyright runs from 2001
+    ([LICENSE](https://github.com/diffblue/cbmc/blob/develop/LICENSE)); its
+    latest release is 6.11.0 (2026-08-21)
+    ([releases](https://github.com/diffblue/cbmc/releases)).
+  - AWS uses it in production development: Chong et al., "Code-Level Model
+    Checking in the Software Development Workflow", ICSE-SEIP 2020
+    ([PDF](https://nchong.github.io/papers/icse-seip20.pdf)), describes
+    proofs kept in the code's own repository and checked in CI; e.g.,
+    [aws-c-common's CBMC proofs](https://github.com/awslabs/aws-c-common/tree/main/verification/cbmc)
+    (190 proof directories as of 2026-12-06).
+  - A caution that applies to every tool: Priya et al., "Verifying
+    Verified Code" ([arXiv 2107.00723](https://arxiv.org/abs/2107.00723)),
+    reran those proofs with other tools (SeaHorn, SMACK, and KLEE), found a
+    bug, and report that this led AWS to review all its CBMC proofs, with
+    numerous issues found and fixed. Using two tools caught problems
+    one didn't.
+  - Its limit is the technique (bounded unless you add contracts), not
+    immaturity.
+- **The proof assistants** ([Rocq](#rocq), [Lean](#lean), and
+  [Isabelle](#isabelle)) are mature in themselves. What's less mature is
+  the C and Rust front ends built on them.
+
+### Promising and maintained, but younger or narrower
+
+- **[Verus](#verus)**: the most active Rust verifier (54 GitHub releases
+  in the 12 months before 2026-12-06, latest 2026-11-30;
+  [releases](https://github.com/verus-lang/verus/releases)), with users at
+  AWS and Microsoft
+  ([projects list](https://verus-lang.github.io/verus/publications-and-projects/)).
+  You write code in its dialect.
+- **[Kani](#kani)**: backed by AWS and the main tool of the
+  [Rust standard library challenge](https://github.com/model-checking/verify-rust-std);
+  latest release 0.68.0 (2026-09-16,
+  [releases](https://github.com/model-checking/kani/releases)). Bounded,
+  and no concurrency.
+- **[Creusot](#creusot)**: active (v0.16.0, 2026-12-02,
+  [releases](https://github.com/creusot-rs/creusot/releases)), and it
+  shares our [Why3](#why3) back end, but it has a smaller user base.
+- **[Aeneas](#aeneas)**: very active (nightly builds,
+  [releases](https://github.com/AeneasVerif/aeneas/releases)) and the only
+  tool with a Linux kernel Rust proof (Binder), but it covers only a
+  subset of safe Rust.
+- **[ESBMC](#esbmc)**: active, with frequent releases (v8.8, 2026-11-23,
+  [releases](https://github.com/esbmc/esbmc/releases)); bounded, and its
+  solver licensing needs care.
+- **[CPAchecker and Klever](#cpachecker-and-klever)**: CPAchecker is
+  actively released (4.3, November 2026,
+  [download](https://cpachecker.sosy-lab.org/download.php)), and Klever has
+  the longest kernel record, but for API-rule and memory-safety checking,
+  not functional correctness. Klever's GitHub mirror shows its last commit
+  on 2026-04-27 and no GitHub releases.
+- **[VeriFast](#verifast)**: regular releases (26.10, 2026-10-05,
+  [releases](https://github.com/verifast/verifast/releases)) and it
+  handles concurrency in both languages, but its README calls it a
+  "research prototype", and it needs heavy annotation.
+
+### Research tools (I wouldn't build on them yet)
+
+- [CN](#cn), [RefinedC](#refinedc), [SeaHorn and SMACK](#seahorn-and-smack),
+  [Ultimate](#ultimate) (built mainly for the SV-COMP competition),
+  [CLean and LeanCP](#clean-and-leancp), [Flux](#flux), and
+  [Prusti](#prusti) (its last full release was 2023-08-22, though it
+  publishes frequent prerelease builds;
+  [releases](https://github.com/prusti/prusti/releases)).
+- [VST](#vst) and [AutoCorres2](#autocorres2) are mature research but
+  very labor-intensive; AI may change that more for them than for anyone.
+
+### Inactive or archived
+
+- **AstraVer** (ISP RAS's Frama-C/Jessie toolset; see [Frama-C](#frama-c)):
+  its GitHub mirror's last push was 2022-03-29
+  ([mirror](https://github.com/ldv-klever/framac)), and VerKer's
+  2026-09-14 move to stock WP calls it "the unmaintained AstraVer (Jessie)
+  plugin" ([VerKer PR #18](https://github.com/evdenis/verker/pull/18)).
+- **MIRAI**: archived on GitHub; last push 2024-08-22
+  ([repository](https://github.com/facebookexperimental/MIRAI)).
+- **lean4checker**: archived; newer Lean toolchains have a `leanchecker`
+  command ([repository](https://github.com/leanprover/lean4checker)).
+- **LFSC checker** (`lfscc`): last updated 2023-09-14
+  ([repository](https://github.com/cvc5/LFSC)); cvc5 now emphasizes
+  [CPC](#cpc).
+- **IKOS**: last release v3.5 (2024-12-31) and last push 2026-05-31
+  ([repository](https://github.com/NASA-SW-VnV/ikos)); not archived, but
+  slow.
+
+### Activity snapshot
+
+From the GitHub API on 2026-12-06. "Contributors" counts GitHub accounts
+plus anonymous committers; "Releases, 12 months" includes prereleases
+(e.g., nightly builds). Several repositories are mirrors or were moved, so
+GitHub's numbers understate their age, and CPAchecker and Frama-C release
+outside GitHub. Treat these as rough signals.
+
+| Tool | Contributors | Releases, 12 months | Latest release (date) |
+| --- | --- | --- | --- |
+| [CBMC](#cbmc) | 192 | 3 | 6.11.0 (2026-08-21) |
+| [ESBMC](#esbmc) | 114 | 21 | v8.8 (2026-11-23) |
+| [CPAchecker](#cpachecker-and-klever) | 152 | 0 on GitHub | 4.3 (2026-11, own site) |
+| [Klever](#cpachecker-and-klever) | 15 | 0 | none on GitHub |
+| [Ultimate](#ultimate) | 125 | 1 | v0.3.2 (2026-11-18) |
+| [SeaHorn](#seahorn-and-smack) | 34 | 0 | v0.1.0 (2015-11-01) |
+| [SMACK](#seahorn-and-smack) | 36 | 2 | v2.10.0 (2026-07-08) |
+| [Goblint](#ikos-mopsa-and-goblint) | 95 | 6 | v2.9.0 (2026-11-20) |
+| [VeriFast](#verifast) | 51 | 4 | 26.10 (2026-10-05) |
+| [VST](#vst) | 73 | 2 | v2.17 (2026-09-22) |
+| [CN](#cn) | 49 | 0 | none on GitHub |
+| [Creusot](#creusot) | 60 | 9 | v0.16.0 (2026-12-02) |
+| [Verus](#verus) | 129 | 54 | 2026-11-30 build |
+| [Kani](#kani) | 95 | 2 | 0.68.0 (2026-09-16) |
+| [Prusti](#prusti) | 74 | 5 (prereleases) | 2023-08-22 (full release) |
+| [Aeneas](#aeneas) | 56 | 100 (nightlies) | nightly builds only |
+| [Flux](#flux) | 39 | 5 (nightlies) | nightly builds only |
+
+The contributor and release counts come from each repository's
+`contributors` and `releases` API endpoints; e.g., for CBMC,
+<https://github.com/diffblue/cbmc/graphs/contributors> and
+<https://github.com/diffblue/cbmc/releases>.
+
 ## C tools
 
 These are front ends that read C source (or the LLVM IR a C compiler
@@ -179,7 +342,9 @@ This is what we used in this repository as a demonstration.
     WP then couldn't handle kernel idioms such as `container_of` and
     pointer type reinterpretation, they built **AstraVer**, a
     Frama-C/Jessie/Why3 toolset for deductive verification of kernel code
-    ([project](https://forge.ispras.ru/projects/astraver)). Their 2018
+    ([project](https://forge.ispras.ru/projects/astraver)). **AstraVer is
+    now inactive** (see [inactive](#inactive-or-archived)), but the
+    results stand. Their 2018
     [slides](https://linuxtesting.org/downloads/20180628-ssas-khoroshilov-astraver.pdf)
     describe proving Astra Linux's custom Linux Security Module (parsec,
     about 3,000 lines) free of runtime errors and compliant with its
@@ -266,7 +431,9 @@ This is what we used in this repository as a demonstration.
     CEGAR, interpolation, and more.
 - Klever: <https://github.com/ldv-klever/klever> (read-only mirror). It
   runs CPAchecker.
-  Apache-2.0. Last push 2026-04. Developed by ISP RAS (the same Moscow
+  Apache-2.0. **Low recent activity: the mirror's last commit was
+  2026-04-27, and it has no GitHub releases** (its primary repository is
+  on ISP RAS's forge, which I didn't check). Developed by ISP RAS (the same Moscow
   institute behind AstraVer and VerKer) as part of its Linux Driver
   Verification work (<http://linuxtesting.org/>).
   - A framework for applying software model checkers to large industrial
@@ -297,8 +464,9 @@ This is what we used in this repository as a demonstration.
 
 ### SeaHorn and SMACK
 
-- SeaHorn: <https://github.com/seahorn/seahorn>. BSD-style (CMU). Active.
-  Builds on LLVM 14. Abstract interpretation, SMT-based BMC, and
+- SeaHorn: <https://github.com/seahorn/seahorn>. BSD-style (CMU). Commits
+  continue (last push 2026-11-30), but **its only GitHub release is from
+  2015**, and it builds on LLVM 14. Abstract interpretation, SMT-based BMC, and
   CHC-based model checking (invariant inference). Its README says it's a
   research framework, not an out-of-the-box tool.
 - SMACK: <https://github.com/smackers/smack>. MIT. Active. Translates
@@ -312,7 +480,8 @@ This is what we used in this repository as a demonstration.
 
 - IKOS: <https://github.com/NASA-SW-VnV/ikos>. NASA Open Source Agreement
   1.3 (OSI-approved, but the FSF considers it non-free; some projects may
-  object). Last push 2026-05. C and C++ via LLVM; proves the absence of
+  object). **Slow: last release v3.5 (2024-12-31), last push
+  2026-05-31.** C and C++ via LLVM; proves the absence of
   runtime errors.
 - MOPSA: <https://gitlab.com/mopsa/mopsa-analyzer>, <https://mopsa.lip6.fr/>.
   LGPL-3.0-or-later. Research platform for sound static analyzers for C and
@@ -481,8 +650,8 @@ This is the Why3-based path we planned for Rust.
 ### Prusti
 
 - <https://github.com/prusti/prusti>. MPL-2.0. Development continues (its
-  toolchain is nightly-2026-08-15), but its last GitHub release was
-  2023-08.
+  toolchain is nightly-2026-08-15, and it publishes prerelease builds,
+  most recently 2026-11-27), but **its last full release was 2023-08-22**.
 - Deductive verifier built on ETH's [Viper](#viper) infrastructure; proves absence
   of panics and overflows, and contracts with loop invariants.
 - Pros: good IDE integration; mature research.
@@ -555,7 +724,8 @@ This is the Why3-based path we planned for Rust.
   instantiation (via CompCert C), and Gillian-Rust is a research
   extension described in
   [arXiv 2403.15122](https://arxiv.org/abs/2403.15122).
-- **MIRAI**: abstract interpreter for Rust MIR; **archived** in 2024.
+- **MIRAI**: abstract interpreter for Rust MIR. **Inactive: archived on
+  GitHub (last push 2024-08-22)**; see [inactive](#inactive-or-archived).
 
 ## Back ends
 
@@ -794,8 +964,8 @@ Proof assistants compile proof sources into checked binary files: Rocq
 download cache keyed by version; e.g., Lean's Mathlib provides `lake exe
 cache get` so users needn't spend about an hour rebuilding it (one user
 reported about 8 GB of disk for Mathlib and its build cache; I didn't
-verify that). Lean's `lean4checker` (archived in 2026; newer Lean
-toolchains have a `leanchecker` command) replays the declarations in
+verify that). Lean's `lean4checker` (**archived on GitHub in 2026**;
+newer Lean toolchains have a `leanchecker` command) replays the declarations in
 `.olean` files through the kernel to detect tampering (its documentation
 says it's "not an external verifier").
 
@@ -844,7 +1014,8 @@ certificate", "proof object", "proof log", and "proof trace" all appear.
 
 - The Logical Framework with Side Conditions, an older cvc5 (and CVC4)
   format, checked by the `lfscc` checker
-  ([repository](https://github.com/cvc5/LFSC), BSD, last updated 2023).
+  ([repository](https://github.com/cvc5/LFSC), BSD). **Inactive: the
+  checker was last updated 2023-09-14.**
   cvc5's documentation now lists [CPC](#cpc) and [Alethe](#alethe) as its
   proof formats, so I think LFSC is legacy. In our test, cvc5 wrote LFSC
   for 32 of 33 goals, but all contained trusted steps.
