@@ -353,8 +353,14 @@ on real code:
     ([LICENSE](https://github.com/diffblue/cbmc/blob/develop/LICENSE)).
   - AWS uses it in development, with proofs kept in the code's repository
     and checked in CI ([Chong et al., ICSE-SEIP 2020](https://nchong.github.io/papers/icse-seip20.pdf)).
-  - Its limit is the technique (bounded unless you add contracts), not
-    immaturity.
+  - **Key limitation: it's bounded.** Unlike the other tools in this
+    list, by default it checks loops and recursion only up to a bound
+    you choose, so a passing run is a proof only when that bound covers
+    every possible iteration; otherwise it's very thorough bug hunting.
+    Its loop contracts can lift that limit, at the cost of writing loop
+    invariants (see [CBMC](#cbmc) and [bounded model
+    checking](#what-kind-of-tool-is-it)). This limit comes from the
+    technique, not from immaturity.
 - **The proof assistants** ([Rocq](#rocq), [Lean](#lean), and
   [Isabelle](#isabelle)) are mature in themselves. What's less mature is
   the C and Rust front ends built on them.
