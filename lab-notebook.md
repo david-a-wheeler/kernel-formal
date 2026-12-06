@@ -2006,7 +2006,7 @@ Still unread: the 2025 `select_idle_core()` paper on HAL, RefinedC's
 license, and the ISP RAS forge pages (bot checks). `,fetch-blocked.sh`
 tries them; otherwise they need a browser.
 
-### 2026-12-06 10:00 to 10:01: remaining sources for `tool-alternatives.md`
+### 2026-12-06 09:58 to 10:01: remaining sources for `tool-alternatives.md`
 
 David got the pages that block scripts; `,sources/,url-map.tsv` maps
 each local file to its real URL. Folded in, with links:
