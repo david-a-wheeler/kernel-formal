@@ -1,4 +1,4 @@
-# Choosing formal methods tools for existing large C and Rust open source software
+# Formal methods tools for existing large C and Rust open source software
 
 David A. Wheeler (with Claude Code's help)
 
