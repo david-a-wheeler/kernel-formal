@@ -1981,7 +1981,7 @@ does, pros, cons, kernel use). Corrections:
   the RCU/CBMC costs and simplifications, and the Creusot soundness
   caveat from its CPP 2026 paper.
 
-### 2026-12-06 09:40 to 10:30: more sources for `tool-alternatives.md`
+### 2026-12-06 09:20 to 09:45: more sources for `tool-alternatives.md`
 
 David downloaded the papers I couldn't (ACM, IEEE, and Springer) and pages
 that block scripts; I fetched the open ones. None are committed. Read in
