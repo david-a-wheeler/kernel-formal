@@ -74,9 +74,11 @@ struct ihex_binrec {
   predicate complete(u8 *d, integer n, integer o) =
     0 <= o && o + 6 + blen(d, o) <= n;
 
-  // Proof aid: a record's data length fits in 16 bits.
-  lemma rec_len_range: \forall struct ihex_binrec *p;
-    0 <= rec_len(p) <= 65535;
+  // Proof aid: swapping the bytes of a 16-bit value gives a 16-bit
+  // value. (Stated about values, not memory: in WP's model, a lemma
+  // about memory can't assume memory holds bytes.)
+  lemma swab16_range: \forall integer x; 0 <= x <= 65535 ==>
+    0 <= swab16(x) <= 65535;
 
   // Proof aid: the kernel's ALIGN(x, 4) mask is rounding up to a multiple
   // of 4. (x is a record size, 6 + len, so at most 65541; ALIGN on a
@@ -95,13 +97,6 @@ struct ihex_binrec {
   lemma off_succ: \forall u8 *d, integer k; 0 <= k ==>
     off(d, k + 1) == next_off(d, off(d, k));
 
-  // Proof aid: a witness for chain_to_end's K.
-  lemma chain_witness: \forall u8 *d, integer n, k;
-    0 <= k &&
-    (\forall integer i; 0 <= i < k ==> complete(d, n, off(d, i))) &&
-    off(d, k) + 6 == n && blen(d, off(d, k)) == 0 ==>
-    \exists integer K; chain_to_end(d, n, K);
-
   // What callers need. A caller visits record j (j >= 0) if records 1 .. j
   // all have nonzero length (ihex_next_binrec() stops at the first
   // zero-length one after record 0). For each visited record, the record
@@ -116,6 +111,7 @@ struct ihex_binrec {
 /* The size of a record: its 6-byte header plus its data. */
 /*@ requires \valid_read(p);
     assigns \nothing;
+    ensures len16: 0 <= rec_len(p) <= 65535;
     ensures \result == sizeof(struct ihex_binrec) + rec_len(p); */
 static inline uint32_t ihex_binrec_size(const struct ihex_binrec *p)
 {
@@ -125,6 +121,7 @@ static inline uint32_t ihex_binrec_size(const struct ihex_binrec *p)
 /* Find the next record, taking into account the 4-byte alignment */
 /*@ requires \valid_read(rec);
     assigns \nothing;
+    ensures len16: 0 <= rec_len(rec) <= 65535;
     ensures (u8 *)\result ==
       (u8 *)rec + align4(sizeof(struct ihex_binrec) + rec_len(rec)); */
 static inline const struct ihex_binrec *
@@ -199,6 +196,7 @@ static inline int ihex_validate_fw(const struct firmware *fw)
 	for (; rec <= end; rec = __ihex_next_binrec(rec)) {
 		/* Zero length marks end of records */
 		if (rec == end && !be16_to_cpu(rec->len))
+			/*@ assert witness: chain_to_end(fw->data, fw->size, k); */
 			return 0;
 		/*@ assert k_fits: k < fw->size; */
 		/*@ ghost k++; */

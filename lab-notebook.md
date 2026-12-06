@@ -1510,8 +1510,13 @@ that nothing else differs. It doesn't affect the truncation finding.
   wrote that these lemmas were proved too. They weren't: `-wp-fct`
   leaves lemmas out of a run, but WP still uses them as assumptions. A
   separate run (see the `ihex-fixed2` entry) shows SMT doesn't prove
-  them; they're true, and need small Rocq proofs. `ihex_binrec_size()`
-  doesn't use them, so its result stands unconditionally.
+  them. Correction (19:30): `align_mask` is true (proved in Rocq for
+  `ihex-fixed2`), but `rec_len_range`, as stated about memory, is
+  *false* in WP's Bytes model, so this run's results for the next-record
+  functions rest on a false assumption. `ihex-fixed2` replaces it with a
+  proved postcondition, and its code for those functions is identical,
+  so I believe those results hold; we haven't rerun `ihex-fixed`.
+  `ihex_binrec_size()` doesn't use either lemma, so its result stands.
 - With a scratch precondition `fw->size >= 6`, 31 of 32 goals of
   `ihex_validate_fw()` prove. So three of the four failures are images
   of 1 to 5 bytes: `&fw->data[fw->size - 6]` underflows. In practice the
@@ -1539,7 +1544,7 @@ Effort: about 45 minutes of AI time (including about 30 minutes waiting
 on WP runs); David asked whether the spec or the code was wrong, which
 led to checking what callers and the firmware loader guarantee.
 
-### 2026-12-05 18:16 to 18:45: experiment C, the proposed fix (`ihex-fixed2`)
+### 2026-12-05 18:16 to 20:10: experiment C, the proposed fix (`ihex-fixed2`)
 
 `proofs/ihex-fixed2/ihex.c` is Greg's usb-next code plus the fix we
 proposed to him: one `if` statement (on two lines) at the start of
@@ -1573,9 +1578,10 @@ SMT prove the callers' safety without induction, which it can't do.
 `callers_safe` says: for each record j a caller visits (records 1 .. j
 all have nonzero length), record j is complete and the next header is
 inside the image. Proof aids: an assertion `k_fits` (the ghost counter
-can't wrap) and four lemmas: `rec_len_range`, `align_mask`, `off_succ`
-(one step along the chain), and `chain_witness` (a witness for the
-`\exists` in `checks`). The `void *` workaround (`char-variant.sh`)
+can't wrap) and four lemmas: `rec_len_range` (later replaced; see
+below), `align_mask`, `off_succ` (one step along the chain), and
+`chain_witness` (a witness for the `\exists` in `checks`; later
+replaced by an assertion). The `void *` workaround (`char-variant.sh`)
 applies here too.
 
 **Results** (Bytes model, all OSS solvers plus `-wp-auto`, 30 s,
@@ -1591,18 +1597,110 @@ applies here too.
 - Lemmas, run separately (`-wp-prop=@lemma`): only `off_succ` proves.
   `rec_len_range` (0 <= swab16(len) <= 65535), `align_mask` (the
   `ALIGN` mask is rounding up, for sizes up to 65541), and
-  `chain_witness` (an `\exists` with an obvious witness) time out. All
-  three are true; they're small pure facts like the ones we proved in
-  Rocq for hex2bin and int_sqrt.
+  `chain_witness` (an `\exists` with an obvious witness) time out. I
+  thought all three were true; `rec_len_range` turned out not to be
+  (see below).
 
 So, as of 18:45: with the proposed fix, every goal about the code is
-proved, *conditional on three true but not yet machine-checked
-lemmas*. Next: prove those three in Rocq.
+proved, *conditional on three lemmas not yet machine-checked*. Next:
+prove them.
+
+**18:45 to 20:06: the lemmas.** David said he didn't care whether
+proofs came from Rocq or SMT, or how many goals we added, as long as we
+reach 100%.
+
+- `rec_len_range` turned out to be *false* in WP's model. In the Bytes
+  model, memory maps addresses to arbitrary integers, and only goals
+  about code get a hypothesis (`bytes(mem)`) that each cell holds a
+  byte; lemmas don't. So "every record's length read from memory is
+  0 .. 65535" isn't provable, and assuming it was unsound (though true
+  of real memory). Fix: a lemma about values instead, `swab16_range`
+  (byte-swapping a 16-bit value gives a 16-bit value; SMT proves it),
+  plus a new proved postcondition `len16: 0 <= rec_len(p) <= 65535` on
+  `ihex_binrec_size()` and `__ihex_next_binrec()` (provable there,
+  since `be16_to_cpu()` returns a `u16`). Without `rec_len_range`,
+  several function goals stopped proving until we added `len16`;
+  that's how we confirmed they had relied on it. Lesson: in the Bytes
+  model, state lemmas about values, never about memory reads.
+- `chain_witness`: a 6-line Rocq proof (the witness is the record count
+  `k`; each conjunct is a hypothesis). First try failed because `lia`
+  can't instantiate a `forall` conjunct; giving each conjunct explicitly
+  fixed it. Checks in 0.4 s. (Later replaced by an assertion; see
+  below.)
+- `align_mask` (`(x + 3) & 0xFFFFFFFC == align4(x)` for 0 <= x <= 65541):
+  WP's realization of `&` (`Z_bitwise` over bit lists) has no handy
+  lemmas linking it to `mod`, so the Rocq proof checks all 65,542 cases
+  by computation (`vm_compute` on a `forallb` over the range). First
+  try failed: Rocq's `lia` can't handle a large `nat` literal (65542
+  becomes `Nat.of_num_uint ...`), so we state the bound as
+  `Z.to_nat 65542`. It's slow: about 3 minutes and 450 MB (174 s
+  standalone; 2 min 38 s inside WP), so `prove.sh` raises WP's Rocq
+  timeout to 600 s. An algebraic proof would check faster, but would
+  take more effort to write; this one took two tries.
+- `proofs/ihex-fixed2/prove.sh` now scripts the whole thing (memory
+  watchdog, refuses ACSL `axiom`/`admit`, checks what each Rocq proof
+  assumes, as for hex2bin). It needs two WP runs: one for the functions
+  (with smoke tests, skipping the `kf_*` wrappers, which have no
+  contracts and exist only as WP entry points), and one for the lemmas,
+  because `-wp-skip-fct`, like `-wp-fct`, leaves lemmas out. I first
+  ran everything in one WP run (18:50 to 19:15); that gave 102 of 111,
+  where the failures were the wrappers' preconditions, the goals that
+  had leaned on `rec_len_range`, and `chain_witness` (Rocq reported an
+  "unrecognized prover answer" while Z3 ran out of memory; it proves
+  alone, and under `prove.sh`'s memory limits).
+- Functions run (19:18 to 19:26): **97 of 97 goals proved** (73 plus
+  24 smoke tests, none contradictory); Qed 51, Alt-Ergo 46; slowest
+  2.7 s; peak memory 1.4 GB. Both Rocq proofs pass the assumption
+  check (`align_mask` is closed; `chain_witness` uses only WP's
+  definition of `off`).
+- Lemmas run, first try (19:26 to 19:36): 3 of 4. `align_mask` proved
+  in Rocq (158 s), `off_succ` and `swab16_range` by Alt-Ergo, but
+  `chain_witness` failed again with Rocq reporting "unrecognized prover
+  answer" (Z3 ran out of memory on the same goal). Bisecting options on
+  that one goal (19:36 to 19:43), it seemed to fail only with WP's
+  tactics (`-wp-auto`) and the SMT solvers both on and the cache off,
+  so I dropped `-wp-auto` from the lemma run; but the full rerun (19:44
+  to 19:54) failed the same way. The same Rocq script always proves the
+  lemma when it's run alone (0.4 s). I didn't find the root cause; I
+  suspect an interaction in WP or Why3 after the long `align_mask` job
+  or Z3's out-of-memory failure.
+- So, instead of more debugging, I removed the need for the lemma
+  (19:55): an assertion `witness: chain_to_end(fw->data, fw->size, k)`
+  just before `return 0` names the witness (the ghost record count),
+  so SMT proves both it and the `\exists` in `checks` directly
+  (`ihex_validate_fw()`: 41 of 41). `chain_witness` and its Rocq script
+  are gone. Fewer Rocq proofs is better anyway.
+- **Final run, `prove.sh` (19:54 to 20:06): everything proved.**
+  Functions: **98 of 98** (74 goals plus 24 smoke tests, none
+  contradictory); Qed 51, Alt-Ergo 46, Z3 1; slowest 2.6 s; peak memory
+  1.4 GB. Lemmas: **3 of 3** (`swab16_range` and `off_succ` by
+  Alt-Ergo, `align_mask` in Rocq, 165 s). The assumption check passes
+  (`align_mask` is closed under the global context, so it's not
+  `Admitted`). Total about 12 minutes.
+
+**Result.** With the proposed fix, `ihex_validate_fw()` and the
+functions it calls meet the intended spec, with no unproved lemmas:
+for any image (even empty with NULL data) it terminates without reading
+outside the image, and returns 0 only if the image is a chain of
+complete records ending in a zero-length record exactly at its end
+(`checks`), and if the callers' walk (use each record, then call
+`ihex_next_binrec()`) stays inside the image (`callers_safe`).
+
+Lesson for future runs: `-wp-fct` and `-wp-skip-fct` silently leave
+lemmas out while still assuming them, so any run using them needs a
+companion `-wp-prop=@lemma` run before claiming 100%. And in the Bytes
+model, state lemmas about values, not memory reads (a lemma about
+memory can be false in the model even if it's true of real memory).
+
+Effort for the lemma work (18:45 to 20:06): about 80 minutes of AI time,
+mostly waiting on WP runs (each full run is about 10 minutes, and the
+`align_mask` proof alone about 3). Human time: a few minutes of
+direction from David.
 
 Caveats for any claim that this is "fully proved": WP's `Bytes` memory
 model is experimental (we found one soundness bug in it already); the
 `void *` to `char *` change is mechanical but rests on GNU C semantics;
 `be16_to_cpu` is a trusted stub (byte swap, little-endian); and the
 spec restated with `off(k)` should get human review, since that's what
-the proof means. These runs were by hand, not yet scripted like
-`proofs/hex2bin/prove.sh` (no memory watchdog, not in `make all`).
+the proof means. `prove.sh` isn't in `make all`, since the
+`align_mask` proof alone takes about 3 minutes.

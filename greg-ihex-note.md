@@ -64,11 +64,14 @@ still accept a normal one. Rejecting an "empty" firmware seems
 safe, since every caller would mishandle it anyway; but you'd know better
 than I would whether any device expects one.
 
-I believe that after this, the callers' walk can't go out of bounds for
-any image that passes validation. The argument is short (the next-record
-step is deterministic, so the walk follows the same chain the validator
-checked and stops before the end marker), but we haven't machine-checked
-that last step yet, so take it as likely rather than proved.
+With that check added, we proved (Frama-C/WP, with SMT solvers and one
+small Rocq proof) that for any image, even empty with NULL data,
+ihex_validate_fw() terminates without reading outside the image, and
+returns 0 only if the callers' walk (use each record, then call
+ihex_next_binrec()) stays inside the image. That proof is only as good
+as its specification and tools (WP's byte-level memory model is
+experimental, and we trust be16_to_cpu() to be a byte swap), so it's
+worth a look at the spec.
 
 The code with that fix added, and its specification, is here:
 https://github.com/david-a-wheeler/kernel-formal/blob/main/proofs/ihex-fixed2/ihex.c
