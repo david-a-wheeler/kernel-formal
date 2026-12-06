@@ -151,7 +151,7 @@ handles Rust too, so it's here with a pointer from the Rust section.
 
 ### Frama-C
 
-This is what we use.
+This is what we used in this repository as a demonstration.
 
 - <https://frama-c.com/>. LGPL-2.1 (opam metadata). Actively maintained;
   we use Frama-C 33.0.
