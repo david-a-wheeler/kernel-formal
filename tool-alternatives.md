@@ -353,13 +353,21 @@ on real code:
     ([LICENSE](https://github.com/diffblue/cbmc/blob/develop/LICENSE)).
   - AWS uses it in development, with proofs kept in the code's repository
     and checked in CI ([Chong et al., ICSE-SEIP 2020](https://nchong.github.io/papers/icse-seip20.pdf)).
-  - **Check which kind of result you have.** CBMC can do unbounded proofs
-    with written loop invariants, like the other tools here, but its
-    *default* is bounded checking, and that's how it's mostly used: a
-    2026 study of 2,005 CBMC and Kani artifacts in 24 projects found
-    that "loop contracts are rarely specified", with loop invariants in
-    only three projects (see [CBMC](#cbmc)). A bounded run is a proof
-    only when the bound covers every possible iteration.
+  - **CBMC is mature, but its unbounded verification is less so.** Its
+    bounded checking is the mature part. It can also do unbounded proofs
+    with written loop invariants (loop contracts), like the other tools
+    here, but that support is younger: CBMC's own 2023 tool paper lists
+    "limited support for unbounded verification" among its weaknesses
+    ([arXiv 2302.02384](https://arxiv.org/abs/2302.02384), Table 1),
+    Kani's loop contracts, which use CBMC's contract instrumentation
+    (arXiv 2607.01504, "Verification"), are still unstable (see
+    [Kani](#kani)), and a 2026 study of 2,005 CBMC and Kani artifacts in
+    24 projects found that "loop contracts are rarely specified", with
+    loop invariants in only three projects
+    ([arXiv 2611.19267](https://arxiv.org/abs/2611.19267)). So most CBMC
+    results are bounded; check which kind you have (see [CBMC](#cbmc)).
+    A bounded run is a proof only when the bound covers every possible
+    iteration.
 - **The proof assistants** ([Rocq](#rocq), [Lean](#lean), and
   [Isabelle](#isabelle)) are mature in themselves. What's less mature is
   the C and Rust front ends built on them.
@@ -748,6 +756,14 @@ to a fixed number of loop iterations; others use *abstraction*
 [What kind of tool is it?](#what-kind-of-tool-is-it)).
 
 #### CBMC
+
+CBMC is mature as a bounded model checker; its unbounded verification
+(loop contracts) works but is less mature, and less used. Its own tool
+paper lists "limited support for unbounded verification" among its
+weaknesses (Kroening, Schrammel, and Tautschnig, "CBMC: The C Bounded
+Model Checker", 2023, [arXiv 2302.02384](https://arxiv.org/abs/2302.02384),
+Table 1), and a 2026 study found that in practice "loop contracts are
+rarely specified" (details below).
 
 - **Links and status:** <https://github.com/diffblue/cbmc>,
   <https://www.cprover.org/cbmc/>. BSD 4-clause; ESBMC's license notes
