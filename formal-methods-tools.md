@@ -729,6 +729,11 @@ used it, so this entry includes our experience.
 - **Links and status:** <https://frama-c.com/>. LGPL-2.1 (per its
   metadata in opam, OCaml's package manager). Developed by CEA since
   before its first public release in 2008; we used version 33.0.
+  Each major version is also named for the chemical element whose atomic
+  number (its number of protons) matches the version: v1 is Hydrogen, v8
+  Oxygen, v20 Calcium, v33 (ours) Arsenic, and v34, in beta, Selenium
+  ([versions](https://frama-c.com/html/framac-versions.html)). So when
+  you see a Frama-C element name, its atomic number is the version.
 - **What it does:** a platform of plug-ins over one C front end, with
   specifications in ACSL (ANSI/ISO C Specification Language), written as
   special comments. The main analyzers:
