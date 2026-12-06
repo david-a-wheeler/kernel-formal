@@ -151,8 +151,10 @@ evidence.
   excluded, though not because of their own code: VST is BSD, and CLean's
   additions are LGPL. But both have a mandatory non-OSS component,
   CompCert's `clightgen`, which you need to translate your own C; see
-  [top candidates](#top-candidates-for-large-existing-code). Their contract
-  languages are incompatible, but I don't think starting with ACSL is a
+  [top candidates](#top-candidates-for-large-existing-code). (Apart from
+  Frama-C/WP and CBMC, I judged these from documentation and published
+  uses, not hands-on comparison.) The candidates' contract languages are
+  incompatible, but I don't think starting with ACSL is a
   mistake for sequential code; see
   [converting](#converting-between-c-contract-languages).
 - **For Rust, [Verus](#verus) is the most active deductive verifier,
