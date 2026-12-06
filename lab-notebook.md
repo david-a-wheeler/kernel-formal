@@ -2406,3 +2406,40 @@ checking is the default and the common practice: a 2026 study of 2,005
 CBMC and Kani artifacts in 24 projects found loop invariants in only
 three projects. I reworded the maturity bullet and the CBMC entry to
 say that, with quotes.
+
+### 2026-12-06 15:56 to 16:05: CBMC loop contracts, hands-on
+
+David asked whether installed CBMC includes unbounded loop support,
+whether it's weaker, and whether enabling it turns off CBMC's other
+checks. I downloaded the official CBMC 6.11.0 arm64 `.deb`, extracted it
+(no install, no sudo), and ran it on small test files in a scratch
+directory (since deleted).
+
+- The package includes `goto-cc` and `goto-instrument`, and
+  `goto-instrument --help` lists `--apply-loop-contracts`, `--dfcc`, and
+  two options marked unsound (`--disable-loop-contracts-side-effect-check`
+  and `--dfcc-simple-invalid-pointer-model`), both opt-in.
+- A loop zeroing `buf[i]` for `i < n` with `n` up to 10^9, with
+  `__CPROVER_assigns(i, __CPROVER_object_whole(buf))`,
+  `__CPROVER_loop_invariant(i <= n)`, and `__CPROVER_decreases(n - i)`,
+  verified in 0.08 s with `--pointer-check --bounds-check`. Plain `cbmc`
+  without contracts hadn't finished after 20 s. Changing `buf[i]` to
+  `buf[i+1]` gave assignability and out-of-bounds failures; a wrong
+  invariant (`i < 5`) gave "Check that loop invariant is preserved:
+  FAILURE".
+- A loop with invariant `0 <= i && i <= n && s == i` proved the
+  assertion `s == n` after the loop, and `--signed-overflow-check` still
+  caught `s * 70000` overflowing inside the loop, which only happens
+  after 30,678 iterations. So enabling loop contracts kept the usual
+  checks and added invariant, decreases, and assigns checks.
+- I tried the example from open issue #7208 (an assigns clause
+  `a[i]` that doesn't summarize all the loop's writes). Both the default
+  and `--dfcc` modes reported the write as not assignable, so the run
+  failed. Under `--dfcc`, though, a false assertion after the loop was
+  reported as SUCCESS; the overall result was still a failure.
+
+Conclusion: unbounded proof is a supported, opt-in mode of the standard
+release, with an extra `goto-instrument` step. It doesn't disable the
+other checks. It's younger and rougher than WP's loop invariant
+support. I updated the CBMC entry and recorded the package contents and
+the 6.11.0 man page and `contracts.h` in `sources/`.

@@ -767,6 +767,27 @@ to a fixed number of loop iterations; others use *abstraction*
   purpose of an unbounded proof"; they're off by default and enabled
   with `goto-instrument --apply-loop-contracts`
   ([loop contracts](https://diffblue.github.io/cbmc/contracts-loops.html)).
+  That's part of the standard release (the
+  [CBMC 6.11.0](https://github.com/diffblue/cbmc/releases/tag/cbmc-6.11.0)
+  packages include `goto-instrument`), but it's an extra step: compile with `goto-cc`,
+  transform with `goto-instrument`, then run `cbmc`. In my small tests
+  with 6.11.0 (see the [lab notebook](lab-notebook.md)), enabling loop
+  contracts didn't turn off CBMC's usual checks: pointer, bounds, and
+  overflow checks still ran inside the loop for any iteration count, and
+  CBMC added checks that the invariant holds on entry and is preserved,
+  that the decreases clause decreases, and that the loop writes only what
+  its assigns clause allows. As with any deductive tool, after the loop
+  it knows only what the invariant says. The support is younger than
+  WP's: CBMC's 2023 tool paper lists "limited support for unbounded
+  verification" among its weaknesses (Table 1;
+  [arXiv 2302.02384](https://arxiv.org/abs/2302.02384)), there are
+  opt-in flags marked unsound (e.g., `--disable-loop-contracts-side-effect-check`,
+  "UNSOUND OPTION", per its
+  [man page](https://github.com/diffblue/cbmc/blob/cbmc-6.11.0/doc/man/goto-instrument.1)), and open issues include an unimplemented inductive
+  check of loop assigns clauses
+  ([#7208](https://github.com/diffblue/cbmc/issues/7208)) and undocumented
+  invariant semantics at `break`
+  ([#8812](https://github.com/diffblue/cbmc/issues/8812)).
 - **Pros:** highly automatic; bit-precise; strong for memory safety of
   small units; [Kani](#kani) builds on it. Industrial use: AWS specified
   and verified 171 entry points of its AWS C Common library this way, with
