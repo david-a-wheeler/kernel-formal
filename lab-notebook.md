@@ -2242,3 +2242,12 @@ against P specs; HOL Light proved RSA optimizations for Graviton 2; and
 Firecracker used Kani. The LKML qspinlock thread is behind Anubis on
 both lkml.org and lore.kernel.org, with no archived copy, so it still
 needs a human with a browser.
+
+### 2026-12-06 12:56 to 12:59: keeping source copies
+
+At David's request, moved the downloaded copies of cited sources from
+`,sources/` (temporary by our comma convention) to `sources/`, so we can
+recheck claims later without working around bot blocks again. The map
+from each URL to its local file is now `sources/url-map.tsv`. The
+directory is git-ignored for now, since several files are paywalled
+papers we may read but not redistribute.
