@@ -252,8 +252,9 @@ steps](#next-steps-for-a-real-evaluation)).
     low".
   - Weaknesses: heavy annotation (the price of little search); its
     README calls it a "research prototype"; an ad hoc C semantics, per
-    the CN paper; Lawall et al.'s first attempt on kernel scheduler code
-    failed on parsing errors, though its developers fixed them quickly.
+    the CN paper; [Lawall et al.](https://doi.org/10.1007/978-3-031-74776-2_8)'s first attempt on kernel scheduler code
+    "was unsuccessful due to parsing errors", though they "were quickly
+    solved" (SAS 2024, §5, p. 212).
 - **[CBMC](#cbmc)**: a model checker that's bounded by default, but with
   contracts (`__CPROVER_requires`, `__CPROVER_loop_invariant`, and
   related macros) it does unbounded proofs too.
@@ -297,8 +298,9 @@ steps](#next-steps-for-a-real-evaluation)).
     also covers ways out.
 - **Worth watching: [CN](#cn).** It's designed for existing systems C and
   has verified pKVM's buddy allocator, which lives in the kernel tree,
-  but it doesn't support concurrency and Lawall et al. found it "not yet
-  mature".
+  but it doesn't support concurrency, and [Lawall et al.](https://doi.org/10.1007/978-3-031-74776-2_8) found that "CN is
+  not yet mature" (e.g., "it does not yet support specification formulas
+  that contain multiple quantifiers"; SAS 2024, §5, p. 212).
 
 ### Top candidates for Rust
 
@@ -873,7 +875,7 @@ used it, so this entry includes our experience.
   ([CN paper](https://doi.org/10.1145/3571194), §5). Lawall et al.'s first
   attempt to use it on kernel scheduler code failed on parsing errors,
   which its developers "quickly solved"
-  ([SAS 2024](https://doi.org/10.1007/978-3-031-74776-2_8), §5;
+  ([SAS 2024](https://doi.org/10.1007/978-3-031-74776-2_8), §5, p. 212;
   issues [#500](https://github.com/verifast/verifast/issues/500) and
   [#507](https://github.com/verifast/verifast/issues/507)).
 - **Kernel use:** its README lists "A proof of memory safety and thread
@@ -1889,10 +1891,10 @@ no human help, but it can time out.
   lean more on [cvc5](#cvc5) and [Z3](#z3).
 - Doesn't write proof certificates, but can save [hints](#hints) for
   replay (unsat cores and the axioms it used).
-- It can matter a lot: in Lawall et al.'s kernel scheduler study, Alt-Ergo
+- It can matter a lot: in [Lawall et al.](https://doi.org/10.1007/978-3-031-74776-2_8)'s kernel scheduler study, Alt-Ergo
   2.5.3 (newer than `alt-ergo-free`) was the only one of four solvers that
   proved every goal ("Within 1000 seconds, Alt-Ergo was able to prove all
-  verification conditions for all variants", §4.1; see
+  verification conditions for all variants", §4.1, p. 210; see
   [Frama-C](#frama-c)), so the license question
   isn't academic. I haven't measured how much `alt-ergo-free` 2.4 loses
   compared to current versions.
@@ -2450,7 +2452,7 @@ occur at the interface between verified and other components" (EuroSys
   Run "smoke tests" that check the assumptions aren't contradictory
   (WP's `-wp-smoke-tests`). Lawall et al. used them "frequently" while
   developing kernel specs; they added about 100 goals and 2 minutes per
-  run ([SAS 2024](https://doi.org/10.1007/978-3-031-74776-2_8), §4.1).
+  run ([SAS 2024](https://doi.org/10.1007/978-3-031-74776-2_8), §4.1, p. 209).
 - **List what a proof assumes.** In Rocq, `Print Assumptions` lists the
   axioms and admitted lemmas a theorem depends on (our workaround for the
   WP `Admitted` bug); in Lean, `#print axioms` does the same.
@@ -2880,7 +2882,7 @@ each [kind of information](#kinds-of-proof-information).
   solely to verify the Rust standard library"
   ([verify-rust-std](https://github.com/model-checking/verify-rust-std)).
   Every proof of Linux kernel *code* I found is outside mainline: ISP
-  RAS's and Lawall et al.'s Frama-C work, VerKer, VeriFast's keyboard
+  RAS's and [Lawall et al.](https://doi.org/10.1007/978-3-031-74776-2_8)'s Frama-C work, VerKer, VeriFast's keyboard
   driver proof (in VeriFast's own repository), and Runtime Verification's
   Binder proof (see [Frama-C](#frama-c), [VeriFast](#verifast), and
   [Aeneas](#aeneas)). The kernel does carry a formal *design* model in
@@ -2959,8 +2961,9 @@ CI-checked verification, and otherwise in an annotated copy; proof
 scripts, lemmas, and configuration in a companion repository pinned to
 commits; and generated records in CI storage. The cost of keeping
 material outside is lag: someone must notice and repair breakage after
-each change (Lawall et al. carried the specs for one kernel scheduler
-function through 10 versions, and algorithmic changes took months; see
+each change ([Lawall et al.](https://doi.org/10.1007/978-3-031-74776-2_8) carried the specs for one kernel scheduler
+function through its 10 versions, p. 196, and "several months of work"
+were needed when "the core algorithm does change", p. 213; see
 [Frama-C](#frama-c)).
 
 **Practices that apply wherever the proofs live:**
@@ -2978,9 +2981,10 @@ function through 10 versions, and algorithmic changes took months; see
   Large: A Survey of Engineering of Formally Verified Software", 2019
   ([arXiv 2003.06458](https://arxiv.org/abs/2003.06458)), says "proof
   engineering is particularly far behind software engineering with respect
-  to maintenance". For the kernel, Lawall et al. found that small code
-  changes needed little or no spec work (often minutes), but algorithmic
-  changes needed months (see [Frama-C](#frama-c)); s2n needed three manual
+  to maintenance". For the kernel, [Lawall et al.](https://doi.org/10.1007/978-3-031-74776-2_8) found that small code
+  changes needed little or no spec work ("a matter of minutes"), but
+  algorithmic changes needed "several months of work" (SAS 2024, p. 213;
+  see [Frama-C](#frama-c)); s2n needed three manual
   proof updates in a year (see [SAW](#saw)). In 2025 interviews with 30
   verification practitioners, 12 of the 29 analyzed raised proof
   maintenance ("Proof maintenance is an open issue that a lot of
