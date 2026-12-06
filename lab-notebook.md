@@ -2205,3 +2205,29 @@ embedded `c_code` and the old, unlicensed Modex extractor; McKenney's
 memory model with herd7 (in-tree; litmus tests in a small C fragment;
 its documented limits, starting with compiler optimizations). Linked it
 from the Summary's concurrency bullet and the concurrency paragraph.
+
+### 2026-12-06 11:55 to 12:45: weak-memory checkers, machine-code proofs, more tools
+
+Added to `tool-alternatives.md`, checking each claim against its source:
+
+- GenMC and Dartagnan, under C model checkers. Correction to what I told
+  David from memory: GenMC removed its experimental kernel memory model
+  support in v0.10.0 (2023). The kernel result is Dartagnan's: Paolillo
+  et al. found qspinlock incorrect under LKMM (but correct under ARMv8
+  and Power), with Dartagnan unable to handle its mixed-size accesses.
+- P, Alloy, Apalache, and Quint in the design-level section.
+- A "Proving compiled code" section, prompted by David's question about
+  Signal: DeepMind's AArch64 proofs of libsignal (Lean; compiler not
+  trusted), Anthropic and Theorem's RISC-V proofs of 123 OSS-Fuzz
+  libraries and x86 proof of the kernel's zlib (Rocq), Kaashoek and
+  Zeldovich's xv6-on-RISC-V proof (Iris, Lean), seL4's translation
+  validation, s2n-bignum (HOL Light), and ACL2's x86 model.
+- A "Generating verified code" section: the kernel already ships
+  machine-generated, formally verified Curve25519 code from HACL\* and
+  fiat-crypto, though tweaked for the kernel.
+- UPPAAL, nuXmv, and FDR under closed source tools, and an "Other tools,
+  briefly" section (ACL2, PVS, Event-B/Rodin, mCRL2, Ivy).
+
+I couldn't fetch the 2025 CACM P article or a 2025 LKML thread about
+qspinlock and mixed-size accesses (bot blocks), so neither is used for
+any claim.

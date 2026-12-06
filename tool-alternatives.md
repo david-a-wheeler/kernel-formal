@@ -36,7 +36,8 @@ checked.
     [RefinedC](#refinedc), [AutoCorres2](#autocorres2), [CLean](#clean)
   - [Model checkers](#c-model-checkers): [CBMC](#cbmc), [ESBMC](#esbmc),
     [CPAchecker and Klever](#cpachecker-and-klever),
-    [Ultimate](#ultimate), [SeaHorn and SMACK](#seahorn-and-smack)
+    [Ultimate](#ultimate), [SeaHorn and SMACK](#seahorn-and-smack),
+    [GenMC and Dartagnan](#genmc-and-dartagnan)
   - [Abstract interpreters](#c-abstract-interpreters):
     [IKOS, MOPSA, and Goblint](#ikos-mopsa-and-goblint), [Infer](#infer)
   - [Symbolic execution](#c-symbolic-execution): [SAW](#saw), [KLEE](#klee)
@@ -61,8 +62,10 @@ checked.
   - [Interactive proof assistants](#interactive-proof-assistants):
     [Rocq](#rocq), [Lean](#lean), [Isabelle](#isabelle)
 - [Design-level tools](#design-level-tools): [TLA+](#tla),
-  [SPIN](#spin),
+  [SPIN](#spin), [P](#p), [Alloy](#alloy),
   [kernel memory model](#the-linux-kernel-memory-model-and-herd7)
+- [Proving compiled code](#proving-compiled-code)
+- [Generating verified code](#generating-verified-code)
 - [Trusting proofs](#trusting-proofs):
   [tool bugs and how to counter them](#tool-bugs-and-how-to-counter-them),
   [certificates](#proof-certificates) ([CPC](#cpc), [Alethe](#alethe),
@@ -79,6 +82,7 @@ checked.
   [proofs and the repository](#proofs-and-the-source-repository)
 - [Closed source tools](#closed-source-tools)
 - [Large-scale efforts](#large-scale-efforts): [&Atlas](#atlas)
+- [Other tools, briefly](#other-tools-briefly)
 - [Related documents](#related-documents):
   [hands-on comparisons](#hands-on-comparisons),
   [competitions and challenges](#competitions-and-shared-challenges),
@@ -147,6 +151,11 @@ evidence.
   Proof maintenance, not first proof, is likely the main long-term cost:
   a kernel scheduler study found small code changes cheap to re-prove but
   algorithmic changes took months (see [Frama-C](#frama-c)).
+- **Proofs about compiled code are becoming practical.** In 2026,
+  AI-written proofs covered libsignal's AArch64 binary, RISC-V builds of
+  123 OSS-Fuzz libraries, and the Linux kernel's zlib as compiled for
+  x86, without trusting the compiler; see
+  [Proving compiled code](#proving-compiled-code).
 - **Check the whole chain's licenses.** CompCert-based tools, current
   Alt-Ergo versions, rocq-of-rust's translator, and some of ESBMC's
   optional solvers carry restrictions.
@@ -805,6 +814,48 @@ to a fixed number of loop iterations; others use *abstraction*
 - **Cons:** research tools; analyzing IR rather than source makes specs
   and results harder to relate to the source.
 
+#### GenMC and Dartagnan
+
+These check C code (via LLVM IR) under *weak memory models*, the rules
+that say which orderings of memory accesses compilers and CPUs may
+produce, so they can find bugs that only show up when another CPU sees
+writes in an unexpected order. Most other C tools assume *sequential
+consistency* (every thread sees one interleaving of all memory
+accesses), which real hardware and the kernel don't promise.
+
+- **Links and status:**
+  - GenMC: <https://github.com/MPI-SWS/genmc>. Apache-2.0 or MIT (its
+    README). v0.20.0 (2026-10-31, per its
+    [CHANGELOG](https://github.com/MPI-SWS/genmc/blob/master/CHANGELOG.md)).
+  - Dartagnan: <https://github.com/hernanponcedeleon/Dat3M>. MIT. v4.5.0
+    (2026-11-22); its README lists SV-COMP medals from 2023 to 2026.
+- **What they do:** GenMC is "a stateless model checker for C/C++ and
+  Rust programs that works on the level of LLVM Intermediate
+  Representation" (its README; the Rust front end is experimental). It
+  explores every execution of a small concurrent test under models such
+  as RC11 (the default), IMM, SC, TSO, and RA
+  ([CLI manual](https://github.com/MPI-SWS/genmc/blob/master/doc/manual/cli.md)).
+  It once had experimental support for the
+  [Linux kernel memory model](#the-linux-kernel-memory-model-and-herd7),
+  but removed it in v0.10.0 (2023). Dartagnan is a bounded model checker
+  that checks programs "relative to any given CAT memory model",
+  including the kernel's (an `lkmm` target), and can also compile code to
+  ARMv8 or Power and check it under those hardware models
+  ([README](https://github.com/hernanponcedeleon/Dat3M)).
+- **Kernel use:** Paolillo et al., "Verifying and Optimizing Compact
+  NUMA-Aware Locks on Weak Memory Models", 2022
+  ([arXiv 2111.15240](https://arxiv.org/abs/2111.15240)), used Dartagnan
+  on qspinlock, "the main spinlock in Linux". They found that "According
+  to LKMM, qspinlock guarantees neither mutual exclusion nor await
+  termination, and it contains a data race", although "all these issues
+  disappear when the code is compiled and run on hardware" (they proved
+  it correct under ARMv8 and Power, up to the unrolling bound).
+- **Cons:** small, bounded tests; the same paper says Dartagnan "does not
+  support mixed-sized accesses" (which qspinlock uses), so they had to
+  restructure the lock, and its run time "is exponential in the number of
+  threads and the size of the code" (checking the Linux CNA lock patch
+  with 4 threads took up to 16 hours).
+
 ### C: abstract interpreters
 
 These automatically analyze every execution using approximate values
@@ -1448,6 +1499,14 @@ that the code is correct, and the two can drift apart.
   into TLA+). The TLC model checker exhaustively checks it for small
   configurations, and TLAPS can prove properties for all
   configurations. It has no C or Rust support.
+- **Related tools:** Apalache (<https://github.com/apalache-mc/apalache>,
+  Apache-2.0, v0.63.0) "translates TLA+ into the logic supported by SMT
+  solvers such as Microsoft Z3 and CVC5" and can check inductive
+  invariants and bounded executions (its README). Quint
+  (<https://github.com/quint-co/quint>, Apache-2.0, v0.35.0) "is inspired
+  by TLA+ (the language) but provides an alternative surface syntax",
+  which it calls "minimal and regular" (its
+  [README](https://github.com/quint-co/quint/blob/main/quint/README.md)).
 - **Experience:** Newcombe et al., "How Amazon Web Services Uses Formal
   Methods", CACM 2015 ([DOI](https://doi.org/10.1145/2699417)); quotes
   here are from their 2014
@@ -1488,6 +1547,42 @@ that the code is correct, and the two can drift apart.
   tool": his confidence in QRCU came from the Promela validation, a proof
   of correctness, and stress testing together.
 
+### P
+
+- **Links and status:** <https://github.com/p-org/P>. MIT. Active (last
+  push 2026-12-02).
+- **What it does:** P lets you "model system designs as communicating
+  state machines" and model-check them; its PObserve component checks
+  service logs against P monitors, to "validate that production systems
+  conform to their formal P specifications" (its
+  [README](https://github.com/p-org/P)). That log checking is one way to
+  tie a model to running code.
+- **Experience:** its README says teams across AWS, including S3, EBS,
+  DynamoDB, Aurora, and EC2, "use P to reason about the correctness of
+  their designs". Brooker and Desai's "Systems Correctness Practices at
+  Amazon Web Services" (CACM 2025,
+  [article](https://cacm.acm.org/practice/systems-correctness-practices-at-amazon-web-services/))
+  covers AWS's broader practice; the P README cites it, but its site
+  blocked my automated fetches, so I haven't checked its contents.
+
+### Alloy
+
+- **Links and status:** <https://alloytools.org/>;
+  <https://github.com/AlloyTools/org.alloytools.alloy> (its `LICENSE`
+  file is Apache-2.0 text headed "THIS IS NOT VALID YET! CURRENTLY CODE IS
+  UNDER MIT LICENSE"; v6.2.0, 2025-01-09).
+- **What it does:** "an open source language and analyzer for software
+  modeling"; "the Alloy Analyzer, is a solver that takes the constraints
+  of a model and finds structures that satisfy them"
+  ([about](https://alloytools.org/about.html)). It's best at structures
+  and relations, such as data models and access rules.
+- **Experience:** AWS's TLA+ paper (above) says Pamela Zave "used a
+  language called Alloy to find serious bugs in the membership protocol"
+  of the Chord distributed system, but that AWS "found that Alloy is not
+  expressive enough for many of our use cases" (e.g., "dynamic sequences
+  containing nested records with multiple fields"), which led them to
+  TLA+.
+
 ### The Linux kernel memory model and herd7
 
 - **Links and status:** the model is in the kernel tree,
@@ -1514,6 +1609,110 @@ that the code is correct, and the two can drift apart.
   functions, and its documentation lists limitations, starting with
   "Compiler optimizations are not accurately modeled"
   ([litmus-tests.txt](https://github.com/torvalds/linux/blob/master/tools/memory-model/Documentation/litmus-tests.txt)).
+
+## Proving compiled code
+
+Most tools above prove properties of source code, so you must also trust
+the compiler (and the tool's model of the language) to preserve them.
+Another approach is to compile first and prove properties of the
+resulting machine code, using a formal *semantics* (precise model) of
+the instruction set architecture (*ISA*), e.g., x86-64, AArch64, or
+RISC-V. DeepMind's Signal paper (below) states the trade-off: there's
+"no need to model the semantics of high-level languages like Rust and
+C++ or assume that the compiler is correct", but "proofs at this level
+are long"; "a substantial fraction of our proofs concerns registers,
+stack frames and memory layout, which source-level abstractions would
+hide". It argues that AI now makes such long proofs affordable. You
+still trust the ISA model, the model of the operating system, and the
+specs.
+
+- **libsignal (Google DeepMind, 2026):** Chaudhuri et al., "AlphaProof
+  Code: Verifying Signal's Security at the Machine-Code Level"
+  ([PDF](https://storage.googleapis.com/gdm-deepmind-com-prod-public/media/documents/Formal_Verification_of_Signal_4.pdf);
+  [Lean development](https://google-deepmind.github.io/code-verification)).
+  They compiled unmodified libsignal v0.105.4 with stock rustc to an
+  AArch64 Linux binary and proved forward secrecy, authentication,
+  post-compromise security, and handshake secrecy for its one-to-one
+  sessions (group messaging is out of scope). AI agents "generated about
+  6.5 million lines of machine-checked Lean proof code, resting on about
+  26,000 lines of trusted specifications and AArch64 semantics", and "the
+  Rust compiler is not trusted". The work "was done by a team of five
+  over four weeks". Cryptographic primitives are modeled by trusted
+  contracts, and as a check, reintroducing two previously fixed libsignal
+  bugs made the security theorem provably false.
+- **OSS-Fuzz libraries and the kernel's zlib (Anthropic and Theorem,
+  2026):** "LLMs are making formal software verification feasible at a
+  much larger scale"
+  ([article](https://www.anthropic.com/research/formal-verification)).
+  Claude turned existing fuzz tests into specs ("this test suite always
+  passes") over compiled RISC-V binaries and proved "no crashes on any
+  input (up to 64 MB) for 239 entry points across 123 different OSS-Fuzz
+  libraries", about 180 million lines of Rocq; the attempt also found and
+  fixed bugs. Separately, it proved "that the zlib implementation in the
+  Linux kernel" implements a Claude-written spec of RFC 1950, at the
+  x86-compiled binary level, using Claude-generated "(and heavily
+  tested)" x86 semantics. Limits it states: the proofs assume
+  "single-threaded, static RISC-V binaries linked against musl libc", and
+  AddressSanitizer "doesn't detect all memory safety bugs".
+- **xv6 on RISC-V (2026):** Kaashoek and Zeldovich, "Extending concurrent
+  separation logic to the hardware level to verify the xv6 OS kernel on
+  RISC-V with AI agents"
+  ([arXiv 2609.04043](https://arxiv.org/abs/2609.04043)), built MachCSL,
+  which adapts Iris-based concurrent separation logic to "the Sail RISC-V
+  semantics", and verified the xv6 teaching kernel ("6,657 lines of C and
+  assembly code", with multi-core support, fine-grained locking,
+  interrupts, and DMA). They "uncovered 11 bugs in the xv6
+  implementation, as well as one bug in the Sail RISC-V semantics", and
+  the effort "took us 102 days", with LLM-based agents doing much of the
+  low-level reasoning. It's the closest result I found to verifying a
+  concurrent Unix-like kernel down to the hardware.
+- **seL4's binary (2013):** Sewell, Myreen, and Klein, "Translation
+  Validation for a Verified OS Kernel", PLDI 2013
+  ([DOI](https://doi.org/10.1145/2491956.2462183);
+  [PDF](https://www.cse.chalmers.se/~myreen/pldi13.pdf)), extended
+  seL4's proofs "from 9 500 lines of C source code to the binary level"
+  by proving that each compiled function refines its C semantics, for
+  "binaries generated by unmodified gcc 4.5.1 at optimisation level 1"
+  (and most of seL4 at level 2), "almost fully" automated with SMT
+  solvers. This is a different technique, *translation validation*:
+  check each compiler output instead of proving the compiler correct.
+- **s2n-bignum (AWS):** <https://github.com/awslabs/s2n-bignum>
+  (Apache-2.0, ISC, or MIT-0). Hand-optimized x86-64 and AArch64 assembly
+  routines for cryptographic arithmetic, "each function is accompanied by
+  a machine-checked formal proof in HOL-Light that its mathematical
+  result is correct, based on a formal model of the underlying machine"
+  (its README).
+- **ACL2's x86 model:** Goel, Hunt, and Kaufmann's x86isa library
+  ([source](https://github.com/acl2/acl2/tree/master/books/projects/x86isa))
+  is "a specification of the x86 instruction set architecture" in
+  [ACL2](#other-tools-briefly) that also contains "proofs of correctness
+  of some x86 machine-code programs" (its
+  [README](https://github.com/acl2/acl2/blob/master/books/projects/x86isa/README)).
+
+## Generating verified code
+
+Another way to get verified C is to write and prove the code in a
+verification-oriented language, then generate C from it. The Linux
+kernel already contains such code: two Curve25519 implementations whose
+headers say each is "a machine-generated formally verified
+implementation", one from HACL\* and one from fiat-crypto, which "has
+been tweaked to be suitable for use in the kernel"
+([`curve25519-hacl64.c`](https://github.com/torvalds/linux/blob/master/lib/crypto/curve25519-hacl64.c),
+[`curve25519-fiat32.c`](https://github.com/torvalds/linux/blob/master/lib/crypto/curve25519-fiat32.c)).
+Those kernel tweaks are outside what was proved.
+
+- **HACL\*:** <https://github.com/hacl-star/hacl-star>. Apache-2.0.
+  Cryptographic algorithms "written in a subset of F\* called Low\* and
+  compiled to C", "formally verified ... for memory safety, functional
+  correctness, and secret independence" (its README). It's now "in
+  maintenance mode".
+- **fiat-crypto:** <https://github.com/mit-plv/fiat-crypto> (MIT,
+  Apache-2.0, and BSD-1-Clause license files). "Synthesizing
+  Correct-by-Construction Code for Cryptographic Primitives" (its README)
+  in [Rocq](#rocq).
+
+This works well for small, self-contained, performance-critical code
+like cryptography; it doesn't help verify existing code.
 
 ## Trusting proofs
 
@@ -2065,6 +2264,19 @@ closely. Descriptions are from vendor sources.
   file says its binary tools are proprietary (free only for non-commercial
   use by Chinese universities and research institutes), though some parts
   are MIT.
+- **UPPAAL** (<https://uppaal.org/>): "an integrated tool environment for
+  modeling, validation and verification of real-time systems modeled as
+  networks of timed automata"; it's "free for non-commercial
+  applications in academia", with commercial licenses sold separately.
+- **nuXmv** (<https://nuxmv.fbk.eu/>): "a new symbolic model checker for
+  the analysis of synchronous finite-state and infinite-state systems",
+  distributed as binaries that "can be used only for non-commercial or
+  academic purposes".
+- **FDR** (<https://cocotec.io/fdr/>): "The CSP Refinement Checker", which
+  checks designs written in the process algebra CSP. It's "only freely
+  available for academic teaching and research purposes" and otherwise
+  sold commercially ([licensing](https://cocotec.io/fdr/licensing.html));
+  its front end has been open-sourced.
 
 ## Large-scale efforts
 
@@ -2152,6 +2364,37 @@ proprietary, but its scale and methods offer lessons.
     itself; published proofs would show a past version was safe, not that
     later ones are. I think a project should ask before relying on it who
     can re-prove a changed function, and with what tools.
+
+## Other tools, briefly
+
+These are respectable OSS tools that I think are less relevant to
+verifying C or Rust programs like the kernel or curl. They're listed so
+readers know they weren't forgotten.
+
+- **ACL2** (<https://www.cs.utexas.edu/~moore/acl2/>; BSD-3-Clause for
+  the core, per its
+  [LICENSE](https://github.com/acl2/acl2/blob/master/LICENSE)): "a logic
+  and programming language in which you can model computer systems,
+  together with a tool to help you prove properties of those models"
+  (its site). See also its x86 model under
+  [Proving compiled code](#proving-compiled-code).
+- **PVS** (<https://github.com/SRI-CSL/PVS>; BSD-3-Clause; v8.1.5,
+  2026-12-04): "a specification language integrated with support tools
+  and a theorem prover" from SRI (its README).
+- **Event-B and Rodin** (<https://sourceforge.net/projects/rodin-b-sharp/>;
+  Eclipse Public License; last update 2026-07-26): Rodin is a toolset
+  for the "Event-B formal method and provides natural support for
+  refinement and mathematical proof" (its project page). *Refinement*
+  here means proving that each more detailed model preserves the
+  properties of the more abstract one.
+- **mCRL2** (<https://github.com/mCRL2org/mCRL2>; Boost Software
+  License; release 202607.0): "a formal specification language with an
+  associated toolset" for "modelling, validation and verification of
+  concurrent systems and protocols" (its README).
+- **Ivy** (<https://github.com/kenmcmil/ivy>; GitHub reports a
+  nonstandard license; last push 2026-11-02): "a
+  research tool intended to allow interactive development of protocols
+  and their proofs of correctness" (its README).
 
 ## Related documents
 
