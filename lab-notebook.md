@@ -2181,3 +2181,16 @@ support), and refutation. Did the same for the C model checker
 (state space, bounded, abstraction), abstract interpreter (abstract
 domains, sound, false alarms), symbolic execution (symbolic inputs, path
 conditions), and proof-assistant (kernel) introductions.
+
+### 2026-12-06 11:19 to 11:32: explaining formal terms on first use
+
+Went through `tool-alternatives.md` for the less obvious formal terms and
+added a brief explanation where each first appears, keeping the term
+itself: e.g., specifications, loop invariants, contracts, sound and
+unsound, soundness bugs, proof certificates and scripts, preconditions
+and postconditions, semantics, trusted base, k-induction, loop
+contracts, false alarms, RCU, weak memory model, Iris, stubs, LLVM IR,
+ACSL, separation logic, aliasing, lemma functions, ownership, unwinding,
+MIR, WhyML, Pearlite, ghost code, axioms, extraction, harnesses, unsat
+cores, `Admitted`, vacuous proofs, tactics, and SMT-LIB. Rewrapped the
+affected paragraphs; the number of list items is unchanged.
