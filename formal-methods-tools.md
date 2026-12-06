@@ -67,7 +67,7 @@ checked.
     [GenMC and Dartagnan](#genmc-and-dartagnan)
   - [Abstract interpreters](#c-abstract-interpreters):
     [IKOS, MOPSA, and Goblint](#ikos-mopsa-and-goblint),
-    [CodeHawk](#codehawk), [Infer](#infer)
+    [CodeHawk](#codehawk)
   - [Symbolic execution](#c-symbolic-execution): [SAW](#saw), [KLEE](#klee)
 - [Rust tools](#rust-tools)
   - [Formal foundations](#rust-formal-foundations): [RustBelt](#rustbelt)
@@ -114,7 +114,7 @@ checked.
 - [Proofs about zlib](#proofs-about-zlib)
 - [Converting between C contract languages](#converting-between-c-contract-languages)
 - [Other tools, briefly](#other-tools-briefly)
-- [Bug finders](#bug-finders)
+- [Bug finders](#bug-finders): [Infer](#infer)
 - [Related documents](#related-documents):
   [hands-on comparisons](#hands-on-comparisons),
   [competitions and challenges](#competitions-and-shared-challenges),
@@ -1457,24 +1457,6 @@ Frama-C's Eva is covered under [Frama-C](#frama-c).
   work.
 - **Cons:** few developers; no releases; little published evidence on
   current precision; doesn't model inline assembly.
-
-#### Infer
-
-- **Links and status:** <https://github.com/meta/infer> (formerly
-  `facebook/infer`). MIT. Active (v1.3.0, 2026-05-12; last push
-  2026-12-04).
-- **What it does:** its README calls it "a static analysis tool for Java,
-  C++, Objective-C, and C". Hähnle and Huisman describe it as supporting
-  "fully automated deductive verification techniques to reason about
-  memory safety properties of C programs" using separation logic, with no
-  specs required, and list it with Frama-C and VeriFast as C tools
-  "mature enough to verify non-trivial software applications"
-  ([2019](https://doi.org/10.1007/978-3-319-91908-9_18)).
-- **Pros:** automatic; Hähnle and Huisman note it "is integrated in the
-  Facebook code inspection chain".
-- **Cons:** I haven't checked which of its current analyses claim to prove
-  absence of errors and which are bug finders, so don't assume a clean
-  result is a proof.
 
 ### C: symbolic execution
 
@@ -3479,9 +3461,61 @@ same trade. Bug finders are valuable, but they're out of scope here,
 open or closed.
 
 I do include a few tools that are often used to find bugs (e.g.,
-bounded model checkers, [KLEE](#klee), and [Infer](#infer)) because they
-can also prove properties in some settings or help check proofs; their
-entries say when a result isn't a proof.
+bounded model checkers and [KLEE](#klee)) because they can also prove
+properties in some settings or help check proofs; their entries say when
+a result isn't a proof.
+
+### Infer
+
+Infer is often listed with verification tools, and it grew out of
+separation-logic proof research, but I've concluded it's a bug finder,
+so it's here rather than with the provers.
+
+- **Links and status:** <https://github.com/meta/infer> (formerly
+  `facebook/infer`). MIT. Active (v1.3.0, 2026-05-12; last push
+  2026-12-04). Its README calls it "a static analysis tool for Java,
+  C++, Objective-C, and C".
+- **Evidence that it's a bug finder:**
+  - Its home page calls it "A tool to detect bugs", which "produces a
+    list of potential bugs" ([fbinfer.com](https://fbinfer.com/)).
+  - Its main memory-safety analysis, Pulse, "replaces the original
+    biabduction analysis of Infer", and "Errors are only reported when
+    all conditions on the erroneous path are true regardless of input".
+    To avoid false alarms, Pulse "makes optimistic assumptions about
+    calls to unknown functions", which its documentation says "may cause
+    false negatives" (missed bugs), with an example labeled "no memory
+    leak reported: false negative!"
+    ([Pulse docs](https://fbinfer.com/docs/checker-pulse)).
+  - Infer's developers say the same, in a paper by Meta and academic
+    authors: Infer's original analysis was based on separation logic,
+    whose specifications "prove the absence of bugs", "yet it is used as
+    a bug-catcher", relying on "heuristics to determine when its failure
+    to prove the absence of bugs gives sufficient cause to merit a bug
+    report". They instead built on *incorrectness logic*, which "is
+    under-approximate", so its specifications "establish the presence of
+    bugs", and that approach went into Pulse at Meta, with a
+    "fix rate over 80%" for the bugs it reported (Le et al., "Finding
+    Real Bugs in Big Programs with Incorrectness Logic", OOPSLA 2022,
+    [DOI](https://doi.org/10.1145/3527325),
+    [PDF](https://people.mpi-sws.org/~dreyer/papers/finding-real-bugs/paper.pdf), §1, PDF pp. 2 and 4).
+  - So a clean Infer report doesn't prove the absence of errors. It's
+    designed to report real bugs with few false alarms, the bug-finder
+    trade.
+- **Older descriptions differ.** Hähnle and Huisman described Infer as
+  supporting "fully automated deductive verification techniques to
+  reason about memory safety properties of C programs" using separation
+  logic, and listed it with Frama-C and VeriFast as C tools "mature
+  enough to verify non-trivial software applications"
+  ([2019](https://doi.org/10.1007/978-3-319-91908-9_18)). That describes
+  its original biabduction analysis, which Pulse has since replaced, and
+  even then its developers used it as a bug catcher.
+- **Use:** Hähnle and Huisman note it "is integrated in the Facebook code
+  inspection chain"; its About page says it's "running as part of its
+  Continuous Integration pipeline to verify select properties of every
+  code modification" at Meta
+  ([About](https://fbinfer.com/docs/about-Infer)). "Verify" there means
+  checking for those kinds of bugs, not proving their absence, per the
+  Pulse documentation above.
 
 If you want bug finders, see the [OWASP list of source code analysis
 tools](https://owasp.org/www-community/Source_Code_Analysis_Tools),
@@ -3552,7 +3586,8 @@ These review tools from the literature rather than by running them:
   ([DOI](https://doi.org/10.1007/978-3-319-91908-9_18);
   [open copy](https://ris.utwente.nl/ws/files/147323572/H_hnle2019deductive.pdf)).
   A short history and state of deductive verification, naming Frama-C,
-  VeriFast, and Infer as mature C tools, with a list of open challenges.
+  VeriFast, and Infer as mature C tools (but Infer is now a bug finder;
+  see [Infer](#infer)), with a list of open challenges.
   Two are directly ours: "Perhaps the biggest obstacle in functional
   verification is the lack of detailed enough specification annotations",
   and the need for "proof repositories that support incremental and

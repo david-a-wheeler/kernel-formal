@@ -2614,3 +2614,17 @@ GitHub-style heading IDs), and linked its mentions of this repository's
 files (`install.sh`, `tools/check-tools.sh`, `proofs/hex2bin/`, and
 others). I also made the nine 2026-12-06 log entries after 16:05
 level-3 headings like the rest of the log; they'd been level 2.
+
+### 2026-12-06 18:39 to 18:46: Infer is a bug finder
+
+David asked whether Infer is really a prover. It isn't, in practice.
+Infer's home page calls it "A tool to detect bugs"; its Pulse analysis
+"replaces the original biabduction analysis" and reports errors "only
+... when all conditions on the erroneous path are true regardless of
+input", with documented false negatives. Le et al. (OOPSLA 2022, with
+Meta authors) say Infer's separation-logic analysis "is used as a
+bug-catcher" with heuristics, and that Pulse is built on under-approximate
+incorrectness logic. Hähnle and Huisman's 2019 description of it as
+deductive verification reflects the older biabduction design. I moved
+the Infer entry from "C: abstract interpreters" to "Bug finders", with
+this evidence, and saved the sources.
