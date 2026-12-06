@@ -1515,7 +1515,8 @@ that nothing else differs. It doesn't affect the truncation finding.
   *false* in WP's Bytes model, so this run's results for the next-record
   functions rest on a false assumption. `ihex-fixed2` replaces it with a
   proved postcondition, and its code for those functions is identical,
-  so I believe those results hold; we haven't rerun `ihex-fixed`.
+  so I believe those results hold. (Rerun with the same fix at 20:06;
+  see the end of the `ihex-fixed2` entry: they do.)
   `ihex_binrec_size()` doesn't use either lemma, so its result stands.
 - With a scratch precondition `fw->size >= 6`, 31 of 32 goals of
   `ihex_validate_fw()` prove. So three of the four failures are images
@@ -1544,7 +1545,7 @@ Effort: about 45 minutes of AI time (including about 30 minutes waiting
 on WP runs); David asked whether the spec or the code was wrong, which
 led to checking what callers and the firmware loader guarantee.
 
-### 2026-12-05 18:16 to 20:10: experiment C, the proposed fix (`ihex-fixed2`)
+### 2026-12-05 18:16 to 20:35: experiment C, the proposed fix (`ihex-fixed2`)
 
 `proofs/ihex-fixed2/ihex.c` is Greg's usb-next code plus the fix we
 proposed to him: one `if` statement (on two lines) at the start of
@@ -1696,6 +1697,29 @@ Effort for the lemma work (18:45 to 20:06): about 80 minutes of AI time,
 mostly waiting on WP runs (each full run is about 10 minutes, and the
 `align_mask` proof alone about 3). Human time: a few minutes of
 direction from David.
+
+**20:06 to 20:35: rerunning `ihex-fixed` (Greg's code, no fix) without
+the false lemma.** David pointed out that proved function goals only
+count if the lemmas they rely on are proved too. So `ihex-fixed` got the
+same proof-aid changes (`swab16_range` instead of `rec_len_range`, the
+`len16` postconditions, and the same `align_mask` Rocq script; the
+generated goal is identical), and a `prove.sh` like `ihex-fixed2`'s,
+documented to exit 1 because of the known defects. Results (20:06 to
+20:24):
+
+- Lemmas: **2 of 2** (`swab16_range` by Alt-Ergo, `align_mask` in Rocq,
+  158 s; assumption check passes).
+- Functions: 83 of 87 (63 goals plus 22 smoke tests, all smoke tests
+  pass). Every goal of `ihex_binrec_size()`, `__ihex_next_binrec()`, and
+  `ihex_next_binrec()` proves, so the truncation fix is now proved with
+  no unproved lemmas. The four failures are all in `ihex_validate_fw()`:
+  `checks`, `callers_safe`, a memory-access RTE goal, and the
+  precondition of its `__ihex_next_binrec()` call.
+- With a scratch precondition `fw->size >= 6`, 31 of 32 goals of
+  `ihex_validate_fw()` prove, and only `callers_safe` fails, as before.
+  So three failures are the 1-to-5-byte images and the fourth is the
+  lone 6-byte end marker: the same two defects, with no new failure
+  from dropping the false lemma.
 
 Caveats for any claim that this is "fully proved": WP's `Bytes` memory
 model is experimental (we found one soundness bug in it already); the

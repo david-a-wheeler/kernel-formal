@@ -33,7 +33,8 @@ code meets it with Frama-C/WP. The proof of ihex_binrec_size() failed on
 exactly `6 + len == (u16)(6 + len)`, which is the truncation. We didn't
 look at your trees until afterward. On your fixed version everything about
 ihex_binrec_size(), `__ihex_next_binrec()`, and ihex_next_binrec() proves,
-so the truncation fix is right. What's left:
+so the truncation fix is right. What's left is in ihex_validate_fw()
+itself:
 
 1. Images of 1 to 5 bytes. `&fw->data[fw->size - sizeof(*end)]`
    underflows. In practice `end` lands just below `fw->data`, the loop
@@ -52,20 +53,39 @@ so the truncation fix is right. What's left:
    accepts any non-empty file, and no caller checks the size. It's the
    same threat model as the truncation fix, but a far smaller read.
 
-A single `if` statement seems to handle both, since a valid image of exactly 6
-bytes can only be that lone end marker:
+Proposed change: one `if` statement at the start of ihex_validate_fw(),
+before `end` is computed:
 
-	if (fw->size <= sizeof(*end))
-		return -EINVAL;
+    --- a/include/linux/ihex.h
+    +++ b/include/linux/ihex.h
+    @@ static inline int ihex_validate_fw(const struct firmware *fw)
+     {
+     	const struct ihex_binrec *end, *rec;
+     
+    +	if (fw->size <= sizeof(*end))
+    +		return -EINVAL;
+    +
+     	rec = (const void *)fw->data;
+     	end = (const void *)&fw->data[fw->size - sizeof(*end)];
 
-at the start of ihex_validate_fw(). With it, our ASan tests reject the
-6-byte end marker, a 3-byte image, and the empty NULL-data image, and
-still accept a normal one. Rejecting an "empty" firmware seems
-safe, since every caller would mishandle it anyway; but you'd know better
-than I would whether any device expects one.
+Why this handles both problems:
+
+- Sizes 0 to 5 (problem 1, and syzbot's size-0 NULL-data case): it
+  returns before `fw->size - sizeof(*end)` can underflow, and before
+  anything dereferences `fw->data`.
+- Size exactly 6 (problem 2): a valid image of 6 bytes can only be the
+  lone end marker, and that's the image callers mishandle. So the
+  check rejects only images that are malformed or hold no data records.
+- Images of 7 bytes or more behave exactly as before.
+
+With it, our ASan tests reject the 6-byte end marker, a 3-byte image,
+and the empty NULL-data image, and still accept a normal one. Rejecting
+an "empty" firmware (just the end marker) seems safe, since every
+caller would mishandle it anyway; but you'd know better than I would
+whether any device expects one.
 
 With that check added, we proved (Frama-C/WP, with SMT solvers and one
-small Rocq proof) that for any image, even empty with NULL data,
+Rocq proof) that for any image, even empty with NULL data,
 ihex_validate_fw() terminates without reading outside the image, and
 returns 0 only if the callers' walk (use each record, then call
 ihex_next_binrec()) stays inside the image. That proof is only as good

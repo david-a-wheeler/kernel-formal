@@ -69,9 +69,11 @@ struct ihex_binrec {
   // Records are 4-byte aligned; the next one starts here.
   logic integer next_off(u8 *d, integer o) = o + align4(6 + blen(d, o));
 
-  // Proof aid: a record's data length fits in 16 bits.
-  lemma rec_len_range: \forall struct ihex_binrec *p;
-    0 <= rec_len(p) <= 65535;
+  // Proof aid: swapping the bytes of a 16-bit value gives a 16-bit
+  // value. (Stated about values, not memory: in WP's model, a lemma
+  // about memory can't assume memory holds bytes.)
+  lemma swab16_range: \forall integer x; 0 <= x <= 65535 ==>
+    0 <= swab16(x) <= 65535;
 
   // Proof aid: the kernel's ALIGN(x, 4) mask is rounding up to a multiple
   // of 4. (x is a record size, 6 + len, so at most 65541.)
@@ -106,6 +108,7 @@ struct ihex_binrec {
 /* The size of a record: its 6-byte header plus its data. */
 /*@ requires \valid_read(p);
     assigns \nothing;
+    ensures len16: 0 <= rec_len(p) <= 65535;
     ensures \result == sizeof(struct ihex_binrec) + rec_len(p); */
 static inline uint32_t ihex_binrec_size(const struct ihex_binrec *p)
 {
@@ -115,6 +118,7 @@ static inline uint32_t ihex_binrec_size(const struct ihex_binrec *p)
 /* Find the next record, taking into account the 4-byte alignment */
 /*@ requires \valid_read(rec);
     assigns \nothing;
+    ensures len16: 0 <= rec_len(rec) <= 65535;
     ensures (u8 *)\result ==
       (u8 *)rec + align4(sizeof(struct ihex_binrec) + rec_len(rec)); */
 static inline const struct ihex_binrec *
