@@ -2049,7 +2049,7 @@ A web search summary claimed arXiv 2410.14835 benchmarks Frama-C,
 VeriFast, and RefinedC; the current version doesn't, so I didn't cite it
 as a comparison.
 
-### 2026-12-06 10:15 to 10:16: &Atlas and Lean proof validation
+### 2026-12-06 10:13 to 10:16: &Atlas and Lean proof validation
 
 Added &Atlas (&Truth's map of an AI-and-Lean campaign proving memory
 safety and no undefined behavior across open source C) to
