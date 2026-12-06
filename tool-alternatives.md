@@ -552,7 +552,8 @@ used it, so this entry includes our experience.
 
 These translate C into a proof assistant's logic, where you prove
 properties interactively (increasingly with AI help), and the proof
-assistant's kernel checks every step. See also [&Atlas](#atlas), a large
+assistant's *kernel* (a small core program that checks every proof step)
+does the checking. See also [&Atlas](#atlas), a large
 campaign proving memory safety and no undefined behavior for C code in
 Lean (it isn't a tool you can run).
 
@@ -617,8 +618,12 @@ Lean (it isn't a tool you can run).
 
 ### C: model checkers
 
-These automatically search a C program's possible executions for a
-violated check, such as an out-of-bounds access or a failed assertion.
+These automatically search a C program's possible executions (its
+*state space*) for a violated check, such as an out-of-bounds access or
+a failed assertion. *Bounded* model checkers only look at executions up
+to a fixed number of loop iterations; others use *abstraction*
+(simplified models of the program) to cover every execution (see
+[What kind of tool is it?](#what-kind-of-tool-is-it)).
 
 #### CBMC
 
@@ -764,8 +769,11 @@ violated check, such as an out-of-bounds access or a failed assertion.
 
 ### C: abstract interpreters
 
-These automatically analyze every execution using approximate values,
-aiming to report every possible runtime error of the kinds they check.
+These automatically analyze every execution using approximate values
+(*abstract domains*, e.g., "an integer between 0 and 255"). They aim to
+be *sound*, i.e., to report every possible runtime error of the kinds
+they check, at the price of some *false alarms* (reported errors that
+can't really happen).
 Frama-C's Eva is covered under [Frama-C](#frama-c).
 
 #### IKOS, MOPSA, and Goblint
@@ -838,8 +846,10 @@ Frama-C's Eva is covered under [Frama-C](#frama-c).
 
 ### C: symbolic execution
 
-These run code on symbolic inputs instead of concrete ones, so one run
-covers many concrete executions.
+These run code on *symbolic* inputs (variables standing for any value)
+instead of concrete ones, so one run covers many concrete executions. At
+each branch they record the condition (a *path condition*) and usually
+ask an SMT solver whether that path is possible.
 
 #### SAW
 
@@ -1172,13 +1182,16 @@ them to solvers, so each front end doesn't have to.
 
 ### SMT solvers
 
-An SMT (satisfiability modulo theories) solver answers the question "is
-there any set of values that makes this formula true?" for formulas over
-integers, bit vectors (fixed-size machine integers), arrays, and so on.
+An SMT (satisfiability modulo theories) solver decides *satisfiability*:
+it answers "is there any set of values that makes this formula true?"
+The "theories" are the kinds of values and operations it has built-in,
+specialized algorithms (*decision procedures*) for, such as integer
+arithmetic, *bit vectors* (fixed-size machine integers), and arrays.
 Verification tools use that to prove claims: they ask whether any values
-make the claim *false*. If the solver shows there are none, the claim is
-proved; if it finds some, that's a counterexample. It needs no human
-help, but it can time out.
+make the claim *false* (i.e., whether its negation is satisfiable). If
+the solver shows there are none (the negation is *unsatisfiable*), the
+claim is proved; if it finds some, that's a *counterexample*. It needs
+no human help, but it can time out.
 
 #### Z3
 
@@ -1220,17 +1233,22 @@ prove things with no human help, but they're built for different kinds
 of problems:
 
 - **ATPs are best at general logical reasoning.** You give one some
-  facts (e.g., definitions of your data structures) and a claim, and it
-  searches for a chain of logical steps from the facts to the claim.
-  They're especially good with statements like "for every x" and "there
-  is some x", which come up when reasoning from general rules. Most
-  handle first-order logic (roughly, "for every x" can range over values
-  but not over functions or properties); some newer ones go further.
+  facts (*axioms*, e.g., definitions of your data structures) and a
+  claim (the *conjecture*), and it searches for a chain of logical steps
+  from the axioms to the conjecture. They're especially good with
+  *quantifiers*: "for every x" (universal) and "there is some x"
+  (existential), which come up when reasoning from general rules. Most
+  handle *first-order logic*, where quantifiers range over values but
+  not over functions or properties. Some newer ones, such as
+  Zipperposition, handle *higher-order logic*, where you can also say
+  "for every function f" or "for every property P".
 - **SMT solvers are best at concrete computation,** such as integer
-  arithmetic, bit operations, and arrays, using fast specialized
-  algorithms for each.
+  arithmetic, bit operations, and arrays, using a fast decision
+  procedure for each theory (see [SMT solvers](#smt-solvers)).
 
-The line isn't sharp. Many ATPs also handle arithmetic: Vampire's site
+The line isn't sharp. Both kinds usually prove a claim by *refutation*:
+they assume it's false and show that leads to a contradiction. And many
+ATPs also handle theories such as arithmetic: Vampire's site
 says it can reason "in combinations of theories, such as arithmetic,
 arrays, and datatypes", and it accepts the SMT solvers' input format
 ([Vampire](https://vprover.github.io/)).
@@ -1246,7 +1264,7 @@ document uses the narrower meaning, as Sledgehammer does.
 operations, so SMT solvers usually do most of the work; I think that's
 why the deductive verification work cited here used them (e.g., Lawall et
 al.'s kernel studies; see [Frama-C](#frama-c)). ATPs help most on goals
-that are mostly logical reasoning from rules you've defined. They share
+that are mostly quantified reasoning from axioms you've defined. They share
 a standard problem format and benchmark library,
 [TPTP](https://www.tptp.org/).
 

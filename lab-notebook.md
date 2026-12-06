@@ -2169,3 +2169,15 @@ Sledgehammer separates ATPs and SMT solvers), and the practical upshot.
 Moved "Large-scale efforts" (&Atlas) to just after "Closed source tools",
 since in both cases we can't see the details, and said so in its
 introduction.
+
+### 2026-12-06 11:12 to 11:18: formal terms, explained in place
+
+Per David's guidance (use the formal terms, but explain them as you go),
+revised the ATP and SMT introductions to name and explain satisfiability,
+theories, decision procedures, bit vectors, unsatisfiable,
+counterexample, axioms, conjecture, quantifiers, first-order and
+higher-order logic (Zipperposition's README confirms higher-order
+support), and refutation. Did the same for the C model checker
+(state space, bounded, abstraction), abstract interpreter (abstract
+domains, sound, false alarms), symbolic execution (symbolic inputs, path
+conditions), and proof-assistant (kernel) introductions.
