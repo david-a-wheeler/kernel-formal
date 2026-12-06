@@ -2005,3 +2005,20 @@ full and folded in, each with a link:
 Still unread: the 2025 `select_idle_core()` paper on HAL, RefinedC's
 license, and the ISP RAS forge pages (bot checks). `,fetch-blocked.sh`
 tries them; otherwise they need a browser.
+
+### 2026-12-06 10:00 to 10:01: remaining sources for `tool-alternatives.md`
+
+David got the pages that block scripts; `,sources/,url-map.tsv` maps
+each local file to its real URL. Folded in, with links:
+
+- Lawall, Nishimura, and Lozi, OLIVIERFEST '25 (`select_idle_core()`):
+  about one month of work; an earlier attempt got stuck when a loop
+  also modified a mask; proof time grew from 28 s to almost 16 minutes
+  as the iterator code changed; they found a 2009 ia64 off-by-one in a
+  `cpumask_next()` call; and they conclude that a proof of any kernel
+  snapshot is quickly out of date.
+- Klever's forge page: more than 50% coverage for drivers, false alarm
+  rates from 0% to 80% depending on the requirement, and Klever 4.0,
+  about two years old, is the latest release.
+- RefinedC's LICENSE confirms BSD, and AstraVer's forge page shows no
+  dates.

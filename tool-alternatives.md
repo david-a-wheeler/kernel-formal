@@ -293,7 +293,11 @@ labor-intensive; AI may change that more for them than for others.
   its GitHub mirror's last push was 2022-03-29
   ([mirror](https://github.com/ldv-klever/framac)), and VerKer's 2026-09-14
   move to stock WP calls it "the unmaintained AstraVer (Jessie) plugin"
-  ([VerKer PR #18](https://github.com/evdenis/verker/pull/18)).
+  ([VerKer PR #18](https://github.com/evdenis/verker/pull/18)). Its
+  project page on ISP RAS's forge
+  (<https://forge.ispras.ru/projects/astraver>) describes the goal
+  (improving the "Frama-C - Jessie plugin - Why3" tool chain to prove
+  properties of Linux kernel code) but its overview shows no dates.
 - **MIRAI**: archived on GitHub; last push 2024-08-22
   ([repository](https://github.com/facebookexperimental/MIRAI)).
 - **lean4checker**: archived; newer Lean toolchains have a `leanchecker`
@@ -419,12 +423,32 @@ This is what we used in this repository as a demonstration.
       every goal of every version, while cvc5 missed some in the latest
       versions and CVC4 and Z3 missed some in all of them.
 
-    A 2025 follow-up treats `select_idle_core()` and its complex iterators
-    (Lawall, Nishimura, and Lozi, "Understanding Linux Kernel Code through
-    Formal Verification: A Case Study of the Task-Scheduler Function
-    select_idle_core", OLIVIERFEST '25,
-    [HAL](https://inria.hal.science/hal-05337063); I've only read its
-    metadata, since HAL blocks scripted downloads). Their
+    A 2025 follow-up (Lawall, Nishimura, and Lozi, "Understanding Linux
+    Kernel Code through Formal Verification: A Case Study of the
+    Task-Scheduler Function select_idle_core", OLIVIERFEST '25,
+    [DOI](https://doi.org/10.1145/3759427.3760371),
+    [open copy on HAL](https://inria.hal.science/hal-05337063),
+    [artifact](https://doi.org/10.5281/zenodo.16842821)) verified a 2016
+    version of the scheduler's `select_idle_core()` across five versions
+    of the CPU-mask iterator macros it uses (`for_each_cpu()` and
+    `for_each_cpu_wrap()`). Findings:
+    - it took "roughly one month"; an earlier attempt "got stuck" when a
+      loop also modified a mask, and they succeeded by starting from
+      simplified loops and adding the real structure step by step;
+    - they reimplemented the kernel's packed bitmasks as boolean arrays,
+      and again ignored concurrency;
+    - with Frama-C 29.0 (Alt-Ergo 2.5.4, CVC4, and cvc5), total proof
+      time grew from 28 s for the simplest variant to almost 16 minutes,
+      with single goals taking up to about 14 minutes, and later
+      versions needed added assertions;
+    - studying the iterators exposed confusing semantics: a 2009 ia64
+      refactoring using `cpumask_next(cpuid+1)` skipped a CPU, and the code
+      stayed that way until ia64 support was removed in 2022;
+    - they conclude that "the proof of any snapshot is typically quickly
+      out of date, making specification maintenance an important
+      problem".
+
+    Their
     [Frama-C Days 2024 talk](https://frama-c.com/download/publications/frama-c-days-2024/07-linux.pdf)
     gives the method: use the original kernel source, "write dummy
     definitions in C for external functions, as needed", and port specs
@@ -504,8 +528,8 @@ This is what we used in this repository as a demonstration.
 #### RefinedC
 
 - **Links and status:** <https://gitlab.mpi-sws.org/iris/refinedc>. BSD
-  3-clause per the RefinedRust README, which reuses it (I couldn't read
-  RefinedC's own license file; its GitLab blocks scripted downloads).
+  3-clause: its [LICENSE](https://gitlab.mpi-sws.org/iris/refinedc/-/blob/master/LICENSE)
+  says all files are BSD-licensed "except as noted otherwise".
 - **What it does:** foundational, semi-automated verification of C via
   refined ownership types, implemented in [Rocq](#rocq) on Iris.
 - **Pros:** foundational, yet more automated than VST.
@@ -620,15 +644,22 @@ This is what we used in this repository as a demonstration.
     Apache-2.0. Developed by ISP RAS (the institute behind AstraVer and
     VerKer) for its Linux Driver Verification work
     (<http://linuxtesting.org/>). **Low recent activity on GitHub: the
-    mirror's last commit was 2026-04-27, and it has no GitHub releases**
-    (its primary repository is on ISP RAS's forge, which I couldn't
-    check).
+    mirror's last commit was 2026-04-27, and it has no GitHub releases.**
+    Its primary home is ISP RAS's forge
+    (<https://forge.ispras.ru/projects/klever>), whose news list (viewed
+    2026-12-06) shows Klever 4.0, posted "almost 2 years ago", as the
+    latest release, and Klever 3.7 "over 4 years" ago.
 - **What it does:** CPAchecker is a configurable software model checker
   for C (predicate abstraction, CEGAR, interpolation, and more;
   [docs](https://cpachecker.sosy-lab.org/doc.php)). Klever is a framework
-  for applying such model checkers to large GNU C code; it supports Linux
-  kernel loadable modules and subsystems, and generates environment models
-  (e.g., how the kernel calls a driver).
+  for applying such model checkers to large GNU C code. Its
+  [forge page](https://forge.ispras.ru/projects/klever) says it supports
+  Linux kernel loadable modules, kernel subsystems, and BusyBox applets;
+  has requirement specifications for memory safety, data races, and
+  correct use of popular kernel APIs; and generates environment models
+  (interrupts, timers, device callbacks, and so on) that reach "more than
+  50% code coverage" for drivers and subsystems, with "a false alarm rate
+  [ranging] from 0% to 80% depending on checked requirements".
 - **Pros:** the longest record on the kernel itself; automatic; handles
   the environment problem.
 - **Cons:** checks rule-style properties (correct use of kernel APIs,
@@ -639,7 +670,8 @@ This is what we used in this repository as a demonstration.
   versions and configurations, and expert assessment of results.
 - **Kernel use:** the Klever paper reports "more than 400 faults
   acknowledged by the Linux kernel developers"; the Linux Driver
-  Verification project lists bugs found by CPAchecker
+  Verification project lists the bugs found with Klever
+  (<http://linuxtesting.org/results/ldv>) and with CPAchecker
   (<http://linuxtesting.org/results/ldv-cpachecker>).
 
 #### Ultimate
