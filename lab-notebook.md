@@ -2155,3 +2155,11 @@ SMT solvers use theory decision procedures and prove a goal by showing
 its negation unsatisfiable. I noted that many ATPs also work by
 refutation, and that usage varies (Sledgehammer separates the two; Why3's
 configuration labels all 80 of its automatic-prover entries "ATP").
+
+### 2026-12-06 11:04 to 11:08: plainer ATP and SMT introductions
+
+Rewrote the "Automated theorem provers" and "SMT solvers" introductions
+for programmers without a formal methods background: plain descriptions
+of what each is good at, a separate, clearly labeled paragraph on the
+terminology split (Why3 calls every automatic prover an "ATP";
+Sledgehammer separates ATPs and SMT solvers), and the practical upshot.

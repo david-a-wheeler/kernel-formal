@@ -1172,12 +1172,13 @@ them to solvers, so each front end doesn't have to.
 
 ### SMT solvers
 
-An SMT (satisfiability modulo theories) solver decides whether a logical
-formula over integers, bit vectors, arrays, and so on can be satisfied.
-Verification tools use one as an automatic prover: to prove a goal, they
-ask whether its negation can be satisfied, and the solver either finds a
-counterexample or shows there's none, with no human help (but it can
-time out).
+An SMT (satisfiability modulo theories) solver answers the question "is
+there any set of values that makes this formula true?" for formulas over
+integers, bit vectors (fixed-size machine integers), arrays, and so on.
+Verification tools use that to prove claims: they ask whether any values
+make the claim *false*. If the solver shows there are none, the claim is
+proved; if it finds some, that's a counterexample. It needs no human
+help, but it can time out.
 
 #### Z3
 
@@ -1214,27 +1215,39 @@ time out).
 
 ### Automated theorem provers
 
-Automated theorem provers (ATPs) search for a proof that a conjecture
-follows from given axioms, in a general logic (typically first-order,
-increasingly higher-order). Their core strength is reasoning with
-quantifiers ("for all", "there exists"). SMT solvers work differently:
-they're built around fast decision procedures for specific theories,
-such as integer arithmetic and bit vectors, and they prove a theorem by
-showing that its negation has no satisfying values. (Many ATPs also work
-by refutation, deriving a contradiction from the negated conjecture, but
-by general proof search rather than theory decision procedures.) The
-line blurs: many ATPs also handle theories; e.g., Vampire's site says it
-can reason "in combinations of theories, such as arithmetic, arrays, and
-datatypes" and accepts SMT-LIB input ([Vampire](https://vprover.github.io/)).
-Terminology varies too: Isabelle's Sledgehammer manual treats ATPs and
-SMT solvers as separate kinds, while Why3's prover configuration labels
-every automatic prover, including SMT solvers, as an "ATP".
+Automated theorem provers (ATPs) and [SMT solvers](#smt-solvers) both
+prove things with no human help, but they're built for different kinds
+of problems:
 
-Program goals use arithmetic and bit vectors heavily; I think that's why
-the deductive verification work cited here used SMT solvers (e.g.,
-Lawall et al.'s kernel studies; see [Frama-C](#frama-c)). ATPs help most
-on goals that are mainly quantified reasoning over axiomatized
-definitions. They share a standard problem format and library,
+- **ATPs are best at general logical reasoning.** You give one some
+  facts (e.g., definitions of your data structures) and a claim, and it
+  searches for a chain of logical steps from the facts to the claim.
+  They're especially good with statements like "for every x" and "there
+  is some x", which come up when reasoning from general rules. Most
+  handle first-order logic (roughly, "for every x" can range over values
+  but not over functions or properties); some newer ones go further.
+- **SMT solvers are best at concrete computation,** such as integer
+  arithmetic, bit operations, and arrays, using fast specialized
+  algorithms for each.
+
+The line isn't sharp. Many ATPs also handle arithmetic: Vampire's site
+says it can reason "in combinations of theories, such as arithmetic,
+arrays, and datatypes", and it accepts the SMT solvers' input format
+([Vampire](https://vprover.github.io/)).
+
+**Terminology varies, so watch for it.** Some tools call every automatic
+prover an "ATP", including SMT solvers: Why3's prover configuration
+labels all of them that way. Others treat them as separate kinds:
+Isabelle's Sledgehammer manual lists "automatic theorem provers (ATPs)"
+and "satisfiability-modulo-theories (SMT) solvers" separately. This
+document uses the narrower meaning, as Sledgehammer does.
+
+**In practice,** code verification goals are full of arithmetic and bit
+operations, so SMT solvers usually do most of the work; I think that's
+why the deductive verification work cited here used them (e.g., Lawall et
+al.'s kernel studies; see [Frama-C](#frama-c)). ATPs help most on goals
+that are mostly logical reasoning from rules you've defined. They share
+a standard problem format and benchmark library,
 [TPTP](https://www.tptp.org/).
 
 - **Where they're used:** [Why3](#why3) can call Vampire, E (as
