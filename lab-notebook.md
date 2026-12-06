@@ -1980,3 +1980,28 @@ does, pros, cons, kernel use). Corrections:
   verifiers produced no result on real-world C, and some were unsound),
   the RCU/CBMC costs and simplifications, and the Creusot soundness
   caveat from its CPP 2026 paper.
+
+### 2026-12-06 09:40 to 10:30: more sources for `tool-alternatives.md`
+
+David downloaded the papers I couldn't (ACM, IEEE, and Springer) and pages
+that block scripts; I fetched the open ones. None are committed. Read in
+full and folded in, each with a link:
+
+- Lawall et al., SAS 2024: the best evidence on *maintaining* kernel
+  proofs. Small code changes needed minutes of spec work, algorithmic
+  changes months; they found a bug (fixed in v6.8); Alt-Ergo 2.5.3 was
+  the only solver to prove every goal, which bears on our license choice.
+  Their attempts with VeriFast (parse errors, quickly fixed) and CN (not
+  mature enough) are noted too.
+- Goblint ASE 2016: 26 Linux 4.0 character drivers; about 5% of locations
+  flagged; the environment (which threads can run in parallel) is the
+  limiting factor.
+- Chudnov et al., CAV 2018 (s2n): added SAW, which the survey had missed;
+  it's bounded, and s2n needed three manual proof updates in a year.
+- Confirmed and extended the semantic fusion (solver bugs), iCoq, Boogie
+  caching, veriT reconstruction, VerKer, FSF license, and Polyspace
+  claims.
+
+Still unread: the 2025 `select_idle_core()` paper on HAL, RefinedC's
+license, and the ISP RAS forge pages (bot checks). `,fetch-blocked.sh`
+tries them; otherwise they need a browser.

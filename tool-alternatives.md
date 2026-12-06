@@ -22,8 +22,9 @@ How this was checked: Claude Code (Opus 5.5) drafted and revised it on
 2026-12-06, checking each claim against the cited source: licenses
 against each repository's license file or package metadata, activity via
 the GitHub API, and capabilities against each tool's own documentation or
-a paper about it. Where a claim rests on weaker evidence, the text says
-so. Tools change quickly, so recheck details before relying on them.
+a paper about it. Paywalled papers were read in full from copies David
+obtained; the links go to their official pages. Where a claim rests on
+weaker evidence, the text says so. Tools change quickly, so recheck details before relying on them.
 
 ## Contents
 
@@ -43,7 +44,7 @@ so. Tools change quickly, so recheck details before relying on them.
     [Ultimate](#ultimate), [SeaHorn and SMACK](#seahorn-and-smack)
   - [Abstract interpreters](#c-abstract-interpreters):
     [IKOS, MOPSA, and Goblint](#ikos-mopsa-and-goblint)
-  - [Testing tools](#c-testing-tools): [KLEE](#klee)
+  - [Symbolic execution](#c-symbolic-execution): [SAW](#saw), [KLEE](#klee)
 - [Rust tools](#rust-tools)
   - [Deductive verifiers](#rust-deductive-verifiers):
     [Creusot](#creusot), [Verus](#verus), [Prusti](#prusti),
@@ -111,7 +112,9 @@ evidence.
 - **Plan for change.** Keep specs and proof scripts with the code, recheck
   them in CI, and cache results; see
   [proofs and the source repository](#proofs-and-the-source-repository).
-  Proof maintenance, not first proof, is likely the main long-term cost.
+  Proof maintenance, not first proof, is likely the main long-term cost:
+  a kernel scheduler study found small code changes cheap to re-prove but
+  algorithmic changes took months (see [Frama-C](#frama-c)).
 - **Check the whole chain's licenses.** CompCert-based tools, current
   Alt-Ergo versions, rocq-of-rust's translator, and some of ESBMC's
   optional solvers carry restrictions.
@@ -177,10 +180,11 @@ functions only need what they offer (e.g., "no buffer overflows"):
   absence. *Limits:* false alarms (sometimes many) that someone must
   triage, and it proves the absence of runtime errors, not that the code
   does the right thing.
-- **Symbolic execution for testing** ([KLEE](#klee),
-  [Crux-MIR](#other-rust-tools)). It explores many paths automatically with
-  symbolic inputs, but it's bug finding, not proof, unless every path is
-  covered.
+- **Symbolic execution** ([SAW](#saw), [KLEE](#klee),
+  [Crux-MIR](#other-rust-tools)). It runs the code on symbolic inputs,
+  exploring many paths automatically. Like bounded model checking, it's a
+  proof only when it covers every path (SAW, e.g., proves properties for
+  fixed input sizes); otherwise it's bug finding.
 
 **Concurrency is a limit almost everywhere.** Most tools here handle only
 sequential code. The kernel is heavily concurrent (interrupts, RCU,
@@ -387,15 +391,40 @@ This is what we used in this repository as a demonstration.
     functions, mostly `lib/string.c`
     ([repository](https://github.com/evdenis/verker);
     [Efremov, Mandrykin, and Khoroshilov, ISoLA 2018](https://arxiv.org/abs/1809.00626)).
-    The paper fully proved 23 of 26 functions with AstraVer; VerKer has
-    since moved to stock WP, which its README says proves 36 of 40.
+    The paper's benchmark was 26 unmodified functions: 23 were completely
+    proved with AstraVer (11 of them needed two new ACSL constructs), 2
+    after minor source changes, and 1 couldn't be with the memory model
+    then available. VerKer has since moved to stock WP, which its README
+    says proves 36 of 40.
   - Lawall, Nishimura, and Lozi, "Should We Balance? Towards Formal
     Verification of the Linux Kernel Scheduler", SAS 2024
-    ([DOI](https://doi.org/10.1007/978-3-031-74776-2_8)): WP on the
-    scheduler's `should_we_balance()`, and whether specs can be maintained
-    as the kernel evolves. A follow-up treats `select_idle_core()` and its
-    complex iterators
-    ([2025, HAL](https://inria.hal.science/hal-05337063v1/document)). Their
+    ([DOI](https://doi.org/10.1007/978-3-031-74776-2_8);
+    [talk page](https://2024.splashcon.org/details/sas-2024-papers/14/Should-We-Balance-Towards-Formal-Verification-of-the-Linux-Kernel-Scheduler-NEAT-pa);
+    [artifact](https://zenodo.org/records/13132904)), is the best study I
+    found of *maintaining* kernel proofs. They used WP on the scheduler's
+    `should_we_balance()` and carried the specs through all 10 versions of
+    the function since 2013, ignoring concurrency. Findings:
+    - "minor changes in the code lead to no or minor changes in the
+      specifications", often fixed "in a matter of minutes", but
+      algorithmic changes "require a major new verification effort"
+      ("several months of work" for the latest ones);
+    - every major algorithmic change had introduced a bug or missed an
+      optimization, and they found a previously unknown bug whose fix has
+      been in Linux since v6.8;
+    - none of the authors had used Frama-C before; the hardest part was
+      specifying memory (validity, aliasing, and what each function
+      modifies), and proofs took about a minute per version until a change
+      raised that to 9 minutes or more;
+    - with Alt-Ergo, CVC4, cvc5, and Z3 (600 s timeouts), Alt-Ergo proved
+      every goal of every version, while cvc5 missed some in the latest
+      versions and CVC4 and Z3 missed some in all of them.
+
+    A 2025 follow-up treats `select_idle_core()` and its complex iterators
+    (Lawall, Nishimura, and Lozi, "Understanding Linux Kernel Code through
+    Formal Verification: A Case Study of the Task-Scheduler Function
+    select_idle_core", OLIVIERFEST '25,
+    [HAL](https://inria.hal.science/hal-05337063); I've only read its
+    metadata, since HAL blocks scripted downloads). Their
     [Frama-C Days 2024 talk](https://frama-c.com/download/publications/frama-c-days-2024/07-linux.pdf)
     gives the method: use the original kernel source, "write dummy
     definitions in C for external functions, as needed", and port specs
@@ -419,7 +448,12 @@ This is what we used in this repository as a demonstration.
 - **Cons:** heavy annotation burden; its README calls it a "research
   prototype"; needs an experienced user (or a good AI). The 2023 CN paper
   notes that it uses an ad hoc C semantics, further from ISO C than CN's
-  ([CN paper](https://doi.org/10.1145/3571194), §5).
+  ([CN paper](https://doi.org/10.1145/3571194), §5). Lawall et al.'s first
+  attempt to use it on kernel scheduler code failed on parsing errors,
+  which its developers "quickly solved"
+  ([SAS 2024](https://doi.org/10.1007/978-3-031-74776-2_8), §5;
+  issues [#500](https://github.com/verifast/verifast/issues/500) and
+  [#507](https://github.com/verifast/verifast/issues/507)).
 - **Kernel use:** its README lists a proof of memory safety and thread
   safety of the Linux USB boot protocol keyboard driver
   ([example](https://github.com/verifast/verifast/tree/master/examples/usbkbd)).
@@ -434,7 +468,10 @@ This is what we used in this repository as a demonstration.
   (Fulminate).
 - **Pros:** designed for existing systems C, not a clean-slate dialect.
 - **Cons:** the 2023 paper says "CN does not currently support
-  concurrency" (the authors commented out locks); research tool.
+  concurrency" (the authors commented out locks); research tool. Lawall
+  et al. couldn't try it on kernel scheduler code because "CN is not yet
+  mature", e.g., it didn't support formulas with multiple quantifiers
+  ([SAS 2024](https://doi.org/10.1007/978-3-031-74776-2_8), §5).
 - **Kernel-adjacent use:** Pulte et al., "CN: Verifying Systems C Code
   with Separation-Logic Refinement Types", POPL 2023
   ([DOI](https://doi.org/10.1145/3571194),
@@ -467,8 +504,8 @@ This is what we used in this repository as a demonstration.
 #### RefinedC
 
 - **Links and status:** <https://gitlab.mpi-sws.org/iris/refinedc>. BSD
-  3-clause per the RefinedRust README, which reuses it (I didn't read
-  RefinedC's own license file).
+  3-clause per the RefinedRust README, which reuses it (I couldn't read
+  RefinedC's own license file; its GitLab blocks scripted downloads).
 - **What it does:** foundational, semi-automated verification of C via
   refined ownership types, implemented in [Rocq](#rocq) on Iris.
 - **Pros:** foundational, yet more automated than VST.
@@ -651,7 +688,7 @@ Frama-C's Eva is covered under [Frama-C](#frama-c).
   Agreement 1.3, which is OSI-approved
   ([OSI](https://opensource.org/license/nasa1-3-php)) but which the FSF
   calls nonfree because it requires changes to be your "original
-  creation" ([FSF](https://www.gnu.org/licenses/license-list.html));
+  creation" ([FSF](https://www.gnu.org/licenses/license-list.html#NASA));
   some projects may object. **Slow: last release v3.5 (2024-12-31).** A C
   and C++ analyzer via LLVM that proves the absence of runtime errors, per
   its README.
@@ -670,6 +707,15 @@ Frama-C's Eva is covered under [Frama-C](#frama-c).
   - Vojdani et al., "Static race detection for device drivers: the Goblint
     approach", ASE 2016 ([DOI](https://doi.org/10.1145/2970276.2970337)),
     describes a decade-long effort to handle Linux driver locking idioms.
+    They analyzed the 26 character device drivers of Linux 4.0 that
+    Goblint's front end could parse (96 to 3,184 lines each), each in
+    under about 75 s. On average 5% of memory locations were reported as
+    possible races; on inspection they couldn't rule these out, but found
+    no races in maintained drivers they were convinced could cause a crash
+    or corruption. Goblint didn't support RCU, atomic operations, or some
+    per-element locking, and they concluded that "the limiting factor is
+    the environment of the module": which threads can really run in
+    parallel.
   - The LR-Miner paper (USENIX Security 2024,
     [PDF](https://www.usenix.org/system/files/usenixsecurity24-li-tuo.pdf))
     reports that its authors "encountered too many error[s] when parsing
@@ -686,7 +732,30 @@ Frama-C's Eva is covered under [Frama-C](#frama-c).
     Deagle". This is the clearest evidence I found of how far automatic
     concurrency verification is from kernel scale.
 
-### C: testing tools
+### C: symbolic execution
+
+#### SAW
+
+- **Links and status:** <https://github.com/GaloisInc/saw-script>
+  (Galois's Software Analysis Workbench). BSD 3-clause. v1.6
+  (2026-09-17); actively developed.
+- **What it does:** its README says it reasons "about formal models
+  describing the denotation of programs written in languages such as C,
+  Java, Rust, and Cryptol" (C via LLVM, Rust via MIR). Typically you prove
+  that a C function is equivalent to a specification written in Cryptol,
+  a language for describing cryptographic algorithms. It uses "bounded
+  symbolic execution" and then rewriting, SAT, and SMT
+  ([Chudnov et al., CAV 2018](https://doi.org/10.1007/978-3-319-96142-2_26)).
+- **Pros:** strong for proving that an implementation matches a reference
+  model; industrial use at AWS (see below); handles both C and Rust.
+- **Cons:** **bounded**: each proof covers one fixed size for each loop or
+  unbounded data structure, and SAW doesn't support induction, so the s2n
+  team proved some lemmas only for sample sizes ("short of full proof")
+  and others in Coq. It always needs [Z3](#z3), per its README.
+- **Use:** Amazon's s2n TLS library. The proofs of its HMAC, DRBG, and TLS
+  handshake code run in CI on every change, and "in one year of code
+  changes only three manual updates to the proof were required"
+  ([Chudnov et al., CAV 2018](https://doi.org/10.1007/978-3-319-96142-2_26)).
 
 #### KLEE
 
@@ -858,6 +927,7 @@ This is the Why3-based path we planned for Rust.
 - **KMIR** (<https://github.com/runtimeverification/mir-semantics>, BSD
   3-clause): a formal semantics of Rust's Stable MIR in the K Framework;
   accepted for the Rust standard library challenge.
+- **[SAW](#saw)**: covered under C; it verifies Rust via MIR too.
 - **Crux-MIR** (part of <https://github.com/GaloisInc/crucible>, BSD
   3-clause): its README calls it "a static simulator for Rust programs"
   that "runs a set of test cases and attempts to prove that all assertions
@@ -933,9 +1003,14 @@ either finds a counterexample or shows there's none, with no human help
   the OCamlPro Non-Commercial License.** Version 2.4.x is available as
   `alt-ergo-free` under CeCILL-C, which is what we use; the FSF calls
   CeCILL-C a free license that is incompatible with the GPL
-  ([FSF](https://www.gnu.org/licenses/license-list.html)).
+  ([FSF](https://www.gnu.org/licenses/license-list.html#CeCILL-C)).
 - Doesn't write proof certificates, but can save [hints](#hints) for
   replay (unsat cores and the axioms it used).
+- It can matter a lot: in Lawall et al.'s kernel scheduler study, Alt-Ergo
+  2.5.3 (newer than `alt-ergo-free`) was the only one of four solvers that
+  proved every goal (see [Frama-C](#frama-c)), so the license question
+  isn't academic. I haven't measured how much `alt-ergo-free` 2.4 loses
+  compared to current versions.
 
 #### veriT
 
@@ -1000,10 +1075,12 @@ Every tool in the chain can have bugs, and some bugs make false claims
   Semantic Fusion", PLDI 2020
   ([DOI](https://doi.org/10.1145/3385412.3385985)), found 45 confirmed
   bugs in Z3 and CVC4 in four months, 29 of them soundness bugs (wrong
-  answers). Their project page (last modified 2022-09-29) counts 1,199 Z3
-  bugs and 465 CVC4/cvc5 bugs found by their fuzzers, including 386 and 77
-  soundness bugs, most since fixed
-  ([Project Yin-Yang](https://testsmt.github.io/)).
+  answers); 41 were fixed. They note that before their work "almost all
+  critical SMT solver bugs in Z3 and CVC4" had been found by the solvers'
+  users, not their developers. Their project page (last modified
+  2022-09-29) counts 1,199 Z3 bugs (889 fixed) and 465 CVC4/cvc5 bugs (354
+  fixed) found by their fuzzers, including 386 and 77 soundness bugs (256
+  and 68 fixed) ([Project Yin-Yang](https://testsmt.github.io/)).
 - **Front ends:** we found a soundness bug in Frama-C/WP's byte-level
   memory model (`void *` arithmetic), and WP's Rocq support needed repair
   (see the [lab notebook](lab-notebook.md)). The 2025 race-verification
@@ -1020,7 +1097,10 @@ Ways to reduce the risk, roughly from cheapest to strongest:
   [cvc5](#cvc5)) and, ideally, require more than one to agree. That helps
   against solver bugs, not front-end bugs.
 - Run "smoke tests" that check the assumptions aren't contradictory (WP's
-  `-wp-smoke-tests`), so a proof can't be vacuous.
+  `-wp-smoke-tests`), so a proof can't be vacuous. Lawall et al. used them
+  "frequently" while developing kernel specs; they added about 100 goals
+  and 2 minutes per run
+  ([SAS 2024](https://doi.org/10.1007/978-3-031-74776-2_8), §4.1).
 - Recheck with a second, independent tool, and have someone review the
   specs.
 - Keep [proof certificates](#proof-certificates) and check them with an
@@ -1067,14 +1147,20 @@ unchanged goal isn't sent to a prover again:
   installed, trusting the cache.
 - **Boogie and Dafny:** Leino and Wüstholz, "Fine-Grained Caching of
   Verification Results", CAV 2015
-  ([DOI](https://doi.org/10.1007/978-3-319-21690-4_22)), reuse results for
-  the parts of a procedure an edit didn't affect, not just unchanged whole
-  goals.
+  ([DOI](https://doi.org/10.1007/978-3-319-21690-4_22)), use checksums and
+  the call graph to reverify only what an edit affected, down to parts of
+  a procedure. In eight recorded editing sessions, basic caching cut
+  verification time by "more than an order of magnitude for many
+  sessions", fine-grained caching cut it further, and caching helped
+  responsiveness more than running several solvers in parallel.
 - **Proof-assistant projects** do the same at file or declaration level.
   iCoq (Celik, Palmskog, and Gligoric, ASE 2017,
-  [ACM](https://dl.acm.org/doi/10.5555/3155562.3155588)) tracks
-  fine-grained dependencies to recheck only affected Rocq proofs (for use
-  in CI), and reported up to 10 times faster checking than from scratch.
+  [IEEE](https://ieeexplore.ieee.org/document/8115630)) tracks
+  fine-grained dependencies between Rocq definitions and proofs, and
+  rechecks only the proofs affected by a change, for use in CI. On several
+  large projects it was "up to 10 times faster" than checking from scratch
+  and "up to 3 times faster" than Rocq's own timestamp-based incremental
+  build.
 
 A result cache is only as trustworthy as whoever wrote it, so it's for
 speed, not assurance.
@@ -1249,7 +1335,9 @@ solver's proof inside its own kernel:
   (per the Z3 guide) and veriT's [Alethe](#alethe) proofs (Schurr, Fleury,
   and Desharnais, "Reliable Reconstruction of Fine-grained Proofs in a
   Proof Assistant", CADE 2021,
-  [DOI](https://doi.org/10.1007/978-3-030-79876-5_26)).
+  [DOI](https://doi.org/10.1007/978-3-030-79876-5_26)). That work halved
+  the failure rate of Isabelle's Sledgehammer tool and cut checking time
+  by 13%.
 - [SMTCoq](https://github.com/smtcoq/smtcoq) (CeCILL-C) checks proof
   witnesses from ZChaff (SAT), veriT, and CVC4 in [Rocq](#rocq), per its
   README.
@@ -1328,7 +1416,8 @@ I found no standard for this, but these practices are well supported:
   code, proofs are automatically re-established with little to no
   interaction from the developers" (Chudnov et al., "Continuous Formal
   Verification of Amazon s2n", CAV 2018,
-  [DOI](https://doi.org/10.1007/978-3-319-96142-2_26)). AWS C Common keeps
+  [DOI](https://doi.org/10.1007/978-3-319-96142-2_26)); in one year, only
+  three manual proof updates were needed (see [SAW](#saw)). AWS C Common keeps
   its CBMC proofs in its own repository and checks them in CI (see
   [CBMC](#cbmc)), and the Rust standard library effort verifies over 16,000
   Kani harnesses per change (see [Kani](#kani)).
@@ -1353,8 +1442,10 @@ I found no standard for this, but these practices are well supported:
   Large: A Survey of Engineering of Formally Verified Software", 2019
   ([arXiv 2003.06458](https://arxiv.org/abs/2003.06458)), says "proof
   engineering is particularly far behind software engineering with respect
-  to maintenance". Lawall et al.'s kernel scheduler work (see
-  [Frama-C](#frama-c)) studies this question for the kernel.
+  to maintenance". For the kernel, Lawall et al. found that small code
+  changes needed little or no spec work (often minutes), but algorithmic
+  changes needed months (see [Frama-C](#frama-c)); s2n needed three manual
+  proof updates in a year (see [SAW](#saw)).
 
 ## Closed source tools
 
@@ -1370,8 +1461,9 @@ closely. Descriptions are from vendor sources.
 - **Polyspace Code Prover** (MathWorks,
   <https://www.mathworks.com/products/polyspace-code-prover.html>): proves
   the absence of certain runtime errors in C and C++ using "abstract
-  interpretation based on formal methods". (MathWorks sells Ada analysis
-  as separate Polyspace products.)
+  interpretation based on formal methods", and says it "proves the
+  correctness of concurrent access of global variables shared across
+  tasks". (MathWorks sells Ada analysis as separate Polyspace products.)
 - **TrustInSoft Analyzer** (<https://www.trust-in-soft.com/>): its vendor
   claims sound, exhaustive analysis of C, C++, and Rust. TrustInSoft began
   in 2013 as a spin-off of CEA, Frama-C's developer
@@ -1425,7 +1517,7 @@ purposes.
   <https://arxiv.org/abs/2410.01981>. Reviews Rust tools and techniques.
 - **Ho and Protzenko, "Aeneas: Rust Verification by Functional
   Translation"**, ICFP 2022 ([arXiv 2206.07185](https://arxiv.org/abs/2206.07185)).
-  Includes a comparison of Rust verification frameworks.
+  Its Fig. 14 compares verification frameworks for safe Rust.
 - **Alastair Reid, "Automatic Rust verification tools (2021)"**:
   <https://alastairreid.github.io/automatic-rust-verification-tools-2021/>.
   Dated, but a useful taxonomy (linters, interpreters, symbolic execution,
@@ -1439,8 +1531,10 @@ purposes.
   code such as kernels.
 - **Kulik et al., "A Survey of Practical Formal Methods for Security"**,
   Formal Aspects of Computing 34(1), 2022
-  ([DOI](https://doi.org/10.1145/3522582)). Broad (theorem proving, model
-  checking, lightweight methods), not specific to C or Rust.
+  ([DOI](https://doi.org/10.1145/3522582);
+  [open copy](https://eprints.whiterose.ac.uk/id/eprint/194011/)). Broad
+  (theorem proving, model checking, lightweight methods), not specific to
+  C or Rust.
 
 ## Next steps for a real evaluation
 
