@@ -147,8 +147,10 @@ evidence.
   [CBMC](#cbmc) (mature for bounded checks; it can also do unbounded
   proofs with loop contracts, though that mode is less tested), and the
   foundational routes [RefinedC](#refinedc) and
-  [AutoCorres2](#autocorres2). [VST](#vst) and [CLean](#clean) would
-  qualify, but they need CompCert's non-OSS `clightgen`; see
+  [AutoCorres2](#autocorres2). [VST](#vst) and [CLean](#clean) are
+  excluded, though not because of their own code: VST is BSD, and CLean's
+  additions are LGPL. But both have a mandatory non-OSS component,
+  CompCert's `clightgen`, which you need to translate your own C; see
   [top candidates](#top-candidates-for-large-existing-code). Their contract
   languages are incompatible, but I don't think starting with ACSL is a
   mistake for sequential code; see
@@ -282,10 +284,13 @@ steps](#next-steps-for-a-real-evaluation)).
     semantics, but it has no program logic yet (see [other C and Lean
     options](#clean)).
   - **[VST](#vst), [CLean](#clean), and [&Atlas](#atlas) are omitted
-    because they aren't OSS.** VST and CLean are themselves OSS, but
-    translating your own C with them needs CompCert's `clightgen`, which
-    isn't; &Atlas's engine is proprietary. See [closed source
-    tools](#closed-source-tools), which also covers ways out.
+    because they can't be used with only OSS,** for two different
+    reasons. VST's and CLean's own code is OSS (BSD and LGPL), but both
+    have a mandatory non-OSS dependency: translating your own C needs
+    CompCert's `clightgen`, which uses passes available only under
+    CompCert's non-commercial license. &Atlas's engine itself is
+    proprietary. See [closed source tools](#closed-source-tools), which
+    also covers ways out.
 - **Worth watching: [CN](#cn).** It's designed for existing systems C and
   has verified pKVM's buddy allocator, which lives in the kernel tree,
   but it doesn't support concurrency and Lawall et al. found it "not yet
