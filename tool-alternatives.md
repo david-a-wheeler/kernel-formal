@@ -45,6 +45,9 @@ checked.
 ## Contents
 
 - [Summary](#summary)
+- [Top candidates](#top-candidates-for-large-existing-code):
+  [C](#top-candidates-for-c), [Rust](#top-candidates-for-rust),
+  [incompatible contract languages](#their-contract-languages-are-incompatible)
 - [What kind of tool is it?](#what-kind-of-tool-is-it)
 - [Maturity](#maturity): [more amenable](#more-amenable-to-real-world-use),
   [promising](#promising-and-maintained-but-younger-or-narrower),
@@ -106,6 +109,7 @@ checked.
 - [Closed source tools](#closed-source-tools)
 - [Large-scale efforts](#large-scale-efforts): [&Atlas](#atlas)
 - [Proofs about zlib](#proofs-about-zlib)
+- [Converting between C contract languages](#converting-between-c-contract-languages)
 - [Other tools, briefly](#other-tools-briefly)
 - [Bug finders](#bug-finders)
 - [Related documents](#related-documents):
@@ -137,8 +141,15 @@ evidence.
   today.** It's been publicly released since 2008, its WP and Eva plug-ins are
   labeled "industrialized" by their developers, it parses GNU C, and it
   has the most deductive proofs of Linux kernel code. Expect occasional
-  bugs and workarounds; we hit two. [CBMC](#cbmc) is a strong, widely
-  used complement for bounded checks.
+  bugs and workarounds; we hit two. [VeriFast](#verifast) (for
+  concurrent and pointer-heavy code) and the foundational routes ([VST](#vst),
+  [RefinedC](#refinedc), [AutoCorres2](#autocorres2), and [CLean](#clean))
+  are the other top candidates; see
+  [top candidates](#top-candidates-for-large-existing-code). Their contract
+  languages are incompatible, but I don't think starting with ACSL is a
+  mistake for sequential code; see
+  [converting](#converting-between-c-contract-languages). [CBMC](#cbmc) is
+  a strong, widely used complement for bounded checks.
 - **For Rust, [Verus](#verus) is the most active deductive verifier,
   [Creusot](#creusot) shares Frama-C/WP's Why3 back end (so one setup
   can cover C and Rust), and [Kani](#kani) is the easiest bounded
@@ -185,6 +196,136 @@ evidence.
   Alt-Ergo versions (the free version lags by years; see
   [Alt-Ergo](#alt-ergo)), rocq-of-rust's translator, and some of ESBMC's
   optional solvers carry restrictions.
+
+## Top candidates for large existing code
+
+The point of this survey is to pick tools that can prove properties of
+large, existing OSS programs such as the Linux kernel and curl. Being
+able to prove anything in principle isn't enough (pencil and paper can
+do that); a tool must work on the code you already have, at a cost you
+can pay. A tool that's weaker in practice is weaker. By that test, I
+think these are the plausible approaches today. Bounded and automatic
+tools ([CBMC](#cbmc), [Kani](#kani), [ESBMC](#esbmc), and Frama-C's Eva)
+complement them, but they don't replace them for unbounded proofs of
+functional correctness.
+
+### Top candidates for C
+
+- **[Frama-C](#frama-c)/WP**: ACSL contracts and loop invariants in
+  comments, proved mostly automatically by SMT solvers through
+  [Why3](#why3), with [Rocq](#rocq) for what's left.
+  - Strengths: parses GNU C; publicly released since 2008, with WP
+    labeled "industrialized"; the most deductive proofs of Linux kernel
+    code; the same spec language drives Eva (automatic runtime-error
+    analysis) and E-ACSL (runtime checks).
+  - Weaknesses: sequential only; no separation logic, so linked
+    structures need many annotations; its byte-level memory model is
+    experimental; we hit two bugs. You trust WP and the solvers, though
+    you can recheck solver results (see [trusting
+    proofs](#trusting-proofs)).
+- **[VeriFast](#verifast)**: separation-logic annotations in comments,
+  checked with little search.
+  - Strengths: MIT; regular releases; handles **concurrency** and
+    pointer ownership, which WP doesn't; one tool for C and Rust; a
+    memory-safety and thread-safety proof of the Linux USB boot protocol
+    keyboard driver; verification time its README calls "predictable and
+    low".
+  - Weaknesses: heavy annotation (the price of little search); its
+    README calls it a "research prototype"; an ad hoc C semantics, per
+    the CN paper; Lawall et al.'s first attempt on kernel scheduler code
+    failed on parsing errors, though its developers fixed them quickly.
+- **Foundational routes**: these translate C into a proof assistant's
+  logic, so a small proof kernel checks every step and you trust much
+  less code. They're the most labor-intensive, which is exactly where AI
+  may help most. The top candidates:
+  - **[VST](#vst)** ([Rocq](#rocq)):
+    - Strengths: BSD 2-clause; proofs connect to CompCert's C
+      semantics; supports concurrency; fvzlib has proved zlib's
+      `adler32.c` with it.
+    - Weaknesses: the most labor-intensive here; it can't prove a
+      reachable `goto`; part of its CompCert dependency isn't OSS (the
+      parts VST needs are LGPL).
+  - **[RefinedC](#refinedc)** (Rocq and Iris):
+    - Strengths: foundational yet automated; after translation its
+      automation "takes over to prove user-defined function specs".
+    - Weaknesses: research tool; you need Rocq and Iris expertise; its
+      C semantics omits some C details, per the CN paper.
+  - **[AutoCorres2](#autocorres2)** ([Isabelle](#isabelle)):
+    - Strengths: BSD; maintained in the Archive of Formal Proofs (with a
+      release for Isabelle2026); it produces
+      simpler, proved-equivalent abstractions of the C code to reason
+      about.
+    - Weaknesses: a C subset that's still expanding; you need Isabelle
+      expertise.
+  - **[CLean](#clean)** ([Lean](#lean)):
+    - Strengths: Lean has strong AI-tooling momentum and is also a
+      target for Rust ([Aeneas](#aeneas)); Certora's proof of memory
+      safety for zlib's `inflate_table()` was "written almost entirely
+      by LLMs".
+    - Weaknesses: **not fully OSS** (CompCert's license); very new (2026);
+      its Lean semantics is validated only by differential testing
+      against CompCert, not by proof.
+  - [&Atlas](#atlas) also takes this route (C to Lean, at scale), but
+    its engine is proprietary and it shows no kernel or curl results yet.
+- **Worth watching: [CN](#cn).** It's designed for existing systems C and
+  has verified pKVM's buddy allocator, which lives in the kernel tree,
+  but it doesn't support concurrency and Lawall et al. found it "not yet
+  mature".
+
+### Top candidates for Rust
+
+- **[Verus](#verus)**:
+  - Strengths: the most active and most systems-oriented Rust verifier;
+    verified OS components; users at AWS and Microsoft.
+  - Weaknesses: you write code in its dialect, it supports a subset of
+    Rust, and I found no use on kernel code.
+- **[Aeneas](#aeneas) with Lean**:
+  - Strengths: the only Linux kernel Rust proof I found (Binder's
+    deserializer); proofs are checked by Lean's kernel.
+  - Weaknesses: a subset of safe Rust; no unsafe code or concurrency
+    yet; its translation isn't proved sound.
+- **[Creusot](#creusot)**:
+  - Strengths: the same Why3 back end as Frama-C/WP, so one solver setup
+    serves C and Rust.
+  - Weaknesses: mainly safe Rust; a smaller user base; no documented
+    concurrency support.
+- **[VeriFast](#verifast)** also covers Rust, including `unsafe` code,
+  and **[Kani](#kani)** is the easiest bounded checker.
+
+### Their contract languages are incompatible
+
+Yes, it's annoying. Each tool has its own language for preconditions,
+postconditions, and loop invariants, so specs written for one don't run
+in another:
+
+| Tool | Where specs go | A precondition |
+| ---- | -------------- | -------------- |
+| Frama-C ([ACSL](https://frama-c.com/html/acsl.html)) | `/*@ ... */` comments | `requires \valid_read(p);` ([our ihex proof](proofs/ihex-fixed2/ihex.c)) |
+| VeriFast | `/*@ ... @*/` comments | `requires usb_kbd_alloc_mem_result(...) &*& ...` ([usbkbd](https://github.com/verifast/verifast/blob/master/examples/usbkbd/src/usbkbd_verified.c)) |
+| CN | `/*@ ... @*/` comments | `requires rem(x, 2) == 0;` ([tutorial](https://rems-project.github.io/cn-tutorial/getting-started/tutorials/first-taste/)) |
+| RefinedC | C attributes | `[[rc::args("int<u32>", ...)]]` ([README](https://gitlab.mpi-sws.org/iris/refinedc)) |
+| CBMC | built-in macros | `__CPROVER_requires(cond)` ([docs](https://diffblue.github.io/cbmc/contracts-requires-ensures.html)) |
+| VST | separate Rocq files | `PRE [ ... ] PROP (0 <= len <= ...)` ([fvzlib](https://github.com/peterallenwebb/fvzlib/blob/main/proofs/adler32/Contract.v)) |
+| AutoCorres2, CLean | separate Isabelle or Lean files | |
+| Verus | its dialect | `requires` clauses ([guide](https://verus-lang.github.io/verus/guide/requires_ensures.html)) |
+| Creusot | Rust attributes | `#[requires(...)]` ([guide](https://guide.creusot.rs/)) |
+| Kani | Rust attributes | `#[kani::requires]` ([attributes](https://github.com/model-checking/kani/blob/main/docs/src/reference/attributes.md)) |
+
+Even the shared `/*@` comment syntax of ACSL, VeriFast, and CN hides
+different logics: VeriFast and CN use separation logic (e.g., VeriFast's
+`&*&` joins separately owned pieces of memory), and ACSL doesn't. So
+switching tools means rewriting the specs, though the hard part (working
+out what each function must do) carries over. I found no common contract
+language for C. Rust has an experiment: the compiler's unstable
+`contracts` feature aims to let verification and validation tools
+"extract those formal specifications" from one set of annotations
+([MCP 759](https://github.com/rust-lang/compiler-team/issues/759)), but
+its "interface for external tools to retrieve the contract
+specification" isn't done yet
+([tracking issue](https://github.com/rust-lang/rust/issues/128044)). I
+think AI makes translating specs between languages cheaper, but each
+translation still needs review; see [converting between C contract
+languages](#converting-between-c-contract-languages).
 
 ## What kind of tool is it?
 
@@ -2825,6 +2966,87 @@ traces" that Trail of Bits's tools generated
 ([report](https://wiki.mozilla.org/images/0/09/Zlib-report.pdf)). That
 checks the executions it's given, not all inputs, so it's a bug finder
 in this document's terms.
+
+## Converting between C contract languages
+
+The C tools' contract languages are
+[incompatible](#their-contract-languages-are-incompatible), so you might
+ask: is it a mistake to start with ACSL (Frama-C's language) and convert
+later? I found no released converter between these languages and no
+measurement of what converting costs, so this section is my judgment
+from what the languages can express, plus three relevant data points.
+
+**What carries over, and what doesn't.** The hard intellectual work is
+deciding what each function must do and finding loop invariants that
+work; that carries over to any tool. The syntax is the easy part. Two
+things don't carry over:
+
+- *Proofs.* Rocq scripts, VeriFast lemma functions, ghost code, and
+  tool-specific workarounds (e.g., WP memory-model options) are tied to
+  their tool. You redo them, though AI can help.
+- *Memory ownership.* Separation-logic tools ([VeriFast](#verifast),
+  [CN](#cn), [VST](#vst), and [RefinedC](#refinedc)) need specs that say
+  which code owns which memory, often through predicates describing each
+  data structure (e.g., a linked list). ACSL states facts about memory
+  (e.g., `\valid`, `\separated`, and `assigns`), but not ownership. The CN
+  team says Frama-C's E-ACSL, "(inheriting from ACSL) is not designed for
+  a separation-logic view of ownership", which matters for "the critical
+  systems software we target"
+  ([Fulminate, POPL 2025](https://www.cl.cam.ac.uk/~pes20/cn-testing-popl2025.pdf),
+  §6). So converting ACSL to separation logic means *adding*
+  information, not just rewriting it.
+
+**How hard each direction looks:**
+
+- **ACSL to CBMC (or ESBMC): easy.** Both are first-order logic (no
+  ownership) over C expressions, with requires, ensures, and assigns
+  clauses, quantifiers (CBMC's `__CPROVER_forall`), and a way to name the
+  result (`__CPROVER_return_value`)
+  ([CBMC contracts](https://diffblue.github.io/cbmc/contracts-requires-ensures.html),
+  [loop contracts](https://diffblue.github.io/cbmc/contracts-loops.html)).
+  ACSL-style expressions are already used to exchange function contracts
+  between verifiers: a 2025 extension of SV-COMP's verification
+  witness format lets contracts use an "ACSL-inspired" expression format
+  that "allows for the exchange of function contracts", and notes that
+  this "opens the door to using deductive verifiers for witness
+  validation" ([Heizmann et al., arXiv
+  2501.12313](https://arxiv.org/abs/2501.12313), §§1 and 4). I think a
+  mostly mechanical tool, or an AI with a checker, could do this
+  conversion well.
+- **Between separation-logic tools: moderate.** The ideas map, but the
+  features don't. The CN team ported "a subset of the VeriFast C
+  tutorial" to CN, "excluding examples for which CN does not support the
+  required features (such as function pointers, polymorphism,
+  concurrency)" (Fulminate paper, §5.2). VST's specs (separate Rocq files
+  with `PRE`, `POST`, and `SEP` parts) are also separation logic, so I'd
+  expect VeriFast or CN specs to move to VST more easily than ACSL ones.
+- **ACSL to separation logic: hard.** You must add ownership and
+  data-structure predicates, which is exactly what LLMs have found
+  hardest. A 2026 study of ten LLMs writing VeriFast specs for 303 C
+  functions found "modest verification success (31.4%)", that "most
+  errors (94%) come from LLMs' mistakes in the domain-specific knowledge
+  of SL verifiers", and that "providing formal contracts" (VeriFast
+  pre- and postconditions) led to higher success
+  ([Tran et al., arXiv 2606.26490](https://arxiv.org/abs/2606.26490),
+  Abstract). An ACSL contract would give an AI the functional half of
+  that; the ownership half it would still have to work out. Note that
+  study's best model was Gemini 2.5 Pro; I'd expect newer models to do
+  better, but I haven't measured it.
+- **Separation logic to ACSL: lossy.** You'd replace ownership with
+  explicit `\separated` and `assigns` facts, which is workable for
+  sequential code but loses what VeriFast says about concurrency.
+
+**So, would starting with ACSL be bad?** I don't think so, for
+sequential code whose properties are mostly about values (e.g., parsers,
+encoders, and arithmetic): its contracts also drive Eva and E-ACSL, move
+easily to CBMC, and already serve as an exchange format. It's riskier
+for pointer-heavy or concurrent code (e.g., kernel linked lists and
+locking), where WP is weakest anyway and where a later move to a
+separation-logic tool would redo the memory half of every spec and all
+the proofs. For that code I'd start with [VeriFast](#verifast) or a
+[foundational route](#top-candidates-for-c). A cheap way to get real
+numbers: have an AI convert our `ihex` ACSL specs to CBMC and to VeriFast
+or CN, and record the effort and what it got wrong.
 
 ## Other tools, briefly
 

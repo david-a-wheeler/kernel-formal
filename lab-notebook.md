@@ -2443,3 +2443,32 @@ release, with an extra `goto-instrument` step. It doesn't disable the
 other checks. It's younger and rougher than WP's loop invariant
 support. I updated the CBMC entry and recorded the package contents and
 the 6.11.0 man page and `contracts.h` in `sources/`.
+
+## 2026-12-06 16:06 to 16:24: top candidates and contract languages
+
+David pointed out that being weaker in practice *is* being weaker, and
+asked for VeriFast and the foundational routes to be listed with
+strengths and weaknesses among the top candidates, plus whether their
+contract languages are compatible, and how hard converting between them
+would be.
+
+- I added "Top candidates for large existing code" after the Summary:
+  for C, Frama-C/WP, VeriFast, and the foundational routes (VST,
+  RefinedC, AutoCorres2, and CLean, with &Atlas noted), with CN to watch;
+  for Rust, Verus, Aeneas with Lean, and Creusot.
+- The contract languages are incompatible. I checked real examples:
+  ACSL (our `ihex.c`), VeriFast (its usbkbd proof), CN (tutorial),
+  RefinedC (README), CBMC (docs), VST (fvzlib's `Contract.v`), Verus,
+  Creusot, and Kani. ACSL, VeriFast, and CN all use `/*@` comments but
+  different logics. Rust's unstable `contracts` feature aims at a shared
+  spec form, but its tool interface isn't done.
+- I added "Converting between C contract languages". I found no
+  converter and no cost measurement. Evidence: SV-COMP witnesses use
+  ACSL-style expressions to exchange contracts (arXiv 2501.12313); the
+  CN team hand-ported a subset of the VeriFast tutorial (Fulminate,
+  §5.2); LLMs reached 31.4% verification success writing VeriFast specs
+  (arXiv 2606.26490). My conclusion: ACSL to CBMC looks easy, ACSL to
+  separation logic hard (ownership must be added), so starting with ACSL
+  is fine for sequential, value-oriented code but riskier for
+  pointer-heavy or concurrent code. A cheap experiment would be to have
+  an AI convert our `ihex` specs and record the effort.
