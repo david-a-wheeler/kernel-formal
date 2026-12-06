@@ -2068,3 +2068,24 @@ Theorem; and Lean's own validation guidance, which treats unreviewed
 AI-generated proofs as potentially malicious and recommends
 `lake comparator --paranoid` with several independent kernels. That
 guidance is worth adapting to our Rocq proofs.
+
+### 2026-12-06 10:17 to 10:24: tool bugs, and the &Atlas lock-in risk
+
+Added an &Atlas lesson: even if &Truth publishes its proofs, its proof
+engine is proprietary, so a project may not be able to re-prove changed
+code without it.
+
+Rewrote the "Tool bugs" section of `tool-alternatives.md` as "Tool bugs
+and how to counter them". It now says plainly that proof tools have
+bugs, explains why they're still worth using, and gives countermeasures
+with examples. New sources: Pollack's "How to Believe a Machine-Checked
+Proof"; Rocq's critical-bugs list (109 entries, 15 crediting AI tools;
+about a third didn't affect `rocqchk`); Fonseca et al. (EuroSys 2017:
+IronFleet's build tool and Dafny could report false programs as
+verified, but no bugs were found in the verified protocols); Csmith
+(PLDI 2011: no wrong-code bugs found in CompCert's verified parts); and
+Metamath's CI, which runs six independent verifiers.
+
+Two gaps in our own setup turned up. `install.sh` checks that each prover
+proves a true goal, but not that a false goal fails. And we don't yet run
+`Print Assumptions` or `rocqchk` routinely on our Rocq proofs.

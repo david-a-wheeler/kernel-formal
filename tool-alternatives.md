@@ -59,7 +59,7 @@ weaker evidence, the text says so. Tools change quickly, so recheck details befo
   [Boogie](#boogie), [Z3](#z3), [cvc5](#cvc5), [Alt-Ergo](#alt-ergo),
   [veriT](#verit), [Rocq](#rocq), [Lean](#lean), [Isabelle](#isabelle)
 - [Trusting and reusing proofs](#trusting-and-reusing-proofs):
-  [tool bugs](#tool-bugs), [kinds of records](#kinds-of-proof-records),
+  [tool bugs](#tool-bugs-and-how-to-counter-them), [kinds of records](#kinds-of-proof-records),
   [result caches](#result-caches),
   [sessions and scripts](#proof-sessions-and-scripts), [hints](#hints),
   [build files](#proof-assistant-build-files),
@@ -109,8 +109,11 @@ evidence.
   ones (see [Goblint](#ikos-mopsa-and-goblint)). Practical kernel work
   means picking sequential pieces and stating assumptions about
   concurrency.
-- **Tools have bugs, and specs have mistakes.** Plan for independent
-  rechecking ([proof certificates](#proof-certificates); with
+- **Tools have bugs, and specs have mistakes.** Proof tools, even proof
+  assistant kernels, have had soundness bugs, yet in the studies I found,
+  verified code held up far better than unverified code; see
+  [tool bugs and how to counter them](#tool-bugs-and-how-to-counter-them).
+  Plan for independent rechecking ([proof certificates](#proof-certificates); with
   [cvc5](#cvc5) and [Ethos](#ethos) this was already cheap for our goals),
   cross-checking with a second tool (which exposed many specification
   errors in AWS's CBMC proofs; see [CBMC](#cbmc)), and human review of
@@ -649,6 +652,18 @@ offer lessons.
   - *AI-written proofs need independent checking;* see [Lean](#lean) for
     Lean's own guidance, which applies to any AI-driven campaign
     (including ours in Rocq).
+  - *Open proofs from a closed engine still mean lock-in.* &Truth credits
+    its speed to "proprietary proof automation" and says it's moving
+    "from open-source to enterprise software" (press release). If the
+    semantics, specs, and proofs are published as planned, Lean can check
+    them without trusting the engine, so the closed part isn't the
+    trusted part. But code changes break proofs (see
+    [Proofs and the source repository](#proofs-and-the-source-repository)).
+    If only &Truth's engine can repair them at a reasonable cost, a
+    project like curl or the kernel can't keep its proofs current by
+    itself; published proofs would show a past version was safe, not that
+    later ones are. I think a project should ask before relying on it who
+    can re-prove a changed function, and with what tools.
 
 ### C: model checkers
 
@@ -1279,10 +1294,20 @@ changes, so practical use needs ways to recheck proofs independently and
 to avoid redoing work. This section covers both, because the same records
 serve both purposes.
 
-### Tool bugs
+### Tool bugs and how to counter them
 
-Every tool in the chain can have bugs, and some bugs make false claims
-"prove":
+Every proof tool I know of has had bugs, including bugs that let it
+"prove" something false. That doesn't make the tools useless; it means
+you should treat a proof like any other engineering evidence and check
+it in more than one way. Good starting points are Pollack's "How to
+Believe a Machine-Checked Proof" (1997,
+[BRICS RS-97-18](https://www.brics.dk/RS/97/18/BRICS-RS-97-18.pdf)),
+which argues for rechecking proofs with a small, simple, independent
+checker, and Lean's
+["Validating a Lean Proof"](https://lean-lang.org/doc/reference/latest/ValidatingProofs/)
+(see [Lean](#lean)).
+
+**The evidence that tools have bugs:**
 
 - **SMT solvers:** Winterer, Zhang, and Su, "Validating SMT Solvers via
   Semantic Fusion", PLDI 2020
@@ -1294,15 +1319,13 @@ Every tool in the chain can have bugs, and some bugs make false claims
   2022-09-29) counts 1,199 Z3 bugs (889 fixed) and 465 CVC4/cvc5 bugs (354
   fixed) found by their fuzzers, including 386 and 77 soundness bugs (256
   and 68 fixed) ([Project Yin-Yang](https://testsmt.github.io/)).
-- **Front ends:** we found a soundness bug in Frama-C/WP's byte-level
-  memory model (`void *` arithmetic), and WP's Rocq support needed repair
-  (see the [lab notebook](lab-notebook.md)). The 2025 race-verification
-  study found unsoundness in leading race verifiers (see
-  [Goblint](#ikos-mopsa-and-goblint)).
-- **Checkers too:** a 2026 Z3 pull request fixed a soundness gap in Z3's
-  own proof-log checker ([#11248](https://github.com/Z3Prover/z3/pull/11248)).
-  Even proof assistant kernels have bugs: several Lean releases in 2026
-  fixed kernel soundness bugs that could accept a proof of `False`
+- **Proof assistant kernels:** Rocq keeps a public list of its critical
+  (soundness) bugs since version 8.0
+  ([critical-bugs.md](https://github.com/rocq-prover/rocq/blob/master/dev/doc/critical-bugs.md),
+  updated 2026-12-02). It has 109 entries, 5 of them not yet fixed; 15
+  credit AI tools (Gemini, OpenAI, or Claude) with finding or exploiting
+  the bug. Several Lean releases in 2026 fixed kernel soundness bugs that
+  could accept a proof of `False`
   ([4.32.1](https://lean-lang.org/doc/reference/latest/releases/v4.32.1/),
   [4.32.2](https://lean-lang.org/doc/reference/latest/releases/v4.32.2/),
   and [4.33.1](https://lean-lang.org/doc/reference/latest/releases/v4.33.1/),
@@ -1312,7 +1335,24 @@ Every tool in the chain can have bugs, and some bugs make false claims
   Fermat's Last Theorem via `native_decide`, which "adds the compiler to
   the trusted boundary"; it affected stable Lean through 4.33.1
   ([blog, 2026-09-09](https://blog.trailofbits.com/2026/09/09/a-proof-of-fermats-last-theorem-that-fits-the-margin/)).
-  Two of these were found with AI help.
+- **Checkers too:** a 2026 Z3 pull request fixed a soundness gap in Z3's
+  own proof-log checker ([#11248](https://github.com/Z3Prover/z3/pull/11248)).
+- **Front ends and glue:** we found a soundness bug in Frama-C/WP's
+  byte-level memory model (`void *` arithmetic), and found that WP reports
+  a Rocq proof ending in `Admitted.` as proved (see the
+  [lab notebook](lab-notebook.md) and our draft
+  [issue report](frama-c-issue-2-admitted.md)). The 2025
+  race-verification study found unsoundness in leading race verifiers (see
+  [Goblint](#ikos-mopsa-and-goblint)). Fonseca et al., "An Empirical Study
+  on the Correctness of Formally Verified Distributed Systems", EuroSys
+  2017 ([DOI](https://doi.org/10.1145/3064176.3064183),
+  [PDF](https://homes.cs.washington.edu/~pfonseca/papers/eurosys2017-dsbugs.pdf)),
+  found that IronFleet's build tool would "falsely report that any program
+  passed verification checks, including programs that asserted false"
+  when Z3 crashed, and that Dafny reported files as verified after a user
+  interrupted it with SIGINT. They found that "all critical verifier bugs
+  were caused by functions that were not part of the core components of
+  the verifier".
 - **Specs:** the commonest problem may be a spec that doesn't say what you
   meant; see the AWS experience under [CBMC](#cbmc). A survey of deployed
   verified systems reports that the Ironclad Apps project "found an actual
@@ -1321,26 +1361,79 @@ Every tool in the chain can have bugs, and some bugs make false claims
   extraction (Huang et al.,
   [arXiv 2301.02206](https://arxiv.org/abs/2301.02206), §8.3).
 
-Ways to reduce the risk, roughly from cheapest to strongest:
+**Why the tools are still worth using:** a tool bug only matters if it
+happens to accept the specific false claim you made, and in the
+studies I found, the verified parts held up far better than comparable
+unverified code.
+Csmith found more than 325 bugs in GCC, LLVM, and other C compilers, but
+in CompCert, a verified compiler, it found bugs only in "unproved parts";
+after about six CPU-years of trying, CompCert was "the only compiler we
+have tested for which Csmith cannot find wrong-code errors" (Yang et al.,
+"Finding and Understanding Bugs in C Compilers", PLDI 2011,
+[DOI](https://doi.org/10.1145/1993498.1993532),
+[PDF](https://users.cs.utah.edu/~regehr/papers/pldi11-preprint.pdf)).
+Fonseca et al. found 16 bugs in three verified distributed systems, but
+none in the verified protocols despite "more than eight months" of
+searching, while mature unverified systems had many protocol bugs. The
+bugs they did find came from violated assumptions, "mostly at the
+interface of verified and unverified components" (EuroSys 2017, above).
 
-- Use several solvers (we use [Alt-Ergo](#alt-ergo), [Z3](#z3), and
-  [cvc5](#cvc5)) and, ideally, require more than one to agree. That helps
-  against solver bugs, not front-end bugs.
-- Run "smoke tests" that check the assumptions aren't contradictory (WP's
-  `-wp-smoke-tests`), so a proof can't be vacuous. Lawall et al. used them
-  "frequently" while developing kernel specs; they added about 100 goals
-  and 2 minutes per run
+**Ways to counter tool bugs**, roughly from cheapest to strongest:
+
+- **Make the tools fail safe, and test that they do.** Fonseca et al.
+  added sanity checks: test cases that "deliberately caused the
+  verification process to fail", which detected the NuBuild and Z3 bugs.
+  I think every proof CI job should include a few goals that must fail
+  (e.g., a false `ensures`) and an `Admitted` proof that must be rejected.
+  This repository's `install.sh` checks that each prover proves a true
+  goal, but doesn't yet check that a false one fails.
+- **Check for vacuous proofs.** Run "smoke tests" that check the
+  assumptions aren't contradictory (WP's `-wp-smoke-tests`). Lawall et
+  al. used them "frequently" while developing kernel specs; they added
+  about 100 goals and 2 minutes per run
   ([SAS 2024](https://doi.org/10.1007/978-3-031-74776-2_8), §4.1).
-- Recheck with a second, independent tool, and have someone review the
-  specs.
-- Keep [proof certificates](#proof-certificates) and check them with an
-  independent checker, ideally one that is itself verified
+- **List what a proof assumes.** In Rocq, `Print Assumptions` lists the
+  axioms and admitted lemmas a theorem depends on (our workaround for the
+  WP `Admitted` bug); in Lean, `#print axioms` does the same.
+- **Use several checkers and require them to agree.** The more
+  independent they are, the better:
+  - several SMT solvers on each goal (we use [Alt-Ergo](#alt-ergo),
+    [Z3](#z3), and [cvc5](#cvc5)); that helps against solver bugs, not
+    front-end bugs;
+  - a second kernel for proof assistants. Rocq's `rocqchk` is "a
+    standalone verifier" for compiled `.vo` files, so tactics or plugins
+    can't taint it
+    ([Rocq manual](https://rocq-prover.org/doc/master/refman/practical-tools/coq-commands.html#compiled-libraries-checker-rocqchk)).
+    It isn't fully independent: about a third of the entries in Rocq's
+    critical-bugs list say `rocqchk` wasn't affected, but many others
+    affected both. Lean's `lake comparator --paranoid` runs several
+    independently written kernels (see [Lean](#lean));
+  - fully independent checkers. Metamath's main database is checked in CI
+    by six verifiers (in C, C++, Rust (two), Java, and Python), because
+    "using multiple verifiers counters the risk that a verifier might have
+    a defect in its implementation"; they're "written by different people
+    in different languages", so all of them would have to share a defect
+    to accept a bad theorem
+    ([set.mm workflow](https://github.com/metamath/set.mm/blob/develop/.github/workflows/verifiers.yml)).
+- **Keep [proof certificates](#proof-certificates)** and check them with
+  an independent checker, ideally one that is itself verified
   ([Logos](#logos), [cake_lpr](#drat-and-lrat)) or a proof assistant
   kernel. This removes the solver from the trusted base, but not the
   front end that generated the goal.
-- Use foundational tools (e.g., [VST](#vst), [RefinedC](#refinedc), and
-  [AutoCorres2](#autocorres2)), where the program semantics and the whole
-  proof are checked by a proof assistant kernel.
+- **Use foundational tools** (e.g., [VST](#vst), [RefinedC](#refinedc),
+  and [AutoCorres2](#autocorres2)), where the program semantics and the
+  whole proof are checked by a proof assistant kernel.
+- **Track the tools' bug lists, and recheck after soundness fixes.** This
+  is where [result caches](#result-caches) matter: a cache entry says a
+  particular prover version once accepted a goal, so it also records a
+  tool bug's result. Key cache entries by tool version, and when a tool
+  fixes a soundness bug, rerun everything with the fixed version and no
+  cache (see
+  [Proofs and the source repository](#proofs-and-the-source-repository)).
+  Caches also make several checkers affordable: each checker's result is
+  stored per goal, so only changed goals pay the extra cost.
+- **Have someone review the specs.** No checker can tell you that a spec
+  says what you meant.
 
 ### Kinds of proof records
 
