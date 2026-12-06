@@ -1218,9 +1218,9 @@ such as Gappa (see [below](#sat-horn-clause-and-specialized-solvers)).
 This section covers the provers the term most often names: provers whose
 core strength is reasoning with quantifiers in a general logic
 (typically first-order, increasingly higher-order). Many also handle
-theories; e.g.,
-Vampire's site says it can reason "in combinations of theories, such as
-arithmetic, arrays, and datatypes" and accepts SMT-LIB input
+theories; e.g., Vampire's site says it can reason "in combinations of
+theories, such as arithmetic, arrays, and datatypes" and accepts SMT-LIB
+input
 ([Vampire](https://vprover.github.io/)). SMT solvers, in contrast, are
 built around fast decision procedures for theories such as integer
 arithmetic and bit vectors, which program goals use heavily; I think
