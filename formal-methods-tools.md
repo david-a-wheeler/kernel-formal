@@ -517,7 +517,7 @@ framework for proving concurrent programs) for proofs;
 as [Goblint](#ikos-mopsa-and-goblint), whose real-world limits are
 discussed there. [Design-level tools](#design-level-tools) can check
 concurrent algorithms and memory ordering, though not the code itself.
-See also the notebook's "Limits: concurrent code" section.
+See also the lab notebook's ["Limits: concurrent code"](lab-notebook.md#limits-concurrent-code) section.
 
 **Kernel and curl specifics.** The kernel is GNU C (statement expressions,
 `typeof`, inline assembly, attributes) and huge, so a tool must parse GNU C
@@ -772,7 +772,9 @@ used it, so this entry includes our experience.
   variant" goal, and couldn't prove a wrong `decreases` clause. WP needs loop
   invariants. We hit real bugs: WP's experimental
   byte-level memory model has a `void *` arithmetic soundness bug, and
-  its Rocq support needed repair (see the notebook). Linked data
+  its Rocq support needed repair (see the lab notebook on the
+  [`void *` bug](lab-notebook.md#2026-12-05-1648-to-1731-experiment-c-gregs-fixed-ihexh) and the
+  [Rocq repair](lab-notebook.md#2026-11-30-later-the-realization-is-complete-step-2-done)). Linked data
   structures are expensive: WP doesn't use *separation logic* (a logic
   in which each piece of code describes the memory it owns, so separate
   pieces of memory are known not to overlap), so such separation
@@ -876,8 +878,13 @@ used it, so this entry includes our experience.
     gives the method: use the original kernel source, "write dummy
     definitions in C for external functions, as needed", and port specs
     and proofs from one kernel release to the next.
-  - This repository: `hex2bin()`, `int_sqrt()`, and `ihex.h` (see the
-    notebook).
+  - This repository: `hex2bin()` and `int_sqrt()` (see the lab
+    notebook's [conclusions from experiments A and
+    B](lab-notebook.md#conclusions-from-experiments-a-and-b-2026-12-01)) and
+    `ihex.h` ([experiment
+    C](lab-notebook.md#2026-12-05-experiment-c-gregkhs-ihex_validate_fw-challenge)
+    and [its proposed
+    fix](lab-notebook.md#2026-12-05-1816-to-2035-experiment-c-the-proposed-fix-ihex-fixed2)).
 
 #### VeriFast
 
@@ -1111,7 +1118,8 @@ rarely specified" (details below).
   [CBMC 6.11.0](https://github.com/diffblue/cbmc/releases/tag/cbmc-6.11.0)
   packages include `goto-instrument`), but it's an extra step: compile with `goto-cc`,
   transform with `goto-instrument`, then run `cbmc`. In my small tests
-  with 6.11.0 (see the [lab notebook](lab-notebook.md)), enabling loop
+  with 6.11.0 (see the [lab
+  notebook](lab-notebook.md#2026-12-06-1556-to-1605-cbmc-loop-contracts-hands-on)), enabling loop
   contracts didn't turn off CBMC's usual checks: pointer, bounds, and
   overflow checks still ran inside the loop for any iteration count, and
   CBMC added checks that the invariant holds on entry and is preserved,
@@ -2422,8 +2430,9 @@ checker, and Lean's
 - **Front ends and glue:** we found a soundness bug in Frama-C/WP's
   byte-level memory model (`void *` arithmetic), and found that WP reports
   a Rocq proof ending in `Admitted.` (Rocq's command for accepting an
-  unfinished proof) as proved (see the
-  [lab notebook](lab-notebook.md) and our draft
+  unfinished proof) as proved (see the lab notebook on the
+  [`void *` bug](lab-notebook.md#2026-12-05-1648-to-1731-experiment-c-gregs-fixed-ihexh) and on
+  [`Admitted`](lab-notebook.md#protocol-for-a-fair-demonstration), and our draft
   [issue report](frama-c-issue-2-admitted.md)). The 2025
   race-verification study found unsoundness in leading race verifiers (see
   [Goblint](#ikos-mopsa-and-goblint)). Fonseca et al., "An Empirical Study
@@ -2469,7 +2478,7 @@ occur at the interface between verified and other components" (EuroSys
   verification process to fail", which detected the NuBuild and Z3 bugs.
   I think every proof CI job should include a few goals that must fail
   (e.g., a false `ensures`) and an `Admitted` proof that must be rejected.
-  This repository's `install.sh` checks that each prover proves a true
+  This repository's [`install.sh`](install.sh) checks that each prover proves a true
   goal, but doesn't yet check that a false one fails.
 - **Check for vacuous proofs.** A proof is *vacuous* if its assumptions
   contradict each other, since anything follows from a contradiction.
@@ -2724,7 +2733,9 @@ alone proved 33 of them, and for those:
 
 So for this kind of code, complete, independently checked certificates
 are already practical with cvc5 and Ethos, at a size comparable to the
-goals. The notebook has the exact commands.
+goals. The lab notebook has the exact commands for the
+[certificates](lab-notebook.md#2026-12-06-0540-to-0605-proof-certificates-for-hex2bin)
+and the [timing](lab-notebook.md#2026-12-06-1641-to-1648-certificate-timing-and-cleans-license).
 
 ### Certificate sizes
 
@@ -2836,7 +2847,8 @@ re-found when the code changes slightly):
   ([manual](https://www.why3.org/doc/manpages.html)).
 - **[Frama-C](#frama-c)/WP** keeps scripts of its interactive tactics and
   Rocq proofs in its session directory; ours are in
-  `proofs/*/wp-session/interactive/`. WP's `-wp-prover script` and `tip`
+  `proofs/*/wp-session/interactive/` (e.g.,
+  [`ihex-fixed2`'s](proofs/ihex-fixed2/wp-session/interactive/)). WP's `-wp-prover script` and `tip`
   modes replay them.
 - **Proof assistant sources** (Rocq `.v`, Lean `.lean`, Isabelle `.thy`)
   are themselves the scripts.
@@ -2913,9 +2925,10 @@ each [kind of information](#kinds-of-proof-information).
   tree: its memory model and litmus tests (see [the Linux kernel memory
   model](#the-linux-kernel-memory-model-and-herd7)). All the zlib proofs
   I found are outside zlib (see [proofs about zlib](#proofs-about-zlib)).
-- *This repository* splits it: `proofs/hex2bin/` keeps the contracts in
+- *This repository* splits it: [`proofs/hex2bin/`](proofs/hex2bin/) keeps the contracts in
   a separate `hex2bin.h`, and the loop invariants and assertions in an
-  annotated copy of the kernel function, which `check-unmodified.sh`
+  annotated copy of the kernel function, which
+  [`check-unmodified.sh`](proofs/hex2bin/check-unmodified.sh)
   confirms is byte-for-byte the kernel's code once the ACSL is removed.
 
 **Who recommends what.**
@@ -2993,7 +3006,7 @@ were needed when "the core algorithm does change", p. 213; see
 **Practices that apply wherever the proofs live:**
 
 - **Pin tool versions,** since a proof that works with one solver version
-  may time out with the next. (This repository's `tools/check-tools.sh`
+  may time out with the next. (This repository's [`tools/check-tools.sh`](tools/check-tools.sh)
   refuses to run with unexpected versions.) Certificates make this less
   critical: once you have one, it doesn't depend on the solver's
   heuristics.
@@ -3659,7 +3672,8 @@ Smaller experiments, each a few hours or less:
   AI, and record the effort and what it got wrong (see [converting
   between C contract
   languages](#converting-between-c-contract-languages)).
-- **Check certificates in `prove.sh`:** have cvc5 write [CPC](#cpc)
+- **Check certificates in the `prove.sh` scripts** (e.g.,
+  [`hex2bin`'s](proofs/hex2bin/prove.sh)): have cvc5 write [CPC](#cpc)
   certificates for the goals it proves and check them with
   [Ethos](#ethos), so our results don't depend on trusting the solver
   (see [our measurements](#our-measurements)).

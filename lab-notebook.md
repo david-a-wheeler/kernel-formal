@@ -2444,7 +2444,7 @@ other checks. It's younger and rougher than WP's loop invariant
 support. I updated the CBMC entry and recorded the package contents and
 the 6.11.0 man page and `contracts.h` in `sources/`.
 
-## 2026-12-06 16:06 to 16:24: top candidates and contract languages
+### 2026-12-06 16:06 to 16:24: top candidates and contract languages
 
 David pointed out that being weaker in practice *is* being weaker, and
 asked for VeriFast and the foundational routes to be listed with
@@ -2473,7 +2473,7 @@ would be.
   pointer-heavy or concurrent code. A cheap experiment would be to have
   an AI convert our `ihex` specs and record the effort.
 
-## 2026-12-06 16:24 to 16:30: CBMC and Kani back in the top candidates
+### 2026-12-06 16:24 to 16:30: CBMC and Kani back in the top candidates
 
 David noted that I'd wrongly left CBMC out of the top candidates: it can
 do unbounded proofs, so it belongs there, with its less-tested unbounded
@@ -2481,7 +2481,7 @@ mode noted as a weakness rather than a disqualification. I added CBMC to
 the C candidates and Kani (whose loop contracts are unstable) to the
 Rust ones, and updated the Summary.
 
-## 2026-12-06 16:25 to 16:27: drop "needs expertise" as a weakness
+### 2026-12-06 16:25 to 16:27: drop "needs expertise" as a weakness
 
 David noted that needing Rocq, Iris, or Isabelle expertise isn't a
 differentiator: every foundational route needs expertise from whoever
@@ -2489,7 +2489,7 @@ writes the proofs, human or AI. I removed those weaknesses from the top
 candidates and from the RefinedC, AutoCorres2, VeriFast, and RustBelt
 entries.
 
-## 2026-12-06 16:28 to 16:40: what goes in the main repository
+### 2026-12-06 16:28 to 16:40: what goes in the main repository
 
 David pointed out that "Maintaining proofs" took the usual
 formal-methods view (everything in the code's repository) without the
@@ -2517,7 +2517,7 @@ and generated records.
   and a hedged middle ground. I updated the Summary's "Plan for change"
   bullet and the links.
 
-## 2026-12-06 16:41 to 16:48: certificate timing, and CLean's license
+### 2026-12-06 16:41 to 16:48: certificate timing, and CLean's license
 
 David asked whether we discuss storing SMT proof details for fast
 rechecking or conversion to another proof system, and then what
@@ -2547,7 +2547,7 @@ CLean's license is and whether other options combine C and Lean.
   CompCert4Lean (a compiler port, non-commercial combined), &Atlas and
   QCP (proprietary parts), and binary-level Lean proofs.
 
-## 2026-12-06 16:52 to 16:58: VST and CLean out of the top candidates
+### 2026-12-06 16:52 to 16:58: VST and CLean out of the top candidates
 
 David asked to drop the non-OSS options from the top candidates, note
 the omission, list them under closed source tools with ways out, and
@@ -2561,7 +2561,7 @@ independent OSS replacements for `clightgen`'s non-free passes, as BSD
 did for its last six AT&T-derived kernel files (McKusick, "Twenty Years
 of Berkeley Unix").
 
-## 2026-12-06 17:00 to 17:02: completeness follow-ups
+### 2026-12-06 17:00 to 17:02: completeness follow-ups
 
 David asked whether the document is complete. I listed gaps; he chose
 to: acknowledge we haven't compared tools hands-on (added to "Top
@@ -2584,7 +2584,7 @@ fits which code, git-ignore WP caches, and not publish `sources/`.
   suggests.
 - `.gitignore` now has `proofs/*/wp-session/cache/`.
 
-## 2026-12-06 17:05 to 17:10: renamed the tool survey
+### 2026-12-06 17:05 to 17:10: renamed the tool survey
 
 Retitled the survey "Formal methods tools for existing large C and Rust
 open source software" and renamed it from `tool-alternatives.md` to
@@ -2593,7 +2593,7 @@ open source software" and renamed it from `tool-alternatives.md` to
 `make survey`. Earlier notebook entries still say `tool-alternatives.md`
 in their text; their links now point to the new name.
 
-## 2026-12-06 17:40 to 17:48: WP and recursion
+### 2026-12-06 17:40 to 17:48: WP and recursion
 
 David asked whether it's only Eva, not WP, that lacks recursion support.
 Correct: Eva's page says "Recursive calls are currently not supported",
@@ -2604,3 +2604,13 @@ directory, since deleted): a recursive `count(n)` returning `n`, with
 `decreases n`, proved 12 of 12 goals, including "Recursion variant";
 with the wrong `decreases n - 5`, the variant goal timed out (11 of 12).
 I clarified the Frama-C entry and saved the WP manual to `sources/`.
+
+### 2026-12-06 17:48 to 17:51: deep links into the notebook
+
+David found "(see the notebook)" with no link. I replaced every such
+mention in [`formal-methods-tools.md`](formal-methods-tools.md) with
+links to the specific notebook entries (checked against pandoc's
+GitHub-style heading IDs), and linked its mentions of this repository's
+files (`install.sh`, `tools/check-tools.sh`, `proofs/hex2bin/`, and
+others). I also made the nine 2026-12-06 log entries after 16:05
+level-3 headings like the rest of the log; they'd been level 2.
