@@ -1703,6 +1703,27 @@ complete records ending in a zero-length record exactly at its end
 (`checks`), and if the callers' walk (use each record, then call
 `ihex_next_binrec()`) stays inside the image (`callers_safe`).
 
+**Size of the spec versus the proof aids** (counted 2026-12-05 21:15,
+`proofs/ihex-fixed2/ihex.c`; ACSL lines, not counting comment lines).
+This matters because only the spec needs human review; the tools check
+the proof aids, so a wrong proof aid can make a proof fail but can't
+make a false claim pass.
+
+| Part | ACSL lines | Contents |
+|---|---|---|
+| Helper definitions (spec) | 18 (+14 comment lines) | `swab16`, `rec_len`, `blen`, `align4`, `next_off`, `off`, `complete`, `chain_to_end`, `walk_safe` |
+| Function contracts (spec) | 32 | `requires`/`assigns`/`ensures` for the four functions (`ihex_next_binrec()`'s two behaviors are 15 of these), plus 2 for the trusted `be16_to_cpu` stub |
+| Proof aids (not spec) | 24 (+6 comment lines) | 3 lemmas (6), the two `len16` postconditions (2), ghost counter, loop invariants, loop assigns and variant (13), two assertions and the ghost `k++` (3) |
+
+So the spec is about 50 lines for about 30 non-blank lines of kernel C,
+and the proof aids about 24 more. The `len16` postconditions are
+`ensures` clauses but count as proof aids: they were added only so
+other goals could prove, and a spec reviewer can skip them. (One
+caveat: the trusted `be16_to_cpu` stub's contract is assumed, not
+proved, so a reviewer must check it too.) In the first draft of the
+reply to Greg, I'd lumped all of this together as "about 100 lines"
+(counting comments); David pointed out that proof aids aren't spec.
+
 Lesson for future runs: `-wp-fct` and `-wp-skip-fct` silently leave
 lemmas out while still assuming them, so any run using them needs a
 companion `-wp-prop=@lemma` run before claiming 100%. And in the Bytes
