@@ -101,11 +101,11 @@ checked.
   [summary](#format-support-summary)),
   [our measurements](#our-measurements), [sizes](#certificate-sizes)
 - [Maintaining proofs](#maintaining-proofs):
-  [kinds of records](#kinds-of-proof-records),
+  [kinds of information](#kinds-of-proof-information),
   [result caches](#result-caches),
   [sessions and scripts](#proof-sessions-and-scripts), [hints](#hints),
   [build files](#proof-assistant-build-files),
-  [proofs and the repository](#proofs-and-the-source-repository)
+  [what goes in the repository](#what-goes-in-the-main-repository)
 - [Closed source tools](#closed-source-tools)
 - [Large-scale efforts](#large-scale-efforts): [&Atlas](#atlas)
 - [Proofs about zlib](#proofs-about-zlib)
@@ -181,10 +181,13 @@ evidence.
   for our goals), cross-checking with a second tool (which exposed many
   specification errors in AWS's CBMC proofs; see [CBMC](#cbmc)), and
   human review of specs.
-- **Plan for change.** Keep specs and proof scripts (the
-  instructions that rebuild each proof) with the code, recheck
-  them in CI, and cache results; see
-  [proofs and the source repository](#proofs-and-the-source-repository).
+- **Plan for change, and decide where proof material lives.** Recheck
+  proofs in CI and cache results. Verification teams usually keep
+  everything in the code's repository, but most retrofits (seL4's proofs,
+  Rust std, and all the kernel proofs I found) live elsewhere. I think
+  many projects would accept specs in their main repository but not
+  proof aids or generated records; see [what goes in the main
+  repository](#what-goes-in-the-main-repository).
   Proof maintenance, not first proof, is likely the main long-term cost:
   a kernel scheduler study found small code changes cheap to re-prove but
   algorithmic changes took months (see [Frama-C](#frama-c)).
@@ -2342,7 +2345,7 @@ occur at the interface between verified and other components" (EuroSys
   tool bug's result. Key cache entries by tool version, and when a tool
   fixes a soundness bug, rerun everything with the fixed version and no
   cache (see
-  [Proofs and the source repository](#proofs-and-the-source-repository)).
+  [what goes in the main repository](#what-goes-in-the-main-repository)).
   Caches also make several checkers affordable: each checker's result is
   stored per goal, so only changed goals pay the extra cost.
 - **Have someone review the specs.** No checker can tell you that a spec
@@ -2574,24 +2577,37 @@ keep so you don't redo work, and how to keep proofs with the code.
 Several of these records also matter for trust; see
 [Trusting proofs](#trusting-proofs).
 
-### Kinds of proof records
+### Kinds of proof information
 
-From coarsest to finest, these are the kinds of records tools keep. The
-coarse ones are tiny and make rechecking fast but trust the tool; the fine
-ones are larger but can be checked independently.
+Proving code involves several kinds of information. They differ in who
+(or what) produces them, how derived they are, and how big they are,
+and those differences matter when you decide what goes in a project's
+main repository (see [what goes in the main
+repository](#what-goes-in-the-main-repository)). From most to least
+fundamental:
 
-1. [Result caches](#result-caches): "goal with this hash was proved by
-   this prover in this time". Tens of bytes per goal.
-2. [Proof sessions and scripts](#proof-sessions-and-scripts): which
-   prover, options, and proof steps (tactics) proved each goal, so you can
-   replay it and reattach it to a changed goal. Small, and meant to be
-   kept in version control.
-3. [Hints](#hints): unsat cores and lists of the axioms used, which help a
-   solver re-find a proof quickly, including for a slightly changed goal.
-4. [Proof-assistant build files](#proof-assistant-build-files): compiled,
-   kernel-checked proofs (Rocq `.vo`, Lean `.olean`).
-5. [Proof certificates](#proof-certificates): every reasoning step, so a
-   separate checker can confirm the proof without trusting the solver.
+| Kind | Produced by | Size (examples) | Needed to recheck? |
+| ---- | ----------- | --------------- | ------------------ |
+| 1. Interface specs: function contracts, data-structure invariants or predicates, and the logic definitions they use | written (human or AI) | small; our `ihex.c` has 34 lines of contracts and 4 of definitions for about 100 lines of C | yes; they define what's proved |
+| 2. Loop invariants (with loop assigns and variants) | written | small; 12 lines in `ihex.c` | yes, for unbounded proofs |
+| 3. Proof aids: lemmas, assertions as waypoints, ghost code, VeriFast lemma functions, and proof-assistant proof scripts | written, but only to help the prover | often the largest written part; 52 lines of lemmas plus a 48-line Rocq proof for `ihex.c` | yes, unless a tool or AI can re-find them |
+| 4. Tool configuration: provers, options, timeouts, versions, and scripts | written | small | yes |
+| 5. [Proof sessions](#proof-sessions-and-scripts) | mostly generated | small to moderate | for fast replay |
+| 6. [Result caches](#result-caches) | generated | tens of bytes per goal; 9.3 KB for `ihex-fixed2` | no (speed only) |
+| 7. [Hints](#hints) | generated | small | no (speed only) |
+| 8. [Proof-assistant build files](#proof-assistant-build-files) | generated | rebuildable from 3 | no (speed only) |
+| 9. [Proof certificates](#proof-certificates) | generated | large; 4.3 MB for 33 `hex2bin()` goals, and up to tens of TB for hard SAT problems (see [certificate sizes](#certificate-sizes)) | only for checking without trusting the solvers |
+
+Kinds 1 and 2 are the part every deductive tool requires you to state:
+a tool can't guess what you mean the code to do, and in general it can't
+infer loop invariants either. Kind 3 is what you add when the prover
+gets stuck; how much you need depends heavily on the tool (foundational
+routes need full proof scripts, while SMT-based tools need far less).
+The line between 3 and 5 is blurring: I think cheaper AI proof search
+will make more proof aids something you regenerate rather than store.
+The published ratios vary widely; e.g., Contiki's linked-list proof
+needed "about 1700 lines of annotations" (all kinds mixed) for "about
+176 lines of C code" (see [Frama-C](#frama-c)).
 
 ### Result caches
 
@@ -2678,31 +2694,125 @@ from v4.28.0)") replays the declarations in `.olean` files
 through the kernel to detect tampering; its documentation says it's "not
 an external verifier".
 
-### Proofs and the source repository
+### What goes in the main repository
 
-This is about where specs and proofs live, and how they're rechecked as
-the code changes. I found no standard for this, but these practices are
-well supported:
+Most formal-methods advice (including an earlier version of this
+document) assumes that specs, proofs, and their records all live in the
+code's own repository. That works for teams verifying their own code,
+but a normal OSS project may not want proof material, much less
+megabytes of generated records, in its main repository. Here's what I
+found projects actually do, who recommends what, and the trade-offs for
+each [kind of information](#kinds-of-proof-information).
 
-- **Keep specs and proof sources with the code they verify,** in the same
-  repository (or pinned to exact code versions), and recheck them on every
-  change in CI. Amazon's s2n TLS library does this: "At each change to the
-  code, proofs are automatically re-established with little to no
-  interaction from the developers" (Chudnov et al., "Continuous Formal
-  Verification of Amazon s2n", CAV 2018,
-  [DOI](https://doi.org/10.1007/978-3-319-96142-2_26)); in one year, only
-  three manual proof updates were needed (see [SAW](#saw)). AWS C Common keeps
-  its CBMC proofs in its own repository and checks them in CI (see
-  [CBMC](#cbmc)), and the Rust standard library effort verifies over 16,000
-  Kani harnesses per change (see [Kani](#kani)).
-- **Commit what humans or AI write; don't commit what tools regenerate.**
-  Specs, loop invariants, lemmas, proof scripts, and sessions belong in
-  version control: they're small, reviewable, and needed to replay.
-  [Result caches](#result-caches), [build files](#proof-assistant-build-files),
-  and [certificates](#proof-certificates) are derived artifacts: store them
-  outside the source tree, keyed by a hash of their inputs (as WP's cache
-  and Mathlib's download cache do), or publish certificates with a release
-  so others can check them without rerunning solvers.
+**What projects do.**
+
+- *In the main repository, by teams that verify their own code.* AWS C
+  Common's CBMC proofs "do not live in a separate repository. Rather, we
+  add the proofs to the code base that they apply to, giving the
+  developers a sense of ownership", so developers who change APIs must
+  keep the proofs working, and proofs aren't "a separate artifact that
+  may safely be ignored" (Chong et al., ICSE-SEIP 2020,
+  [PDF](https://nchong.github.io/papers/icse-seip20.pdf), §4.4.1).
+  s2n-tls keeps its SAW proofs in
+  [`tests/saw`](https://github.com/aws/s2n-tls/tree/main/tests/saw).
+  mlkem-native puts CBMC contracts and loop invariants in its C source
+  (e.g., [`poly.c`](https://github.com/pq-code-package/mlkem-native/blob/main/mlkem/src/poly.c))
+  and its proofs under
+  [`proofs/`](https://github.com/pq-code-package/mlkem-native/blob/main/proofs/README.md).
+- *Outside it, for most retrofits.* seL4's proofs live in a separate
+  repository, l4v, "with formal specifications and proofs for the seL4
+  microkernel", combined with the code through a multi-repository setup
+  ([l4v README](https://github.com/seL4/l4v)), even though the same
+  project owns both. The Rust standard library's verification effort is
+  "a fork of the official Rust programming language repository, created
+  solely to verify the Rust standard library"
+  ([verify-rust-std](https://github.com/model-checking/verify-rust-std)).
+  Every proof of Linux kernel *code* I found is outside mainline: ISP
+  RAS's and Lawall et al.'s Frama-C work, VerKer, VeriFast's keyboard
+  driver proof (in VeriFast's own repository), and Runtime Verification's
+  Binder proof (see [Frama-C](#frama-c), [VeriFast](#verifast), and
+  [Aeneas](#aeneas)). The kernel does carry a formal *design* model in
+  tree: its memory model and litmus tests (see [the Linux kernel memory
+  model](#the-linux-kernel-memory-model-and-herd7)). All the zlib proofs
+  I found are outside zlib (see [proofs about zlib](#proofs-about-zlib)).
+- *This repository* splits it: `proofs/hex2bin/` keeps the contracts in
+  a separate `hex2bin.h`, and the loop invariants and assertions in an
+  annotated copy of the kernel function, which `check-unmodified.sh`
+  confirms is byte-for-byte the kernel's code once the ACSL is removed.
+
+**Who recommends what.**
+
+- *Verification teams for their own code* recommend everything in the
+  repository, checked in CI: Chong et al. (above), and the s2n team,
+  where "proofs are automatically re-established" "at each change to the
+  code" (Chudnov et al., CAV 2018,
+  [DOI](https://doi.org/10.1007/978-3-319-96142-2_26)).
+- *Some languages decide for you.* In [Verus](#verus), specs and proofs
+  are written in the Rust code, in Verus's dialect, so they can't be
+  kept apart.
+- *Rust's contracts proposal* puts only specs in the source: its author
+  wants the standard library "*eventually* to specify its APIs formally",
+  with "verification and validation tools" able "to extract those formal
+  specifications"
+  ([MCP 759](https://github.com/rust-lang/compiler-team/issues/759)).
+  Proofs would come from separate tools.
+- *Proof-assistant communities* keep generated build files out of
+  version control and share them as a download cache (e.g., Mathlib; see
+  [build files](#proof-assistant-build-files)).
+- I found no recommendation written from the viewpoint of an OSS project
+  that's asked to accept proof material from outside.
+
+**Trade-offs by kind.** Where something lives is a separate choice from
+whether CI *blocks* on it. In-repository proofs usually mean blocking
+(contributors must keep proofs working); out-of-repository proofs mean
+advisory checking, where a verification team catches up later.
+
+- *Interface specs (1).* In the repository, they double as precise
+  documentation and change with the code; the cost is that maintainers
+  must keep them accurate and read a notation they may not know. They
+  *can* live outside: in a test with Frama-C 33.0, contracts on function
+  prototypes and a lemma in a separate file proved against unmodified C
+  (7 of 7 goals), and VST, AutoCorres2, and CLean keep specs in separate
+  proof files by design. Outside, though, specs drift and lose their
+  value as documentation. I suspect many projects would accept these.
+- *Loop invariants (2) and inline proof aids (3).* With annotation-based
+  tools ([Frama-C](#frama-c), [VeriFast](#verifast), [CN](#cn), and
+  [CBMC](#cbmc)), they go *inside* function bodies. In that same test, a
+  function with a loop failed (9 of 13 goals) until I added an invariant
+  inside its body (18 of 18). So keeping them out of the repository means
+  maintaining an annotated copy or patch set and rebasing it as the code
+  changes, as our `hex2bin` proof does. In the repository, they clutter
+  the code, and any change to a loop may need an invariant change, which
+  burdens contributors if CI blocks. Foundational routes keep invariants
+  and proofs in separate files, which I think is a real advantage when
+  the proofs must live elsewhere.
+- *Separate proof aids (3) and configuration (4).* Lemma files and proof
+  scripts can live anywhere the tool can find them, so a companion
+  repository pinned to exact code commits works. Configuration goes
+  wherever the proofs go.
+- *Generated records (5 to 9).* These can be regenerated (sessions and
+  hints only cost solver time, certificates cost more), and they're the
+  bulk of the data, so I think they rarely belong in a main repository:
+  keep them in CI storage or a cache keyed by a hash of their inputs (as
+  WP's cache and Mathlib's download cache do), and publish certificates
+  with releases if you want others to check without rerunning solvers.
+  Sessions are borderline: tool-written and noisy in diffs, but they make
+  replay fast and reliable, so they usually go with the proof sources.
+
+**My take.** For a project like the kernel or curl, I think a plausible
+middle ground is: interface specs in the main repository, where
+maintainers agree, since they're useful documentation; loop invariants
+and inline aids in the main repository only for code under active,
+CI-checked verification, and otherwise in an annotated copy; proof
+scripts, lemmas, and configuration in a companion repository pinned to
+commits; and generated records in CI storage. The cost of keeping
+material outside is lag: someone must notice and repair breakage after
+each change (Lawall et al. carried the specs for one kernel scheduler
+function through 10 versions, and algorithmic changes took months; see
+[Frama-C](#frama-c)).
+
+**Practices that apply wherever the proofs live:**
+
 - **Pin tool versions,** since a proof that works with one solver version
   may time out with the next. (This repository's `tools/check-tools.sh`
   refuses to run with unexpected versions.) Certificates make this less
@@ -2880,7 +2990,7 @@ proprietary, but its scale and methods offer lessons.
     semantics, specs, and proofs are published as planned, Lean can check
     them without trusting the engine, so the closed part isn't the
     trusted part. But code changes break proofs (see
-    [Proofs and the source repository](#proofs-and-the-source-repository)).
+    [what goes in the main repository](#what-goes-in-the-main-repository)).
     If only &Truth's engine can repair them at a reasonable cost, a
     project like curl or the kernel can't keep its proofs current by
     itself; published proofs would show a past version was safe, not that

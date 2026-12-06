@@ -2488,3 +2488,31 @@ differentiator: every foundational route needs expertise from whoever
 writes the proofs, human or AI. I removed those weaknesses from the top
 candidates and from the RefinedC, AutoCorres2, VeriFast, and RustBelt
 entries.
+
+## 2026-12-06 16:28 to 16:40: what goes in the main repository
+
+David pointed out that "Maintaining proofs" took the usual
+formal-methods view (everything in the code's repository) without the
+viewpoint of normal OSS projects, and didn't separate what must be
+declared (specs, loop invariants, and their definitions) from proof aids
+and generated records.
+
+- I replaced "Kinds of proof records" with a table of nine kinds of
+  information, with who produces each, sizes from our proofs, and
+  whether each is needed to recheck. In `ihex.c`: 34 lines of contracts,
+  4 of definitions, 12 of loop annotations, and 52 of lemmas, plus a
+  48-line Rocq proof, for about 100 lines of C.
+- Practice: AWS C Common, s2n-tls, and mlkem-native keep proofs in
+  their repositories; seL4 (l4v), Rust std (a fork), every kernel-code
+  proof I found, and all the zlib proofs keep them outside. Chong et al.
+  (§4.4.1) give AWS's reasons for in-repository proofs.
+- Test with Frama-C 33.0 (in a scratch directory, since deleted):
+  contracts on prototypes plus a lemma in a separate `spec.c`, with
+  unmodified `impl.c`, proved 7 of 7 goals. A loop function proved 9 of
+  13 without an invariant, and 18 of 18 once I put an invariant inside its
+  body. So contracts and lemmas can live outside the code, but loop
+  invariants can't for annotation-based tools.
+- I rewrote "Proofs and the source repository" as "What goes in the
+  main repository": practice, who recommends what, trade-offs by kind,
+  and a hedged middle ground. I updated the Summary's "Plan for change"
+  bullet and the links.
