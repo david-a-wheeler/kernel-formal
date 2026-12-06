@@ -2163,3 +2163,9 @@ for programmers without a formal methods background: plain descriptions
 of what each is good at, a separate, clearly labeled paragraph on the
 terminology split (Why3 calls every automatic prover an "ATP";
 Sledgehammer separates ATPs and SMT solvers), and the practical upshot.
+
+### 2026-12-06 11:09 to 11:11: moving &Atlas next to closed source tools
+
+Moved "Large-scale efforts" (&Atlas) to just after "Closed source tools",
+since in both cases we can't see the details, and said so in its
+introduction.

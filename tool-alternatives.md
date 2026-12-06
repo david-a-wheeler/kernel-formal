@@ -58,7 +58,6 @@ checked.
   - [SAT, Horn-clause, and specialized solvers](#sat-horn-clause-and-specialized-solvers)
   - [Interactive proof assistants](#interactive-proof-assistants):
     [Rocq](#rocq), [Lean](#lean), [Isabelle](#isabelle)
-- [Large-scale efforts](#large-scale-efforts): [&Atlas](#atlas)
 - [Trusting proofs](#trusting-proofs):
   [tool bugs and how to counter them](#tool-bugs-and-how-to-counter-them),
   [certificates](#proof-certificates) ([CPC](#cpc), [Alethe](#alethe),
@@ -74,6 +73,7 @@ checked.
   [build files](#proof-assistant-build-files),
   [proofs and the repository](#proofs-and-the-source-repository)
 - [Closed source tools](#closed-source-tools)
+- [Large-scale efforts](#large-scale-efforts): [&Atlas](#atlas)
 - [Related documents](#related-documents):
   [hands-on comparisons](#hands-on-comparisons),
   [competitions and challenges](#competitions-and-shared-challenges),
@@ -1356,91 +1356,6 @@ small, trusted kernel.
   seL4 and [AutoCorres2](#autocorres2); its `smt` method
   [replays](#reconstruction-in-proof-assistants) Z3 and veriT proofs.
 
-## Large-scale efforts
-
-These are campaigns that apply verification across many programs. They
-aren't tools you can run, but their methods and results hold lessons for
-any project.
-
-### &Atlas
-
-&Atlas is a public map of a company's campaign to prove narrow safety
-properties of open source C with AI agents and Lean. Its engine is
-proprietary, but its scale and methods offer lessons.
-
-- **Links and status:** the map is at <https://atlas.andtruth.com/>, with
-  a page per project (e.g., <https://atlas.andtruth.com/#/zlib>) and a
-  bug list (<https://atlas.andtruth.com/#/~bugs>; details withheld during
-  coordinated disclosure). It's run by &Truth, a public benefit
-  corporation founded in 2026 whose co-founders include Clark Barrett
-  (cvc5) and Ilya Sergey; it launched 2026-11-12
-  ([press release](https://andtruth.com/press/andtruth-launches-andatlas/)).
-  **The verification engine is proprietary.** &Truth says proofs "will be
-  independently checkable using Lean" and plans to open-source
-  "semantics, specifications, and proofs for verified code", but I found
-  no public specs or proofs yet, so I couldn't check any claims.
-- **What it proves:** "Starting with memory safety and the absence of
-  undefined behavior", scaling toward functional correctness, with
-  properties stated "under explicit assumptions" (press release). That's
-  narrow, but it's exactly what counters many vulnerabilities.
-- **How, as far as public sources show:**
-  - the site's JavaScript labels each project's stages "Copy sources",
-    "C-to-Lean translation", "Compile Lean", "Proof setup", "Proof
-    campaign", and "Report"; its published per-project progress logs show
-    a coordinator agent and many worker agents taking one function at a
-    time, and its per-project data includes each project's call graph;
-  - Barrett's blog post says &Truth's technology "is built on
-    [Lean](#lean)", that "a new version of Iris for Lean is a crucial
-    building block", and that its proof automation is inspired by
-    SMT-based verifiers such as CN and Verus
-    ([blog](https://andtruth.com/blog/shoulders-of-giants/)). An open source
-    Lean port of Iris exists
-    ([iris-lean](https://github.com/leanprover-community/iris-lean),
-    Apache-2.0, active); I don't know whether it's the one they use.
-- **Scale and status:** its public data
-  ([manifest](https://atlas.andtruth.com/data/manifest.json), read
-  2026-12-06) lists 3,459 projects and 5,521,360 functions; 9,298
-  functions (128,516 lines) are verified, and it counts 1,767 bugs. The
-  most-verified project is libwebp (838 of 1,748 functions); zlib has 39
-  of 160 and OpenSSL 160 of 22,770. **The Linux kernel (v7.3, 135,405
-  functions) and curl (3,987 functions) show 0 verified**, so it offers no
-  kernel or curl evidence yet.
-- **Lessons I draw from it:**
-  - *Narrow properties scale.* Memory safety and no undefined behavior
-    need far less specification than functional correctness, so an
-    automated campaign can cover many functions; I think that's the right
-    first target for kernel code too.
-  - *Work bottom-up over the call graph,* so each function's proof can
-    use its callees' specs.
-  - *Use separation logic for memory.* Barrett's post explains that flat
-    memory models need "a quadratic set of constraints" stating that
-    objects are disjoint, while separation logic "ensures disjointness by
-    construction". Our Contiki and kernel-list data points (see
-    [Frama-C](#frama-c)) show that cost in WP.
-  - *The spec is the weak point.* Sergey: "A mathematically correct proof
-    of the wrong requirement can create false confidence" (press
-    release).
-  - *Plan for what proofs find.* &Truth reports bugs through coordinated
-    disclosure, aims to "fix defects and prove that corrected code
-    satisfies specified safety properties", and says the bottlenecks are
-    shifting "toward defect discovery, remediation, and extending
-    verification to harder systems" (press release).
-  - *AI-written proofs need independent checking;* see [Lean](#lean) for
-    Lean's own guidance, which applies to any AI-driven campaign
-    (including ours in Rocq).
-  - *Open proofs from a closed engine still mean lock-in.* &Truth credits
-    its speed to "proprietary proof automation" and says it's moving
-    "from open-source to enterprise software" (press release). If the
-    semantics, specs, and proofs are published as planned, Lean can check
-    them without trusting the engine, so the closed part isn't the
-    trusted part. But code changes break proofs (see
-    [Proofs and the source repository](#proofs-and-the-source-repository)).
-    If only &Truth's engine can repair them at a reasonable cost, a
-    project like curl or the kernel can't keep its proofs current by
-    itself; published proofs would show a past version was safe, not that
-    later ones are. I think a project should ask before relying on it who
-    can re-prove a changed function, and with what tools.
-
 ## Trusting proofs
 
 A proof is only as trustworthy as the tools that produced it, the specs
@@ -1987,6 +1902,93 @@ closely. Descriptions are from vendor sources.
   file says its binary tools are proprietary (free only for non-commercial
   use by Chinese universities and research institutes), though some parts
   are MIT.
+
+## Large-scale efforts
+
+These are campaigns that apply verification across many programs. They
+aren't tools you can run, and like the closed source tools above, the
+one here doesn't let you see its engine or (yet) its proofs, so I can't
+check its claims. But its methods and results hold lessons for any
+project.
+
+### &Atlas
+
+&Atlas is a public map of a company's campaign to prove narrow safety
+properties of open source C with AI agents and Lean. Its engine is
+proprietary, but its scale and methods offer lessons.
+
+- **Links and status:** the map is at <https://atlas.andtruth.com/>, with
+  a page per project (e.g., <https://atlas.andtruth.com/#/zlib>) and a
+  bug list (<https://atlas.andtruth.com/#/~bugs>; details withheld during
+  coordinated disclosure). It's run by &Truth, a public benefit
+  corporation founded in 2026 whose co-founders include Clark Barrett
+  (cvc5) and Ilya Sergey; it launched 2026-11-12
+  ([press release](https://andtruth.com/press/andtruth-launches-andatlas/)).
+  **The verification engine is proprietary.** &Truth says proofs "will be
+  independently checkable using Lean" and plans to open-source
+  "semantics, specifications, and proofs for verified code", but I found
+  no public specs or proofs yet, so I couldn't check any claims.
+- **What it proves:** "Starting with memory safety and the absence of
+  undefined behavior", scaling toward functional correctness, with
+  properties stated "under explicit assumptions" (press release). That's
+  narrow, but it's exactly what counters many vulnerabilities.
+- **How, as far as public sources show:**
+  - the site's JavaScript labels each project's stages "Copy sources",
+    "C-to-Lean translation", "Compile Lean", "Proof setup", "Proof
+    campaign", and "Report"; its published per-project progress logs show
+    a coordinator agent and many worker agents taking one function at a
+    time, and its per-project data includes each project's call graph;
+  - Barrett's blog post says &Truth's technology "is built on
+    [Lean](#lean)", that "a new version of Iris for Lean is a crucial
+    building block", and that its proof automation is inspired by
+    SMT-based verifiers such as CN and Verus
+    ([blog](https://andtruth.com/blog/shoulders-of-giants/)). An open source
+    Lean port of Iris exists
+    ([iris-lean](https://github.com/leanprover-community/iris-lean),
+    Apache-2.0, active); I don't know whether it's the one they use.
+- **Scale and status:** its public data
+  ([manifest](https://atlas.andtruth.com/data/manifest.json), read
+  2026-12-06) lists 3,459 projects and 5,521,360 functions; 9,298
+  functions (128,516 lines) are verified, and it counts 1,767 bugs. The
+  most-verified project is libwebp (838 of 1,748 functions); zlib has 39
+  of 160 and OpenSSL 160 of 22,770. **The Linux kernel (v7.3, 135,405
+  functions) and curl (3,987 functions) show 0 verified**, so it offers no
+  kernel or curl evidence yet.
+- **Lessons I draw from it:**
+  - *Narrow properties scale.* Memory safety and no undefined behavior
+    need far less specification than functional correctness, so an
+    automated campaign can cover many functions; I think that's the right
+    first target for kernel code too.
+  - *Work bottom-up over the call graph,* so each function's proof can
+    use its callees' specs.
+  - *Use separation logic for memory.* Barrett's post explains that flat
+    memory models need "a quadratic set of constraints" stating that
+    objects are disjoint, while separation logic "ensures disjointness by
+    construction". Our Contiki and kernel-list data points (see
+    [Frama-C](#frama-c)) show that cost in WP.
+  - *The spec is the weak point.* Sergey: "A mathematically correct proof
+    of the wrong requirement can create false confidence" (press
+    release).
+  - *Plan for what proofs find.* &Truth reports bugs through coordinated
+    disclosure, aims to "fix defects and prove that corrected code
+    satisfies specified safety properties", and says the bottlenecks are
+    shifting "toward defect discovery, remediation, and extending
+    verification to harder systems" (press release).
+  - *AI-written proofs need independent checking;* see [Lean](#lean) for
+    Lean's own guidance, which applies to any AI-driven campaign
+    (including ours in Rocq).
+  - *Open proofs from a closed engine still mean lock-in.* &Truth credits
+    its speed to "proprietary proof automation" and says it's moving
+    "from open-source to enterprise software" (press release). If the
+    semantics, specs, and proofs are published as planned, Lean can check
+    them without trusting the engine, so the closed part isn't the
+    trusted part. But code changes break proofs (see
+    [Proofs and the source repository](#proofs-and-the-source-repository)).
+    If only &Truth's engine can repair them at a reasonable cost, a
+    project like curl or the kernel can't keep its proofs current by
+    itself; published proofs would show a past version was safe, not that
+    later ones are. I think a project should ask before relying on it who
+    can re-prove a changed function, and with what tools.
 
 ## Related documents
 
