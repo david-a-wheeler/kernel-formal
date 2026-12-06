@@ -2145,3 +2145,13 @@ whose core strength is quantified reasoning in a general logic
 (typically first-order), many of which also handle theories. Vampire's
 site says it reasons with arithmetic, arrays, and datatypes and accepts
 SMT-LIB input.
+
+### 2026-12-06 10:58 to 11:03: ATPs aren't a superset of SMT solvers
+
+David objected that calling SMT solvers a kind of ATP is confusing,
+since SMT solvers decide satisfiability. Rewrote both introductions: ATPs
+search for proofs in a general logic and are strongest with quantifiers;
+SMT solvers use theory decision procedures and prove a goal by showing
+its negation unsatisfiable. I noted that many ATPs also work by
+refutation, and that usage varies (Sledgehammer separates the two; Why3's
+configuration labels all 80 of its automatic-prover entries "ATP").

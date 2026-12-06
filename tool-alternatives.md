@@ -1172,10 +1172,12 @@ them to solvers, so each front end doesn't have to.
 
 ### SMT solvers
 
-An SMT (satisfiability modulo theories) solver is an automatic prover:
-given a logical formula over integers, bit vectors, arrays, and so on, it
-either finds a counterexample or shows there's none, with no human help
-(but it can time out).
+An SMT (satisfiability modulo theories) solver decides whether a logical
+formula over integers, bit vectors, arrays, and so on can be satisfied.
+Verification tools use one as an automatic prover: to prove a goal, they
+ask whether its negation can be satisfied, and the solver either finds a
+counterexample or shows there's none, with no human help (but it can
+time out).
 
 #### Z3
 
@@ -1212,23 +1214,28 @@ either finds a counterexample or shows there's none, with no human help
 
 ### Automated theorem provers
 
-"Automated theorem prover" (ATP) broadly means any prover that works
-without human help, which includes SMT solvers and specialized provers
-such as Gappa (see [below](#sat-horn-clause-and-specialized-solvers)).
-This section covers the provers the term most often names: provers whose
-core strength is reasoning with quantifiers in a general logic
-(typically first-order, increasingly higher-order). Many also handle
-theories; e.g., Vampire's site says it can reason "in combinations of
-theories, such as arithmetic, arrays, and datatypes" and accepts SMT-LIB
-input
-([Vampire](https://vprover.github.io/)). SMT solvers, in contrast, are
-built around fast decision procedures for theories such as integer
-arithmetic and bit vectors, which program goals use heavily; I think
-that's why the deductive verification work cited here used SMT solvers
-(e.g., Lawall et al.'s kernel studies; see [Frama-C](#frama-c)). These
-ATPs help most on goals that are mainly quantified reasoning over
-axiomatized definitions. They share a standard problem format and
-library, [TPTP](https://www.tptp.org/).
+Automated theorem provers (ATPs) search for a proof that a conjecture
+follows from given axioms, in a general logic (typically first-order,
+increasingly higher-order). Their core strength is reasoning with
+quantifiers ("for all", "there exists"). SMT solvers work differently:
+they're built around fast decision procedures for specific theories,
+such as integer arithmetic and bit vectors, and they prove a theorem by
+showing that its negation has no satisfying values. (Many ATPs also work
+by refutation, deriving a contradiction from the negated conjecture, but
+by general proof search rather than theory decision procedures.) The
+line blurs: many ATPs also handle theories; e.g., Vampire's site says it
+can reason "in combinations of theories, such as arithmetic, arrays, and
+datatypes" and accepts SMT-LIB input ([Vampire](https://vprover.github.io/)).
+Terminology varies too: Isabelle's Sledgehammer manual treats ATPs and
+SMT solvers as separate kinds, while Why3's prover configuration labels
+every automatic prover, including SMT solvers, as an "ATP".
+
+Program goals use arithmetic and bit vectors heavily; I think that's why
+the deductive verification work cited here used SMT solvers (e.g.,
+Lawall et al.'s kernel studies; see [Frama-C](#frama-c)). ATPs help most
+on goals that are mainly quantified reasoning over axiomatized
+definitions. They share a standard problem format and library,
+[TPTP](https://www.tptp.org/).
 
 - **Where they're used:** [Why3](#why3) can call Vampire, E (as
   "Eprover"), SPASS, iProver, Princess, Beagle, Zenon, Zenon Modulo, and
