@@ -2299,3 +2299,24 @@ While adding this entry, I found that the times on the previous 13
 entries (from "making tool-alternatives.md more general" on) had
 drifted up to an hour ahead of the clock. I corrected them to match
 the commit times.
+
+### 2026-12-06 12:14 to 12:45: CodeHawk, and bug finders out of scope
+
+David asked whether CodeHawk and CodeSonar belong under closed source
+tools. Neither does. CodeHawk, which his 2023 lecture listed as
+proprietary, is now MIT-licensed on GitHub
+(`static-analysis-engineering/codehawk` and `CodeHawk-C`), so I added it
+as a C abstract interpreter. It parses with goblint-cil (most GNU C
+extensions) and gives inline assembly outputs opaque values; I found no
+kernel use. Its community is small: one developer wrote nearly all
+recent commits, though an Aarno Labs paper (PTSan, 2026) uses it as
+"our abstract-interpretation framework". Kestrel's 2015 slides report
+discharging only about 30 to 40% of memory-safety obligations on six
+open source programs; I found nothing newer.
+
+CodeSonar is a commercial bug finder, which led to David's broader
+point: this document is about proof. The intro now says so, citing
+Rushby's 2009 slides that bug-finding vendors "give up soundness" (he
+names Coverity and CodeSonar among others), notes OSS bug finders make
+the same trade, and points readers wanting bug finders to the OWASP,
+NIST, and analysis-tools.dev lists.

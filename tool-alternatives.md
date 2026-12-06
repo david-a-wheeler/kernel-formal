@@ -18,6 +18,30 @@ I emphasize OSS tools. Many OSS projects won't accept a proprietary tool
 as a required dependency, so closed source tools get only a short
 section. Some "open" tools have licensing catches, and I note those.
 
+**This is about proving, not general bug finding.** Most static
+analyzers are *bug finders*: they report likely defects, but they're
+deliberately *unsound* (they can miss real defects) to keep false alarms
+down, so a clean report proves nothing. As Rushby put it, "the main
+market for static analysis is bug finding in general-purpose software",
+whose customers "will not tolerate many false alarms, so tool vendors
+give up soundness"; he lists Coverity, CodeSonar, Fortify, Klocwork,
+and LDRA as "neither sound nor complete" ("Introduction to Static
+Analysis for Assurance", 2009,
+[slides](https://www.csl.sri.com/~rushby/slides/static09.pdf)). OSS bug
+finders such as cppcheck, whose goal "is to have very few false
+positives" ([cppcheck](https://cppcheck.sourceforge.io/)), make the
+same trade. Bug finders are valuable, but they're out of scope here,
+open or closed. I do include a few tools that are often used to find
+bugs (e.g., bounded model checkers, [KLEE](#klee), and [Infer](#infer))
+because they can also prove properties in some settings or help check
+proofs; their entries say when a result isn't a proof. If you want bug finders, see the
+[OWASP list of source code analysis
+tools](https://owasp.org/www-community/Source_Code_Analysis_Tools),
+NIST's [Source Code Security
+Analyzers](https://www.nist.gov/itl/csd/secure-systems-and-applications/source-code-security-analyzers)
+list, and the [analysis-tools.dev](https://analysis-tools.dev/) list
+([GitHub](https://github.com/analysis-tools-dev/static-analysis)).
+
 [About this document](#about-this-document) explains how this was
 checked.
 
@@ -39,7 +63,8 @@ checked.
     [Ultimate](#ultimate), [SeaHorn and SMACK](#seahorn-and-smack),
     [GenMC and Dartagnan](#genmc-and-dartagnan)
   - [Abstract interpreters](#c-abstract-interpreters):
-    [IKOS, MOPSA, and Goblint](#ikos-mopsa-and-goblint), [Infer](#infer)
+    [IKOS, MOPSA, and Goblint](#ikos-mopsa-and-goblint),
+    [CodeHawk](#codehawk), [Infer](#infer)
   - [Symbolic execution](#c-symbolic-execution): [SAW](#saw), [KLEE](#klee)
 - [Rust tools](#rust-tools)
   - [Formal foundations](#rust-formal-foundations): [RustBelt](#rustbelt)
@@ -221,7 +246,8 @@ functions only need what they offer (e.g., "no buffer overflows"):
   it may time out or answer "unknown". It usually checks simple properties
   (reachability of an error, memory safety), not full functional specs.
 - **Abstract interpretation** ([Frama-C](#frama-c)'s Eva, [IKOS, MOPSA,
-  and Goblint](#ikos-mopsa-and-goblint), and the closed [Astrée and
+  and Goblint](#ikos-mopsa-and-goblint), [CodeHawk](#codehawk), and the
+  closed [Astrée and
   Polyspace](#closed-source-tools)). Automatic, and it scales to large
   code. It runs the program on approximate values (e.g., "an integer
   between 0 and 255") and is designed to report *every* possible runtime
@@ -359,7 +385,8 @@ less of the language, or have smaller communities:
 
 I wouldn't build a project on these yet, though they're worth watching:
 [CN](#cn), [RefinedC](#refinedc), [SeaHorn and SMACK](#seahorn-and-smack),
-[CLean](#clean), [Flux](#flux), and [Prusti](#prusti) (whose last full
+[CLean](#clean), [Flux](#flux), [CodeHawk](#codehawk) (active, but
+mostly one developer), and [Prusti](#prusti) (whose last full
 release was 2023-08-22, though it publishes frequent prerelease builds).
 [VST](#vst) and [AutoCorres2](#autocorres2) are mature research but very
 labor-intensive; AI may change that more for them than for others.
@@ -409,6 +436,7 @@ CBMC, <https://github.com/diffblue/cbmc/graphs/contributors> and
 | [SeaHorn](#seahorn-and-smack) | 34 | 0 | v0.1.0 (2015-11-01) |
 | [SMACK](#seahorn-and-smack) | 36 | 2 | v2.10.0 (2026-07-08) |
 | [Goblint](#ikos-mopsa-and-goblint) | 95 | 6 | v2.9.0 (2026-11-20) |
+| [CodeHawk-C](#codehawk) | 8 | 0 | none on GitHub |
 | [VeriFast](#verifast) | 51 | 4 | 26.10 (2026-10-05) |
 | [VST](#vst) | 73 | 2 | v2.17 (2026-09-22) |
 | [CN](#cn) | 49 | 0 | none on GitHub |
@@ -951,6 +979,55 @@ Frama-C's Eva is covered under [Frama-C](#frama-c).
     significant unsoundness in leading verifiers, including Goblint and
     Deagle". This is the clearest evidence I found of how far automatic
     concurrency verification is from kernel scale.
+
+#### CodeHawk
+
+- **Links and status:** engine at
+  <https://github.com/static-analysis-engineering/codehawk>, C front end
+  at <https://github.com/static-analysis-engineering/CodeHawk-C>. Both
+  MIT. Active (both pushed 2026-12-06), but no tagged releases.
+  Originally developed by Kestrel Technology; older references to it as
+  proprietary are out of date.
+- **What it does:** CodeHawk-C does "Sound Static Analysis of C for
+  Memory Safety (Undefined Behavior)" (its README) using an OCaml
+  abstract interpretation engine. It generates a *proof obligation* (a
+  condition that must hold) at every construct that could cause
+  undefined behavior, and tries to discharge each one using invariants it
+  computes. Each obligation ends up safe, "conditionally safe" (proved
+  given assumptions about the function's arguments, which become new
+  obligations at every call site), a "violation", or "unknown". It can
+  analyze a whole project from a `compile_commands.json` file.
+- **GNU C:** it parses preprocessed code with goblint-cil, the same
+  front end Goblint uses, which "supports C99, C11 as well as most of the
+  extensions of the GNU C" ([goblint-cil](https://github.com/goblint/cil)).
+  Inline assembly is parsed, and in the engine's source each assembly
+  output gets an opaque value named after the assembly text, so the
+  analysis doesn't model what the assembly does. I found no reports of it
+  being run on Linux kernel code, so expect the same front-end and
+  environment problems Goblint met (above).
+- **Community:** small. One developer, Henny Sipma (GitHub `sipma`),
+  wrote 96 of CodeHawk-C's last 100 commits and all of the engine's last
+  100; GitHub lists 7 contributors to the engine and 8 to CodeHawk-C.
+  Recent pull requests also come from `mgordon` (Michael Gordon). A 2026
+  paper from Aarno Labs, with a Michael Gordon as an author, cites
+  "Aarno Labs. CodeHawk Analyzer", calls CodeHawk-C "our
+  abstract-interpretation framework", and uses it to verify that guards
+  make elided memory-safety checks redundant (PTSan, [arXiv
+  2607.19246](https://arxiv.org/abs/2607.19246)), so there's at least
+  one organization using and developing it.
+- **Results:** a 2015 Kestrel slide deck applied it to six open source
+  programs (23 to 225 thousand lines, e.g., lighttpd and dovecot); its
+  baseline discharged "Roughly 30-40% of primary obligations" for a
+  subset of 37 C memory safety conditions
+  ([slides](https://www.sos-vo.org/system/files/sos_files/CodeHawk_Sound_Static_Analysis_for_Proving_the_Absence_of_Memory_Related_Software_Vulnerabilities.pdf)).
+  I found no newer published results, so I can't say how much that has
+  improved.
+- **Pros:** sound by design, aimed squarely at memory safety and
+  undefined behavior, and the per-obligation report (with argument
+  assumptions pushed to callers) is a useful structure for incremental
+  work.
+- **Cons:** few developers; no releases; little published evidence on
+  current precision; doesn't model inline assembly.
 
 #### Infer
 
