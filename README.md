@@ -29,6 +29,17 @@ To see the specifications and code:
   - [`int_sqrt.h`](proofs/int_sqrt/int_sqrt.h): header and specification
   - [`int_sqrt.c`](proofs/int_sqrt/int_sqrt.c): corresponding proof
 
+## Survey of formal methods tools
+
+[**Formal methods tools for existing large C and Rust open source
+software**](formal-methods-tools.md) is a large survey of the formal
+methods tools you could use to prove properties of existing code bases
+such as the Linux kernel and curl. It covers each tool's maturity,
+licensing, strengths, and weaknesses; which candidates fit which kinds
+of code; and practical issues such as tool bugs, proof certificates,
+and where proof material should live. Start with its Summary and "Top
+candidates" sections. To build an HTML version, run `make survey`.
+
 ## Documents
 
 - [Lab notebook](lab-notebook.md): the full record (setup, plan,
@@ -39,9 +50,6 @@ To see the specifications and code:
 - Draft Frama-C issues (not yet filed):
   [updated Rocq realizations of WP's theories](frama-c-issue-1-coqwp-realizations.md)
   and [WP counts `Admitted` proofs as proved](frama-c-issue-2-admitted.md).
-- [Formal methods tools](formal-methods-tools.md): a survey of formal
-  methods tools for C and Rust, with their maturity, pros and cons, and
-  practical issues such as tool bugs, proof certificates, and caching.
 - [Archive](archive/README.md): work we did but didn't use, and why.
 - [Realization README](contrib/frama-c/plugins/wp/share/coqwp/README.md):
   building and using our Rocq realization of WP's `Qed`, `Cint`, and
