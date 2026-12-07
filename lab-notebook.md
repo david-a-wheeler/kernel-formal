@@ -2628,3 +2628,15 @@ incorrectness logic. Hähnle and Huisman's 2019 description of it as
 deductive verification reflects the older biabduction design. I moved
 the Infer entry from "C: abstract interpreters" to "Bug finders", with
 this evidence, and saved the sources.
+
+### 2026-12-06 19:30 to 19:36: record proofs instead of freezing provers
+
+David pointed out that pinning prover versions so "things proven stay
+proven" locks you out of prover improvements. I rewrote the "Pin tool
+versions" practice as "Record what the prover did, rather than freezing
+the prover": keep certificates, proof-assistant replays, or hints that
+can be checked without the prover that found the proof, use the newest
+prover for search, and fall back to the record. Limits noted:
+certificates cover only the exact goal, and checkers are versioned too
+(cvc5 pins its Ethos version), so you may still pin the small checker.
+Added a sentence to the Summary.

@@ -190,7 +190,11 @@ evidence.
   specification errors in AWS's CBMC proofs; see [CBMC](#cbmc)), and
   human review of specs.
 - **Plan for change, and decide where proof material lives.** Recheck
-  proofs in CI and cache results. Verification teams usually keep
+  proofs in CI and cache results. Rather than freezing prover versions so
+  proofs stay proved, I think you should record proofs in a form you can
+  check without the prover (e.g., [certificates](#proof-certificates)),
+  so you can keep upgrading provers; see [practices that apply wherever
+  the proofs live](#what-goes-in-the-main-repository). Verification teams usually keep
   everything in the code's repository, but most retrofits (seL4's proofs,
   Rust std, and all the kernel proofs I found) live elsewhere. I think
   many projects would accept specs in their main repository but not
@@ -2987,11 +2991,25 @@ were needed when "the core algorithm does change", p. 213; see
 
 **Practices that apply wherever the proofs live:**
 
-- **Pin tool versions,** since a proof that works with one solver version
-  may time out with the next. (This repository's [`tools/check-tools.sh`](tools/check-tools.sh)
-  refuses to run with unexpected versions.) Certificates make this less
-  critical: once you have one, it doesn't depend on the solver's
-  heuristics.
+- **Record what the prover did, rather than freezing the prover.** A
+  proof that one solver version finds may time out with the next, since
+  their search heuristics change. The traditional fix is to pin prover
+  versions so that proved results stay proved (this repository's
+  [`tools/check-tools.sh`](tools/check-tools.sh) refuses to run with
+  unexpected versions). But pinning also locks you out of the provers'
+  improvements, which I think is the wrong trade. A better one is to
+  keep a record of each proof that can be checked without the prover
+  that found it: [proof certificates](#proof-certificates) (checked by
+  a small checker), proofs replayed into a proof assistant
+  ([reconstruction](#reconstruction-in-proof-assistants)), or at least
+  [hints](#hints) that make re-finding the proof easy. Then you can use
+  the newest prover to search, and fall back to the recorded proof when
+  it fails on a goal an older one proved. Two limits: a certificate only
+  covers the exact goal it was made for, so code changes still need
+  proof search; and certificate formats and checkers are still young
+  and versioned too (e.g., each cvc5 version pins its own
+  [Ethos](#ethos) version), so you may still pin the *checker*, which is
+  small and changes slowly, even if you don't pin the prover.
 - **Recheck only what changed, but sometimes recheck everything.**
   Selective rechecking ([result caches](#result-caches), Why3's session
   merging, iCoq) makes CI fast; a periodic full run with no cache catches
