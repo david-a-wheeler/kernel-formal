@@ -3308,7 +3308,7 @@ correctness of all of zlib's C code.
   denial of service in the unverified archive parser
   ([blog](https://kirancodes.me/posts/log-who-watches-the-watchers.html)),
   a reminder that a proof covers only what it covers.
-- **Senjak and Hofmann, "An implementation of Deflate in Coq" (2016).**
+- **Senjak and Hofmann, ["An implementation of Deflate in Coq"](https://arxiv.org/abs/1609.01220) (2016).**
   A relational specification of raw Deflate, with a compressor and
   decompressor "formally verified against this specification and tested
   against the ZLib", extracted to Haskell
@@ -3632,7 +3632,7 @@ These review tools from the literature rather than by running them:
   verification is the lack of detailed enough specification annotations",
   and the need for "proof repositories that support incremental and
   evolutionary verification".
-- **Le Blanc and Lam, "Surveying the Rust Verification Landscape"**,
+- **Le Blanc and Lam, ["Surveying the Rust Verification Landscape"](https://arxiv.org/abs/2410.01981)**,
   arXiv 2410.01981, 2024 (a research proposal):
   <https://arxiv.org/abs/2410.01981>. Reviews Rust tools and techniques.
 - **Alastair Reid, "Automatic Rust verification tools (2021)"**:
