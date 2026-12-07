@@ -2843,6 +2843,22 @@ changed goals (2b); you recompile after the solver re-finds the proof.
 
 ### Metamath
 
+The point of considering Metamath is to make proofs more practical, by
+doing two things quickly (purposes 1 and 2a in [why keep proof
+records](#why-keep-proof-records)):
+
+1. **Independent verification of each proof.** SMT solvers and other
+   provers can have bugs. If a small, separate checker must accept each
+   recorded proof, a solver bug can't get a false result accepted.
+2. **Fast reverification of already-proven statements.** Once a proof
+   is recorded, rechecking it could take milliseconds, so you could
+   recheck even a really large program, with huge numbers of proofs,
+   quickly, instead of rerunning the solvers or trusting [cached
+   results](#result-caches).
+
+The rest of this section explains why Metamath might do both well, and
+what it would take.
+
 Metamath (and its variant Metamath Zero) is the extreme of the design
 described in [compiling
 proofs](#compiling-proofs-for-small-fast-checkers). Carneiro,
