@@ -312,7 +312,8 @@ steps](#next-steps-for-a-real-evaluation)).
   - Strengths: the most active and most systems-oriented Rust verifier;
     verified OS components; users at AWS and Microsoft.
   - Weaknesses: you write code in its dialect, it supports a subset of
-    Rust, and I found no use on kernel code.
+    Rust, and I found no use on kernel code. So using it on existing
+    Rust means adapting the code, not just annotating it.
 - **[Aeneas](#aeneas) with Lean**:
   - Strengths: the only Linux kernel Rust proof I found (Binder's
     deserializer); proofs are checked by Lean's kernel.
@@ -2459,8 +2460,8 @@ occur at the interface between verified and other components" (EuroSys
 
 **Ways to counter tool bugs**, roughly from cheapest to strongest:
 
-- **Make the tools fail safe, and test that they do.** Fonseca et al.
-  added sanity checks: test cases that "deliberately caused the
+- **Make the tools fail safe, and test that they do.** [Fonseca et
+  al.](https://doi.org/10.1145/3064176.3064183) added sanity checks: test cases that "deliberately caused the
   verification process to fail", which detected the NuBuild and Z3 bugs.
   I think every proof CI job should include a few goals that must fail
   (e.g., a false `ensures`) and an `Admitted` proof that must be rejected.
