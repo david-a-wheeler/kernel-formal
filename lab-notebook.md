@@ -2653,3 +2653,133 @@ have found hardest" to "where LLMs made most of their mistakes in the
 one study I found", and added my view: SL adds overhead for
 value-oriented code, likely saves work for pointer-heavy code, and LLM
 errors may partly reflect how little VeriFast code they've seen.
+
+### 2026-12-06 about 19:50 to 20:56: root cause and fix for the Bytes `void *` bug
+
+David asked to make the Bytes model more trustworthy for kernel code,
+starting with a really good report on the known `void *` bug (draft
+`frama-c-issue-3-bytes-void-arith.md`): obviously right about the
+problem, with an obviously right fix. Files: `bytes-model/void-arith/`.
+
+**Cause.** `Ctypes.object_of` maps `void` to `int` (with the "void
+object" warning), and all six places WP translates pointer arithmetic
+(`p + i`, `p - i`, `p - q`, in C code and in ACSL) call it on the
+pointed type. `object_of` on the pointer type already maps `void *` to
+`char *`; the arithmetic just bypassed that. Typed counts cells, where
+`int` and `char` are both one cell, so it gets the right answer by
+accident. Still the same in 34.0~beta.
+
+**Fix.** Use WP's existing `object_of_pointed` and
+`object_of_logic_pointed` at the six sites (9 lines replacing 12). For
+any other pointed type they return what the old code did. 1 byte is
+what every machdep that accepts `void *` arithmetic says (`sizeof_void:
+1`; the others reject it). Patches against 33.0 and 34.0~beta, each with
+a test for WP's `tests/wp_bytes/`.
+
+**Results** (patched 33.0 built in `,build/`, about 3 minutes since the
+copied tree kept opam's `_build/`):
+
+- Pairs of a claim and its negation on identical code, one pair per
+  site, checked against gcc and ASan: unpatched Bytes proves all six
+  negations and none of the claims; patched Bytes and Typed (either
+  way) prove all six claims and no negation.
+- An out-of-bounds read (`q = p + 1; q[-3]`) that unpatched Bytes
+  proves safe; patched, it's not proved. ASan confirms the overflow.
+- `proofs/ihex-fixed2/ihex.c` with the kernel's own `void *` code (no
+  `char-variant.sh`): 97 of 98 unpatched, 98 of 98 patched, matching
+  the `char *` copy.
+- Found along the way: Bytes also steps a function pointer by 8 bytes
+  (GNU C: 1), with no warning. Same kind of cause, but a riskier fix,
+  so the report mentions it without patching it.
+- My guess that Typed's `\block_length` of a `void *` had the same bug
+  was wrong: both models get it right, so the patch leaves it alone.
+- `\valid`, `\separated`, and `\initialized` on a `void *` are rejected
+  by ACSL typing (with an empty "Failure:" message), so they can't hit
+  the bug.
+
+Tool note: `tools/setup.sh` reloads the opam environment, so putting a
+patched `frama-c` first on `PATH` silently runs the installed one (my
+first "patched" run did). The scripts now take `KF_FRAMAC`.
+
+I couldn't check Frama-C's current `master`: their GitLab refuses
+anonymous raw and API reads (403), and the GitHub snapshot mirror
+stopped in 2020. The 34.0~beta changelog mentions no related fix.
+
+### 2026-12-06 about 21:00 to 2026-12-07 00:30: a smaller, more complete fix for the `void *` bug
+
+Corrections to the previous entry first. The function pointer bug has
+the same cause and now has the same fix. And Typed *does* get
+`\block_length` of a `void *` wrong (32 for an 8-byte array); my
+earlier control used a cast that CIL simplified away, so it never
+tested a real `void *`. `blen.c` uses a `void *` variable.
+
+**What I did:**
+
+- Checked GCC 15.2 and Clang 21.1 (`gnu-sizes.c`): both step `void *`
+  and function pointers by 1 and give `sizeof` 1. ISO C forbids this
+  arithmetic; Frama-C accepts it only on machdeps that define the
+  sizes, and all shipped ones that do give 1.
+- Built a differential test (`bytes-model/ops/`): 43 types times 15
+  operations, each checked against GCC and Clang (692 measurements, 0
+  disagreements). Unpatched Bytes is wrong only for `void`,
+  `const void`, and function types (44 of 803 checks).
+- Tried three fixes: a helper used at the six arithmetic sites,
+  hard-coding size 1 (first draft); the same with the machdep's size;
+  and changing `Ctypes.object_of` itself to give void and functions a
+  `char` array of the machdep's size when `Cil.bytesSizeOf` defines
+  it (4 lines, the one we're proposing).
+- To show that changing `object_of` is safe, instrumented it to print
+  call stacks for void and function types and ran WP's test suite
+  (default and gcc machdeps) plus our tests and proofs
+  (`bytes-model/object-of-paths/`), then grepped all 98 call sites.
+  Besides arithmetic, the callers are `\block_length`,
+  `\valid(\null)`, pointer casts, and the allocation size of function
+  globals. That found two more symptoms: Bytes gives every function 8
+  bytes (so it proves `\block_length((char *)g) >= 8`), and Typed
+  rejects casts between function pointers and `void *` or `char *`.
+- Added a custom machdep with `sizeof_void: 2` and `sizeof_fun: 4`
+  (`bytes-model/machdep-sizes/`).
+
+**Results with the `object_of` fix** (33.0, and the regression test
+also on 34.0~beta):
+
+- WP's test suite: identical output on the default machdep. On
+  `gcc_x86_64`, the only change is one "void object" warning gone.
+- Regression test `void_arith.c` (27 checks): before, Bytes proves 13
+  false checks and misses 12 true ones, and Typed proves 1 false and
+  misses 8 true. After, both models prove exactly the true ones.
+- Differential: 803 of 803 right. Custom machdep: all true checks
+  proved, no false ones, in both models.
+- ihex with `void *`: 98 of 98. `memchr`, `hex2bin`, `int_sqrt`, and
+  `lib/sort.c`: unchanged.
+
+Tool notes: Frama-C's ptests harness breaks if the tree's path has a
+comma, so the build is in `.tmp/frama-c-33.0`. Dune doesn't know that
+tests depend on `FRAMAC_MACHDEP`, so `compare.sh` appends a unique
+string to `ctypes.ml` to force reruns; deleting results inside `_build`
+instead broke the harness (my earlier "valid" gcc comparison wasn't).
+Linux's `lib/sort.c` has `return f(...);` in a void function, which
+Frama-C rejects even with a gcc machdep: a candidate for another
+report.
+
+### 2026-12-07 about 10:00 to 11:10: 34.0~beta test suite, and an opam mishap
+
+- `make default-tests` on 34.0~beta (in `.tmp/frama-c-34.0`, since
+  the test harness breaks on the comma in `,upstream/`), unpatched and
+  patched: 6,734 result files, the same output, and one oracle diff in
+  both (`wp_bts/bts_2110.0`, lines in another order). That diff stops
+  make before `dune runtest tests`, so I ran that separately: no diffs
+  either way. WP's tests with `FRAMAC_MACHDEP=gcc_x86_64`: the only
+  change is the "void object" warning for `object_pointer.i` going
+  away, as on 33.0. Script: `.tmp/,t34.sh`.
+- `ocp-indent` 1.10.0 (the version 34.0's `CONTRIBUTING.md` pins)
+  leaves the patched `ctypes.ml` unchanged.
+- Installing `ocp-indent.1.10.0` into the `frama` switch started
+  downgrading OCaml (5.4.1 to 4.14.5) and Alt-Ergo (2.4.3 to 2.2.0).
+  We stopped it. `opam switch import` of opam's backup export didn't
+  undo it (import only checks that package names are installed), and I
+  also clobbered `.why3.conf` by running `why3 config detect`. Fixed by
+  removing ocp-indent, installing every exact version from the backup
+  export (after a dry run), and redoing `install.sh`'s Alt-Ergo version
+  fix-up in `.why3.conf`. The switch now matches the backup exactly and
+  `check-tools.sh` passes. All proof results above predate the mishap.

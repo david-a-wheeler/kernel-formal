@@ -1,0 +1,25 @@
+diff --git a/src/plugins/wp/ctypes.ml b/src/plugins/wp/ctypes.ml
+index 5accd56..bcd7fa8 100644
+--- a/src/plugins/wp/ctypes.ml
++++ b/src/plugins/wp/ctypes.ml
+@@ -287,7 +287,10 @@ let rec object_of typ =
+       if Ast_types.is_void typ then Cil_const.charType else typ
+     in
+     C_pointer typ'
+-  | TFun _ -> C_pointer Cil_const.voidType
++  | TFun _ ->
++    prerr_string ("@@FUNOBJ\n" ^ Printexc.raw_backtrace_to_string
++                    (Printexc.get_callstack 8) ^ "@@END\n") ;
++    C_pointer Cil_const.voidType
+   | TEnum {ekind=i} -> C_int (c_int i)
+   | TComp comp -> C_comp comp
+   | TArray (typ_elt,e_opt) ->
+@@ -314,6 +317,8 @@ let rec object_of typ =
+     WpLog.warning ~current:true ~once:true "variadyc type (considered as void*)" ;
+     C_pointer (Cil_const.voidType)
+   | TVoid ->
++    prerr_string ("@@VOIDOBJ\n" ^ Printexc.raw_backtrace_to_string
++                    (Printexc.get_callstack 8) ^ "@@END\n") ;
+     WpLog.warning ~current:true "void object" ;
+     C_int (c_int IInt)
+   | TNamed r -> object_of r.ttype

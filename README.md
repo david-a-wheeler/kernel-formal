@@ -48,8 +48,10 @@ candidates" sections. To build an HTML version, run `make survey`.
 - [Draft article](linkedin-article.md): a summary for people who aren't
   familiar with formal methods.
 - Draft Frama-C issues (not yet filed):
-  [updated Rocq realizations of WP's theories](frama-c-issue-1-coqwp-realizations.md)
-  and [WP counts `Admitted` proofs as proved](frama-c-issue-2-admitted.md).
+  [updated Rocq realizations of WP's theories](frama-c-issue-1-coqwp-realizations.md),
+  [WP counts `Admitted` proofs as proved](frama-c-issue-2-admitted.md),
+  and [WP's Bytes model steps `void *` arithmetic by 4 bytes](frama-c-issue-3-bytes-void-arith.md)
+  (with a tested fix in [`bytes-model/void-arith/`](bytes-model/void-arith/README.md)).
 - [Archive](archive/README.md): work we did but didn't use, and why.
 - [Realization README](contrib/frama-c/plugins/wp/share/coqwp/README.md):
   building and using our Rocq realization of WP's `Qed`, `Cint`, and

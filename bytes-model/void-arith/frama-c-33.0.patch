@@ -1,0 +1,46 @@
+From 195483c43ef6a5ab1c133adfea47ffbf2c1621e0 Mon Sep 17 00:00:00 2001
+From: "David A. Wheeler" <dwheeler@dwheeler.com>
+Date: Sun, 6 Dec 2026 23:57:15 -0500
+Subject: [PATCH] wp: give void and function types the machdep's size
+
+Ctypes.object_of mapped void to int (with a "void object" warning) and
+a function type to a pointer. On machdeps that define sizeof(void) and
+sizeof of a function (all the gcc ones: 1, as in GCC and Clang), that
+made WP disagree with the C semantics Frama-C accepted:
+
+- Bytes stepped a void * by 4 bytes and a function pointer by 8 (code
+  and ACSL p + i, p - i, p - q), so it proved false goals such as
+  (char *)(p + 1) == (char *)p + 4, and proved an out-of-bounds read
+  safe.
+- Typed computed \block_length of a void * to an 8-byte block as 32.
+- Bytes allocated 8 bytes to every function, and Typed rejected casts
+  between function pointers and void * or char *.
+
+When Cil.bytesSizeOf defines the size, map void and function types to
+a char array of that size. Other machdeps (e.g., the default x86_64)
+are unchanged.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/plugins/wp/ctypes.ml | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/src/plugins/wp/ctypes.ml b/src/plugins/wp/ctypes.ml
+index 5accd56..dc1a3f7 100644
+--- a/src/plugins/wp/ctypes.ml
++++ b/src/plugins/wp/ctypes.ml
+@@ -287,6 +287,11 @@ let rec object_of typ =
+       if Ast_types.is_void typ then Cil_const.charType else typ
+     in
+     C_pointer typ'
++  (* GNU C extension: void and functions have the machdep's size *)
++  | (TVoid | TFun _)
++    when (try Cil.bytesSizeOf typ > 0 with Cil.SizeOfError _ -> false) ->
++    let size = Cil.integer ~loc:Fileloc.unknown (Cil.bytesSizeOf typ) in
++    object_of (Cil_const.mk_tarray Cil_const.charType (Some size))
+   | TFun _ -> C_pointer Cil_const.voidType
+   | TEnum {ekind=i} -> C_int (c_int i)
+   | TComp comp -> C_comp comp
+-- 
+2.53.0
+
