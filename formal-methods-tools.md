@@ -3028,9 +3028,15 @@ bit vectors. The library would still need:
    proofs about large constants stay short.
 
 The risks: certificate formats change (CPC is still evolving), and
-some steps (e.g., bit-blasting) need well-chosen scaffolding to keep
-their proofs small. The [first experiment](#a-first-experiment) hasn't
-been done, so we don't yet know how much scaffolding it takes.
+some goals have big proofs no matter what checks them (e.g., a hard SAT
+refutation; see [sizes](#certificate-sizes)). Translating such a proof
+keeps the solver's own case groupings (each learned clause rules out a
+group of assignments), so it shouldn't grow much beyond the solver's
+proof, given scaffolding such as theorems that each bit-blasting
+circuit matches its operation (`set.mm`'s
+[sadadd](https://us.metamath.org/mpeuni/sadadd.html) already does this
+for addition). The [first experiment](#a-first-experiment) hasn't been
+done, so we don't yet know how much scaffolding it takes.
 
 #### How Metamath compares
 
