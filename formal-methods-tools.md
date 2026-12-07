@@ -2830,7 +2830,11 @@ For SMT there are several partial routes:
   milliseconds.
 
 **Metamath** is the extreme of this design: a tiny checker that only
-does substitution, extended by proved theorems; see [Metamath](#metamath).
+does substitution, extended by proved theorems. Metamath might be a
+surprisingly powerful and flexible way to record proofs: they can be
+rechecked extremely quickly by independent checkers, and supporting
+new provers or theories needs new theorems, not a new checker. See
+[Metamath](#metamath).
 
 In terms of [why keep proof records](#why-keep-proof-records), a
 compiled proof serves purpose 1 best, and case 2a: rechecking it in
@@ -2839,11 +2843,13 @@ changed goals (2b); you recompile after the solver re-finds the proof.
 
 ### Metamath
 
-Metamath is the extreme of the design described in [compiling
-proofs](#compiling-proofs-for-small-fast-checkers). Carneiro, "Metamath Zero:
-The Cartesian Theorem Prover" ([arXiv
+Metamath (and its variant Metamath Zero) is the extreme of the design
+described in [compiling
+proofs](#compiling-proofs-for-small-fast-checkers). Carneiro,
+"Metamath Zero: The Cartesian Theorem Prover" ([arXiv
 1910.10703](https://arxiv.org/abs/1910.10703), 2019, revised 2020),
-explains:
+explains why Metamath checking is simple, and other sources show it's
+fast:
 
 - Metamath "has only ... the hypothesis rule, and the application of a
   theorem after (direct) admissible substitution" (§2.3, p. 13). That's
@@ -2862,8 +2868,13 @@ explains:
   metamath-knife, mmj2 (Java), and mmverify.py (Python) ([workflow
   file](https://github.com/metamath/set.mm/blob/develop/.github/workflows/verifiers.yml),
   the jobs' `name:` lines, rechecked 2026-12-07). So a translation
-  into ordinary Metamath could be checked by several independent programs, not just one.
-- Metamath Zero (MM0) pushes further. "The set.mm Metamath library of
+  into ordinary Metamath could be checked by several independent
+  programs, not just one.
+
+Metamath Zero (MM0), from the same paper, is an interesting variant of
+Metamath, though as far as I know it isn't widely used yet:
+
+- "The set.mm Metamath library of
   theorems in ZFC contains over 34000 proofs, and MM0 can check a
   translation of it in 195 ± 5 ms" (§1.2, p. 4; measured on an "Intel i7
   3.9 GHz, single thread", §3, p. 16).
@@ -2876,6 +2887,15 @@ explains:
   it executes". It isn't there yet: the README lists `verifier.mm0` as
   "The goal theorem" and says `verifier.mm1` "will be the proof".
 
+Other proof records are slow to recheck (e.g., [replaying solver
+proofs in Lean](#reconstruction-in-proof-assistants) takes seconds per
+goal), or are quick to check but either support a fixed set of rules
+(e.g., [LRAT](#drat-and-lrat)) or are extended by adding rules that
+must be trusted (e.g., [Ethos](#ethos)). In Metamath, each theorem is
+proved from earlier ones, and later proofs can use *any* of them, at
+the cost of one substitution check per use. Since that lowest-level
+operation is fast, checking is fast.
+
 I found no translator from SMT proofs into Metamath or MM0. I think one
 is feasible, but it needs three things:
 
@@ -2887,8 +2907,9 @@ is feasible, but it needs three things:
 2. **A translator** that turns each certificate step into Metamath
    steps: primitive ones, or uses of theorems proved for that rule (see
    [below](#metamath-as-a-target-for-prover-rules)). Big steps, such as
-   a linear arithmetic lemma or a fact about a 64-bit constant, can
-   expand into many, so proofs grow; the translator doesn't need to be
+   a linear arithmetic lemma or a fact about a 64-bit constant, could
+   expand into many primitive steps, but proving intermediate theorems
+   for them keeps proofs short. The translator doesn't need to be
    trusted, since the checker checks its output.
 3. **A trustworthy statement translation.** The checker proves whatever
    statement it's given, so the step from the original goal to that
@@ -2911,15 +2932,24 @@ the checker never grows. The database grows instead, and the database
 is itself checked, by all of `set.mm`'s verifiers if it's built on
 `set.mm`.
 
-The price is that Metamath doesn't compute. Rocq can check
+Metamath doesn't compute. Rocq can check
 `(hi << 4) | lo == hi * 16 + lo` for all 256 cases by evaluation;
 that's the Poincaré principle, which Barendregt and Wiedijk (above,
 p. 2363) say "puts some strain on the de Bruijn criterion requiring
-that the verifying program be simple". In Metamath, each case's
-arithmetic must be spelled out as proof steps (`set.mm` has theorems
-for decimal arithmetic), so such proofs get bigger, though they still
-check quickly. And nobody has built the translator, or the theorems
-that justify each certificate rule.
+that the verifying program be simple". Metamath avoids that strain by
+turning computation into proof steps, and I don't think that costs
+much. Whenever proofs threaten to grow, you can define scaffolding
+that counters the growth, prove it once, and keep reusing it. `set.mm`
+does this for numerals:
+[decadd](https://us.metamath.org/mpeuni/decadd.html) adds two numerals
+from the sums of their digits, and `set.mm`'s sequences and words
+could carry the same idea to many digits or bits. Likewise, one
+theorem proving a fact for all values replaces checking each case.
+`set.mm` itself suggests this works: it builds from ZFC's axioms up
+through many levels of mathematics, yet metamath-knife checks "over
+28,000 proofs" in "less than a second" (above). Nobody has built the
+translator, though, or the theorems that justify each certificate
+rule.
 
 #### What `set.mm` has for bits
 
@@ -2992,15 +3022,15 @@ bit vectors. The library would still need:
    right shift on integers, and bit-vector operations if a prover uses
    them. If bits are modeled both as words and as bit sets, theorems
    linking the two.
-3. **Generated arithmetic on constants,** since Metamath can't compute.
-   The translator would emit the steps, using `set.mm`'s decimal
-   theorems or added hexadecimal ones, so large constants make proofs
-   longer.
+3. **Scaffolding for arithmetic on constants,** since Metamath doesn't
+   compute: `set.mm`'s decimal theorems, plus added ones (e.g., for
+   hexadecimal, or for bit words), each proved once and reused, so
+   proofs about large constants stay short.
 
-The risks: certificate formats change (CPC is still evolving), some
-steps (e.g., bit-blasting) may expand into very large proofs, and the
-[first experiment](#a-first-experiment) hasn't been done, so we
-don't know the expansion yet.
+The risks: certificate formats change (CPC is still evolving), and
+some steps (e.g., bit-blasting) need well-chosen scaffolding to keep
+their proofs small. The [first experiment](#a-first-experiment) hasn't
+been done, so we don't yet know how much scaffolding it takes.
 
 #### How Metamath compares
 
