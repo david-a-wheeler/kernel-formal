@@ -27,9 +27,9 @@ approval; the issue 3 merge request branch is ready; nothing is filed.
    file the issue, fork, push, open the merge request).
 5. Ask Claude to recheck issue 2 on 34.0~beta, then file it (see
    "Issues 2 and 1").
-6. Issue 1: decide where to publish our realization (or drop the
-   LINK sentence), fill in the link, and file it with
-   `frama-c-issue-1-recipe.md` attached (see "Issues 2 and 1").
+6. Issue 1: file it with `frama-c-issue-1-recipe.md` attached (see
+   "Issues 2 and 1"). It links to our realization in this (public)
+   repository.
    Optionally, first have Claude carry out the recipe on `master`, to
    test the recipe and update its "What differs on `master`" part.
 7. Watch the issues and the merge request for replies, and bring them
@@ -163,8 +163,7 @@ Issue 1: file it as an issue (the problem first, then the fix), with
 the text recipe `frama-c-issue-1-recipe.md` attached and no code. The
 recipe describes every change in enough detail for a developer or an
 AI system to carry it out, so Frama-C doesn't need our files. The
-issue links to our complete LGPL-2.1 copy; that needs a public home
-first (or drop that sentence).
+issue links to our complete LGPL-2.1 copy in this repository.
 
 ## CLA
 
@@ -217,8 +216,8 @@ employer's lawyers. This is my reading, not legal advice:
     does this. Writing down facts and methods is far from handing over
     code, but whether a detailed recipe counts as a "Contribution" is
     a question for them (or your lawyers), not me.
-  - Its link to the published copy needs a public home for
-    `contrib/frama-c/plugins/wp/share/coqwp/`, e.g., this repository
-    once you publish it.
+  - The issue links to the published copy in this (public) repository.
+    Each modified file carries a change notice, as LGPL-2.1 §2(b)
+    requires.
 - Ask your employer whether you need approval to publish LGPL code at
   all. Many employers have a quicker process for that than for a CLA.

@@ -24,8 +24,12 @@ Status: realizes the theories of Frama-C 33.0 with Why3 1.8.2 and Coq
 - `wp-realized.drv`: Why3 driver extension declaring the three theories
   realized by these modules.
 
-The other `.v` files here (e.g., `Memory.v`, `Cfloat.v`) are older and
-aren't covered by this work.
+This directory holds only the files we changed (plus the driver). Frama-C's
+copy of this directory also has realizations of other theories (e.g.,
+`Memory.v`, `Cfloat.v`); they're older, unchanged, and not covered by this
+work, so they aren't copied here. Frama-C's copy also has 21 old copies of
+Why3's Coq library (`BuiltIn.v`, `int/`, `real/`, ...), which we removed:
+they shadow the versions Why3 installs.
 
 ## Building
 
@@ -70,7 +74,9 @@ axioms beyond those you expect.
 ## Updating for a new WP version
 
 When WP's theories change, merge their current statements into these
-files, keeping proofs whose statements still match:
+files, keeping proofs whose statements still match, and keep the
+modification notices at the top of each file (LGPL-2.1 §2(b) requires
+them):
 
 ```sh
 why3 realize -L "$(frama-c -print-share-path)/wp/why3" \

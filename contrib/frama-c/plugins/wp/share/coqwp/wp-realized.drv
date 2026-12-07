@@ -1,9 +1,8 @@
 (**************************************************************************)
+(* SPDX-License-Identifier LGPL-2.1                                       *)
 (*                                                                        *)
-(*  SPDX-License-Identifier LGPL-2.1                                      *)
-(*  Copyright (C)                                                         *)
-(*  CEA (Commissariat à l'énergie atomique et aux énergies alternatives)  *)
-(*                                                                        *)
+(* Written by David A. Wheeler, November 2026, as part of the updated     *)
+(* realizations in this directory; licensed like Frama-C's files.         *)
 (**************************************************************************)
 
 (* Why3 driver extension: WP's Qed, Cint, and Cbits theories are realized

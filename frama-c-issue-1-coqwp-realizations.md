@@ -1,4 +1,4 @@
-<!-- DRAFT for David to review; not posted. See frama-c-upstream.md for where and how to submit. Attach frama-c-issue-1-recipe.md. Before posting, fill in the link to our published copy, or drop that sentence. Proposed title: -->
+<!-- DRAFT for David to review; not posted. See frama-c-upstream.md for where and how to submit. Attach frama-c-issue-1-recipe.md. Proposed title: -->
 # WP: the Rocq realizations in `share/coqwp` are stale and don't build, so bit-operation goals can't be proved in Rocq
 
 ## The problem
@@ -69,7 +69,9 @@ carry out without our files:
 to expect there. I haven't carried it out on `master` yet.
 
 Our complete 33.0 version is available under the LGPL-2.1, like the
-original files, at LINK.
+original files, at
+<https://github.com/david-a-wheeler/kernel-formal/tree/main/contrib/frama-c/plugins/wp/share/coqwp>
+(its `README.md` explains how to build and use it).
 
 ## Questions
 

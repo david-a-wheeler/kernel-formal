@@ -5,6 +5,8 @@
 (*  CEA (Commissariat à l'énergie atomique et aux énergies alternatives)  *)
 (*                                                                        *)
 (**************************************************************************)
+(* Modified by David A. Wheeler, November 2026: ported to Coq 8.20.       *)
+(* See README.md and the kernel-formal repository's history.              *)
 
 (* -------------------------------------------------------------------------- *)
 (** * C-Integer Library for Coq *)
