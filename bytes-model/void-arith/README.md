@@ -11,6 +11,7 @@ Evidence and fix for the Frama-C report draft
 | `blen.c` | Typed's `\block_length` of a `void *` (unpatched: 32 for an 8-byte array) |
 | `gnu-sizes.c` | what GCC and Clang do: `void *` and function pointers step by 1 byte, and `sizeof` of both is 1 |
 | `void_arith.c` | the regression test for Frama-C's `plugins/wp/tests/wp_bytes/`, given in the report: arithmetic, `\block_length`, function size, and a function pointer cast |
+| `frama-c-master.patch` | the merge request commit against Frama-C `master` (35~dev, 438c6df4c2): the fix, `void_arith.c` with its default-configuration oracles, and a Changelog line |
 | `frama-c-34.0-beta.patch` | the fix, `git format-patch` against 34.0~beta (built and tested with `void_arith.c`) |
 | `frama-c-33.0.patch` | the same fix against 33.0 (what we tested fully) |
 | `ihex-void.sh` | proves `proofs/ihex-fixed2/ihex.c` with its original `void *` code |

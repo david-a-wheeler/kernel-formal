@@ -1,4 +1,4 @@
-<!-- DRAFT for David to review; not posted. Supporting files: bytes-model/void-arith/, bytes-model/ops/, bytes-model/machdep-sizes/, bytes-model/object-of-paths/. Proposed title: -->
+<!-- DRAFT for David to review; not posted. See frama-c-upstream.md for where and how to submit. Supporting files: bytes-model/void-arith/, bytes-model/ops/, bytes-model/machdep-sizes/, bytes-model/object-of-paths/. Proposed title: -->
 # WP: `void *` steps by 4 bytes and function pointers by 8 (gcc machdeps), so WP proves false goals and unsafe reads
 
 With a gcc machdep and `-wp-model Bytes`, WP steps a `void *` by 4
@@ -10,7 +10,8 @@ does Frama-C's own machdep (`gcc_x86_64` has `sizeof_void: 1` and
 out-of-bounds reads safe. The same cause gives three smaller symptoms,
 including one in the Typed model (see below).
 
-I found this in Frama-C 33.0; the code is the same in 34.0~beta. The
+I found this in Frama-C 33.0; the code is the same in 34.0~beta and
+current `master` (438c6df4c2, 2026-12-04). The
 fix below is a 4-line case (plus a comment) in `Ctypes.object_of`. It
 only changes anything on machdeps that define `sizeof(void)` or the
 size of a function, i.e., where Frama-C accepts this GNU C extension.
@@ -103,7 +104,7 @@ it's right on all 803.
 
 ## Cause
 
-`Ctypes.object_of` (`plugins/wp/src/ctypes.ml` in 34.0~beta) maps
+`Ctypes.object_of` (`plugins/wp/src/ctypes.ml`; line numbers are for `master`) maps
 `TVoid` to `C_int IInt` with the "void object" warning (lines 316 to
 318), and `TFun` to `C_pointer void` (line 290). That's fine where
 `object_of` describes a value, but WP also calls it to get the size of
@@ -111,9 +112,9 @@ the object a pointer points to:
 
 - pointer arithmetic: `CodeSemantics.ml` lines 220, 224, and 228;
   `LogicSemantics.ml` lines 408, 413, and 418 (symptom 1)
-- `\block_length`: `LogicSemantics.ml` line 704 (symptom 2)
-- the allocation size of a global: `MemBytes.ml` line 616 and
-  `MemTyped.ml` line 552 (symptom 3)
+- `\block_length`: `LogicSemantics.ml` line 705 (symptom 2)
+- the allocation size of a global: `MemBytes.ml` line 638 and
+  `MemTyped.ml` line 556 (symptom 3)
 - pointer casts: `CodeSemantics.ml` line 254, `LogicSemantics.ml`
   line 476, and `RefUsage.ml` line 240 (symptom 4)
 
@@ -148,7 +149,7 @@ Why I believe it's correct:
   size.** `Cil.bitsSizeOf` returns `8 * Machine.Sizeof.void ()` for
   `TVoid` and `8 * Machine.Sizeof.func ()` for `TFun` when those are
   positive, and raises `SizeOfError` otherwise
-  (`src/kernel/services/ast_queries/cil.ml` lines 3587 to 3590). So on
+  (`src/kernel/services/ast_queries/cil.ml` lines 3595 to 3598). So on
   the strict machdeps (the default `x86_64` and others, where both are
   -1) and `msvc_x86_64` (`void` 0, functions -1), the guard is false
   and `object_of` is unchanged. Those are also the machdeps where the
@@ -168,16 +169,23 @@ Why I believe it's correct:
   test suite (default and gcc machdeps), the tests below, and some
   Linux kernel code. The callers were the ones listed under "Cause",
   plus `\valid` / `\object_pointer` of `\null` (`LogicSemantics.ml`
-  line 787), whose "void object" warning goes away. A search of all
-  the `object_of` calls found no others that can get `void` or a
-  function type: the rest take the types of fields, array elements,
-  lvalues, or values, which C doesn't allow to be `void` or functions.
+  line 787), whose "void object" warning goes away. `master` adds
+  `\dangling` (line 808), which works the same way as `\valid`. A
+  search of all the `object_of` calls found no others that can get
+  `void` or a function type: the rest take the types of fields, array
+  elements, lvalues, or values, which C doesn't allow to be `void` or
+  functions.
 
 ## Testing
 
-On Frama-C 33.0 (where the only difference in the patch is
-`Fileloc.unknown` for `Wp_parameters.gen_loc`, as in 33.0's
-`object_to`; both versions are attached). With Alt-Ergo and Z3, 5 s:
+I've attached the fix as a commit against `master`
+(`frama-c-master.patch`, with the test below, its default-configuration
+oracles, and a Changelog line) and against 33.0
+(`frama-c-33.0.patch`, which uses `Fileloc.unknown` for
+`Wp_parameters.gen_loc`, as 33.0's `object_to` does). The code change
+also applies unchanged to 34.0~beta.
+
+On Frama-C 33.0, with Alt-Ergo and Z3, 5 s:
 
 - This regression test, e.g., for `plugins/wp/tests/wp_bytes/`. Every
   `ok_` check is true and every `ko_` check is false.
@@ -195,13 +203,17 @@ On Frama-C 33.0 (where the only difference in the patch is
 - The custom machdep with `sizeof_void: 2` and `sizeof_fun: 4`: before,
   Bytes proves 8 false checks and Typed 4; after, neither proves any
   false check and both prove all the true ones.
-- Frama-C's own tests, on 34.0~beta: `make default-tests` (every
-  plugin's tests and the kernel's) gives the same output with and
-  without the patch; the only oracle difference, in both, is
-  `wp_bts/bts_2110.0`, whose output lines come out in a different
-  order. WP's tests with `FRAMAC_MACHDEP=gcc_x86_64`: the only change
-  is that the "void object" warning for `wp_plugin/object_pointer.i`
-  line 23 goes away. WP's tests on 33.0 give the same results.
+- Frama-C's own tests, on `master` and on 34.0~beta: `make
+  default-tests` (every plugin's tests and the kernel's) gives the
+  same output with and without the patch; the only oracle difference,
+  in both, is `wp_bts/bts_2110.0`, whose output lines come out in a
+  different order. `dune runtest tests` passes with and without it.
+  WP's tests with `FRAMAC_MACHDEP=gcc_x86_64`: the only change is that
+  the "void object" warning for `wp_plugin/object_pointer.i` line 23
+  goes away. WP's tests on 33.0 give the same results.
+- On `master`, the new test passes with the patch and fails without
+  it (in both models: "void object" warnings, and `ko_` goals that Qed
+  no longer reduces to `false`).
 - `ocp-indent` 1.10.0 leaves the patched `ctypes.ml` unchanged.
 - Real code: the record functions of Linux's `include/linux/ihex.h`
   (`__ihex_next_binrec()` does `p + ALIGN(...)` on a `const void *`)
@@ -213,14 +225,13 @@ On Frama-C 33.0 (where the only difference in the patch is
   functions (`memchr`, `hex2bin`, `int_sqrt`) and a run on
   `lib/sort.c` give the same results with and without the patch.
 
-The regression test:
+The regression test (in `frama-c-master.patch`):
+
+<details>
+<summary><code>plugins/wp/tests/wp_bytes/void_arith.c</code> (27 checks)</summary>
 
 ```c
-/* run.config
-   STDOPT:+"-machdep gcc_x86_64"
-   STDOPT:+"-machdep gcc_x86_64 -wp-model typed"
-*/
-/* run.config_qualif
+/* run.config*
    STDOPT:+"-machdep gcc_x86_64"
    STDOPT:+"-machdep gcc_x86_64 -wp-model typed"
 */
@@ -321,8 +332,7 @@ void cast_fun(fn *f)
 }
 ```
 
-I didn't generate ptests oracles, since oracles from 34.0~beta may not
-match `master`; I'm happy to if that helps.
+</details>
 
 ## Context
 
@@ -332,6 +342,11 @@ the Bytes model is the one that fits it. Until now we've worked around
 the bug by proving a copy with `void *` changed to `char *`, which
 means the same thing in GNU C.
 
-The change is 4 lines of code and a comment, fixing existing code
-rather than adding a feature, so I believe it's trivial in the sense
-of `TCA.md`.
+The change is a bug fix of 4 lines of code and a one-line factual
+comment, so I believe it's trivial in the sense of `TCA.md`. If you
+disagree, tell me. An AI system (Anthropic's
+Claude) wrote the patch and test under my direction and review.
+
+I'm opening a merge request with the `master` commit. It doesn't
+include `qualif` oracles, since I can't generate them without your
+`wp-cache`.

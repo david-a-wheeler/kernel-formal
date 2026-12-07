@@ -1,0 +1,910 @@
+From da78359cfd53c5edea5ef0a7baec5c6f15bccf6e Mon Sep 17 00:00:00 2001
+From: "David A. Wheeler" <dwheeler@dwheeler.com>
+Date: Sun, 6 Dec 2026 23:57:15 -0500
+Subject: [wp] give void and function types the machdep's size
+
+Ctypes.object_of mapped void to int (with a "void object" warning) and
+a function type to a pointer. On machdeps that define sizeof(void) and
+sizeof of a function (all the gcc ones: 1, as in GCC and Clang), that
+made WP disagree with the C semantics Frama-C accepted:
+
+- Bytes stepped a void * by 4 bytes and a function pointer by 8 (code
+  and ACSL p + i, p - i, p - q), so it proved false goals such as
+  (char *)(p + 1) == (char *)p + 4, and proved an out-of-bounds read
+  safe.
+- Typed computed \block_length of a void * to an 8-byte block as 32.
+- Bytes allocated 8 bytes to every function, and Typed rejected casts
+  between function pointers and void * or char *.
+
+When Cil.bytesSizeOf defines the size, map void and function types to
+a char array of that size. Other machdeps (e.g., the default x86_64)
+are unchanged.
+
+Add wp_bytes/void_arith.c, which checks both models on gcc_x86_64:
+each ok_ check is true and each ko_ check is false.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ plugins/wp/Changelog                          |   2 +
+ plugins/wp/src/ctypes.ml                      |   5 +
+ .../wp_bytes/oracle/void_arith.0.res.oracle   | 362 ++++++++++++++++++
+ .../wp_bytes/oracle/void_arith.1.res.oracle   | 362 ++++++++++++++++++
+ plugins/wp/tests/wp_bytes/void_arith.c        |  99 +++++
+ 5 files changed, 830 insertions(+)
+ create mode 100644 plugins/wp/tests/wp_bytes/oracle/void_arith.0.res.oracle
+ create mode 100644 plugins/wp/tests/wp_bytes/oracle/void_arith.1.res.oracle
+ create mode 100644 plugins/wp/tests/wp_bytes/void_arith.c
+
+diff --git a/plugins/wp/Changelog b/plugins/wp/Changelog
+index bc2702509e..939cf07517 100644
+--- a/plugins/wp/Changelog
++++ b/plugins/wp/Changelog
+@@ -24,6 +24,8 @@
+ Plugin WP <next-release>
+ ###############################################################################
+ 
++-* WP          [2026-12-07] Fixed size of void and functions on gcc machdeps
++
+ ###############################################################################
+ Plugin WP 34.0 (Selenium)
+ ###############################################################################
+diff --git a/plugins/wp/src/ctypes.ml b/plugins/wp/src/ctypes.ml
+index 7a7442a796..1b521238fa 100644
+--- a/plugins/wp/src/ctypes.ml
++++ b/plugins/wp/src/ctypes.ml
+@@ -287,6 +287,11 @@ let rec object_of typ =
+       if Ast_types.C.is_void typ then Cil_const.charType else typ
+     in
+     C_pointer typ'
++  (* GNU C extension: void and functions have the machdep's size *)
++  | (TVoid | TFun _)
++    when (try Cil.bytesSizeOf typ > 0 with Cil.SizeOfError _ -> false) ->
++    let size = Cil.integer ~loc:Wp_parameters.gen_loc (Cil.bytesSizeOf typ) in
++    object_of (Cil_const.mk_tarray Cil_const.charType (Some size))
+   | TFun _ -> C_pointer Cil_const.voidType
+   | TEnum {ekind=i} -> C_int (c_int i)
+   | TComp comp -> C_comp comp
+diff --git a/plugins/wp/tests/wp_bytes/oracle/void_arith.0.res.oracle b/plugins/wp/tests/wp_bytes/oracle/void_arith.0.res.oracle
+new file mode 100644
+index 0000000000..ad3b0ef0f1
+--- /dev/null
++++ b/plugins/wp/tests/wp_bytes/oracle/void_arith.0.res.oracle
+@@ -0,0 +1,362 @@
++# frama-c -wp -wp-model 'Bytes' [...]
++[kernel] Parsing void_arith.c (with preprocessing)
++[kernel:typing:incompatible-pointer-types] void_arith.c:49: Warning: 
++  casting function to char *
++[kernel:typing:incompatible-pointer-types] void_arith.c:49: Warning: 
++  casting function from char *
++[kernel:typing:incompatible-pointer-types] void_arith.c:89: Warning: 
++  casting function to char *
++[kernel:typing:incompatible-pointer-types] void_arith.c:96: Warning: 
++  casting function to void *
++[wp] Running WP plugin...
++[wp] [Valid] Goal blen_exits (Cfg) (Unreachable)
++[wp] [Valid] Goal blen_terminates (Cfg) (Trivial)
++[wp] Warning: Missing RTE guards
++[wp] [Valid] Goal blen_fun_exits (Cfg) (Unreachable)
++[wp] [Valid] Goal blen_fun_terminates (Cfg) (Trivial)
++[wp] [Valid] Goal cast_fun_exits (Cfg) (Unreachable)
++[wp] [Valid] Goal cast_fun_terminates (Cfg) (Trivial)
++[wp] [Valid] Goal code_exits (Cfg) (Unreachable)
++[wp] [Valid] Goal code_terminates (Cfg) (Trivial)
++[wp] [Valid] Goal code_fun_exits (Cfg) (Unreachable)
++[wp] [Valid] Goal code_fun_terminates (Cfg) (Trivial)
++[wp] [Valid] Goal g_exits (Cfg) (Unreachable)
++[wp] [Valid] Goal g_terminates (Cfg) (Trivial)
++[wp] [Valid] Goal logic_exits (Cfg) (Unreachable)
++[wp] [Valid] Goal logic_terminates (Cfg) (Trivial)
++[wp] [Valid] Goal logic_fun_exits (Cfg) (Unreachable)
++[wp] [Valid] Goal logic_fun_terminates (Cfg) (Trivial)
++------------------------------------------------------------
++  Function blen
++------------------------------------------------------------
++
++Goal Termination-condition (generated by Frama-C kernel from "void_arith.c", lines 75-80) in 'blen':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Exit-condition (generated by Frama-C kernel from "void_arith.c", lines 75-80) in 'blen':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Check 'ok_blen' ("void_arith.c", line 78):
++Assume { (* Heap *) Type: linked(alloc_0). }
++Prove: alloc_0[G_buf8_1162] = 8.
++
++------------------------------------------------------------
++
++Goal Check 'ko_blen' ("void_arith.c", line 79):
++Assume { (* Heap *) Type: linked(alloc_0). }
++Prove: alloc_0[G_buf8_1162] = 32.
++
++------------------------------------------------------------
++
++Goal Assigns nothing in 'blen':
++Prove: true.
++
++------------------------------------------------------------
++------------------------------------------------------------
++  Function blen_fun
++------------------------------------------------------------
++
++Goal Termination-condition (generated by Frama-C kernel from "void_arith.c", lines 87-91) in 'blen_fun':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Exit-condition (generated by Frama-C kernel from "void_arith.c", lines 87-91) in 'blen_fun':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Check 'ko_blen_fun' ("void_arith.c", line 90):
++Assume { (* Heap *) Type: linked(alloc_0). }
++Prove: 8 <= alloc_0[G_g_1167].
++
++------------------------------------------------------------
++
++Goal Assigns nothing in 'blen_fun':
++Prove: true.
++
++------------------------------------------------------------
++------------------------------------------------------------
++  Function cast_fun
++------------------------------------------------------------
++
++Goal Termination-condition (generated by Frama-C kernel from "void_arith.c", lines 94-99) in 'cast_fun':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Exit-condition (generated by Frama-C kernel from "void_arith.c", lines 94-99) in 'cast_fun':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Check 'ok_cast' ("void_arith.c", line 98):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Assigns nothing in 'cast_fun':
++Prove: true.
++
++------------------------------------------------------------
++------------------------------------------------------------
++  Function code
++------------------------------------------------------------
++
++Goal Termination-condition (generated by Frama-C kernel from "void_arith.c", lines 11-24) in 'code':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Exit-condition (generated by Frama-C kernel from "void_arith.c", lines 11-24) in 'code':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Check 'ok_add' ("void_arith.c", line 18):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_add' ("void_arith.c", line 19):
++Assume {
++  (* Heap *)
++  Type: (region(b.base) <= 0) /\ linked(alloc_0).
++  (* Pre-condition *)
++  Have: valid_rw(alloc_0, shift_sint8(b, 0), 16).
++}
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Check 'ok_sub' ("void_arith.c", line 20):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_sub' ("void_arith.c", line 21):
++Assume {
++  (* Heap *)
++  Type: (region(b.base) <= 0) /\ linked(alloc_0).
++  (* Pre-condition *)
++  Have: valid_rw(alloc_0, shift_sint8(b, 0), 16).
++}
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Check 'ok_diff' ("void_arith.c", line 22):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_diff' ("void_arith.c", line 23):
++Assume {
++  (* Heap *)
++  Type: (region(b.base) <= 0) /\ linked(alloc_0).
++  (* Pre-condition *)
++  Have: valid_rw(alloc_0, shift_sint8(b, 0), 16).
++}
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Assigns nothing in 'code':
++Prove: true.
++
++------------------------------------------------------------
++------------------------------------------------------------
++  Function code_fun
++------------------------------------------------------------
++
++Goal Termination-condition (generated by Frama-C kernel from "void_arith.c", lines 45-57) in 'code_fun':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Exit-condition (generated by Frama-C kernel from "void_arith.c", lines 45-57) in 'code_fun':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Check 'ok_add' ("void_arith.c", line 51):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_add' ("void_arith.c", line 52):
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Check 'ok_sub' ("void_arith.c", line 53):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_sub' ("void_arith.c", line 54):
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Check 'ok_diff' ("void_arith.c", line 55):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_diff' ("void_arith.c", line 56):
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Assigns nothing in 'code_fun':
++Prove: true.
++
++------------------------------------------------------------
++------------------------------------------------------------
++  Function g
++------------------------------------------------------------
++
++Goal Termination-condition (generated by Frama-C kernel from "void_arith.c", line 84) in 'g':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Exit-condition (generated by Frama-C kernel from "void_arith.c", line 84) in 'g':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++------------------------------------------------------------
++  Function logic
++------------------------------------------------------------
++
++Goal Termination-condition (generated by Frama-C kernel from "void_arith.c", lines 28-38) in 'logic':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Exit-condition (generated by Frama-C kernel from "void_arith.c", lines 28-38) in 'logic':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Check 'ok_add' ("void_arith.c", line 32):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_add' ("void_arith.c", line 33):
++Assume {
++  (* Heap *)
++  Type: (region(b.base) <= 0) /\ linked(alloc_0).
++  (* Pre-condition *)
++  Have: valid_rw(alloc_0, shift_sint8(b, 0), 16).
++}
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Check 'ok_sub' ("void_arith.c", line 34):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_sub' ("void_arith.c", line 35):
++Assume {
++  (* Heap *)
++  Type: (region(b.base) <= 0) /\ linked(alloc_0).
++  (* Pre-condition *)
++  Have: valid_rw(alloc_0, shift_sint8(b, 0), 16).
++}
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Check 'ok_diff' ("void_arith.c", line 36):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_diff' ("void_arith.c", line 37):
++Assume {
++  (* Heap *)
++  Type: (region(b.base) <= 0) /\ linked(alloc_0).
++  (* Pre-condition *)
++  Have: valid_rw(alloc_0, shift_sint8(b, 0), 16).
++}
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Assigns nothing in 'logic':
++Prove: true.
++
++------------------------------------------------------------
++------------------------------------------------------------
++  Function logic_fun
++------------------------------------------------------------
++
++Goal Termination-condition (generated by Frama-C kernel from "void_arith.c", lines 60-68) in 'logic_fun':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Exit-condition (generated by Frama-C kernel from "void_arith.c", lines 60-68) in 'logic_fun':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Check 'ok_add' ("void_arith.c", line 62):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_add' ("void_arith.c", line 63):
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Check 'ok_sub' ("void_arith.c", line 64):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_sub' ("void_arith.c", line 65):
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Check 'ok_diff' ("void_arith.c", line 66):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_diff' ("void_arith.c", line 67):
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Assigns nothing in 'logic_fun':
++Prove: true.
++
++------------------------------------------------------------
+diff --git a/plugins/wp/tests/wp_bytes/oracle/void_arith.1.res.oracle b/plugins/wp/tests/wp_bytes/oracle/void_arith.1.res.oracle
+new file mode 100644
+index 0000000000..24946eeb76
+--- /dev/null
++++ b/plugins/wp/tests/wp_bytes/oracle/void_arith.1.res.oracle
+@@ -0,0 +1,362 @@
++# frama-c -wp -wp-model 'Typed' [...]
++[kernel] Parsing void_arith.c (with preprocessing)
++[kernel:typing:incompatible-pointer-types] void_arith.c:49: Warning: 
++  casting function to char *
++[kernel:typing:incompatible-pointer-types] void_arith.c:49: Warning: 
++  casting function from char *
++[kernel:typing:incompatible-pointer-types] void_arith.c:89: Warning: 
++  casting function to char *
++[kernel:typing:incompatible-pointer-types] void_arith.c:96: Warning: 
++  casting function to void *
++[wp] Running WP plugin...
++[wp] [Valid] Goal blen_exits (Cfg) (Unreachable)
++[wp] [Valid] Goal blen_terminates (Cfg) (Trivial)
++[wp] Warning: Missing RTE guards
++[wp] [Valid] Goal blen_fun_exits (Cfg) (Unreachable)
++[wp] [Valid] Goal blen_fun_terminates (Cfg) (Trivial)
++[wp] [Valid] Goal cast_fun_exits (Cfg) (Unreachable)
++[wp] [Valid] Goal cast_fun_terminates (Cfg) (Trivial)
++[wp] [Valid] Goal code_exits (Cfg) (Unreachable)
++[wp] [Valid] Goal code_terminates (Cfg) (Trivial)
++[wp] [Valid] Goal code_fun_exits (Cfg) (Unreachable)
++[wp] [Valid] Goal code_fun_terminates (Cfg) (Trivial)
++[wp] [Valid] Goal g_exits (Cfg) (Unreachable)
++[wp] [Valid] Goal g_terminates (Cfg) (Trivial)
++[wp] [Valid] Goal logic_exits (Cfg) (Unreachable)
++[wp] [Valid] Goal logic_terminates (Cfg) (Trivial)
++[wp] [Valid] Goal logic_fun_exits (Cfg) (Unreachable)
++[wp] [Valid] Goal logic_fun_terminates (Cfg) (Trivial)
++------------------------------------------------------------
++  Function blen
++------------------------------------------------------------
++
++Goal Termination-condition (generated by Frama-C kernel from "void_arith.c", lines 75-80) in 'blen':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Exit-condition (generated by Frama-C kernel from "void_arith.c", lines 75-80) in 'blen':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Check 'ok_blen' ("void_arith.c", line 78):
++Assume { (* Heap *) Type: linked(Malloc_0). }
++Prove: Malloc_0[G_buf8_1162] = 8.
++
++------------------------------------------------------------
++
++Goal Check 'ko_blen' ("void_arith.c", line 79):
++Assume { (* Heap *) Type: linked(Malloc_0). }
++Prove: Malloc_0[G_buf8_1162] = 32.
++
++------------------------------------------------------------
++
++Goal Assigns nothing in 'blen':
++Prove: true.
++
++------------------------------------------------------------
++------------------------------------------------------------
++  Function blen_fun
++------------------------------------------------------------
++
++Goal Termination-condition (generated by Frama-C kernel from "void_arith.c", lines 87-91) in 'blen_fun':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Exit-condition (generated by Frama-C kernel from "void_arith.c", lines 87-91) in 'blen_fun':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Check 'ko_blen_fun' ("void_arith.c", line 90):
++Assume { (* Heap *) Type: linked(Malloc_0). }
++Prove: 8 <= Malloc_0[G_g_1167].
++
++------------------------------------------------------------
++
++Goal Assigns nothing in 'blen_fun':
++Prove: true.
++
++------------------------------------------------------------
++------------------------------------------------------------
++  Function cast_fun
++------------------------------------------------------------
++
++Goal Termination-condition (generated by Frama-C kernel from "void_arith.c", lines 94-99) in 'cast_fun':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Exit-condition (generated by Frama-C kernel from "void_arith.c", lines 94-99) in 'cast_fun':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Check 'ok_cast' ("void_arith.c", line 98):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Assigns nothing in 'cast_fun':
++Prove: true.
++
++------------------------------------------------------------
++------------------------------------------------------------
++  Function code
++------------------------------------------------------------
++
++Goal Termination-condition (generated by Frama-C kernel from "void_arith.c", lines 11-24) in 'code':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Exit-condition (generated by Frama-C kernel from "void_arith.c", lines 11-24) in 'code':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Check 'ok_add' ("void_arith.c", line 18):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_add' ("void_arith.c", line 19):
++Assume {
++  (* Heap *)
++  Type: (region(b.base) <= 0) /\ linked(Malloc_0).
++  (* Pre-condition *)
++  Have: valid_rw(Malloc_0, shift_sint8(b, 0), 16).
++}
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Check 'ok_sub' ("void_arith.c", line 20):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_sub' ("void_arith.c", line 21):
++Assume {
++  (* Heap *)
++  Type: (region(b.base) <= 0) /\ linked(Malloc_0).
++  (* Pre-condition *)
++  Have: valid_rw(Malloc_0, shift_sint8(b, 0), 16).
++}
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Check 'ok_diff' ("void_arith.c", line 22):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_diff' ("void_arith.c", line 23):
++Assume {
++  (* Heap *)
++  Type: (region(b.base) <= 0) /\ linked(Malloc_0).
++  (* Pre-condition *)
++  Have: valid_rw(Malloc_0, shift_sint8(b, 0), 16).
++}
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Assigns nothing in 'code':
++Prove: true.
++
++------------------------------------------------------------
++------------------------------------------------------------
++  Function code_fun
++------------------------------------------------------------
++
++Goal Termination-condition (generated by Frama-C kernel from "void_arith.c", lines 45-57) in 'code_fun':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Exit-condition (generated by Frama-C kernel from "void_arith.c", lines 45-57) in 'code_fun':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Check 'ok_add' ("void_arith.c", line 51):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_add' ("void_arith.c", line 52):
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Check 'ok_sub' ("void_arith.c", line 53):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_sub' ("void_arith.c", line 54):
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Check 'ok_diff' ("void_arith.c", line 55):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_diff' ("void_arith.c", line 56):
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Assigns nothing in 'code_fun':
++Prove: true.
++
++------------------------------------------------------------
++------------------------------------------------------------
++  Function g
++------------------------------------------------------------
++
++Goal Termination-condition (generated by Frama-C kernel from "void_arith.c", line 84) in 'g':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Exit-condition (generated by Frama-C kernel from "void_arith.c", line 84) in 'g':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++------------------------------------------------------------
++  Function logic
++------------------------------------------------------------
++
++Goal Termination-condition (generated by Frama-C kernel from "void_arith.c", lines 28-38) in 'logic':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Exit-condition (generated by Frama-C kernel from "void_arith.c", lines 28-38) in 'logic':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Check 'ok_add' ("void_arith.c", line 32):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_add' ("void_arith.c", line 33):
++Assume {
++  (* Heap *)
++  Type: (region(b.base) <= 0) /\ linked(Malloc_0).
++  (* Pre-condition *)
++  Have: valid_rw(Malloc_0, shift_sint8(b, 0), 16).
++}
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Check 'ok_sub' ("void_arith.c", line 34):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_sub' ("void_arith.c", line 35):
++Assume {
++  (* Heap *)
++  Type: (region(b.base) <= 0) /\ linked(Malloc_0).
++  (* Pre-condition *)
++  Have: valid_rw(Malloc_0, shift_sint8(b, 0), 16).
++}
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Check 'ok_diff' ("void_arith.c", line 36):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_diff' ("void_arith.c", line 37):
++Assume {
++  (* Heap *)
++  Type: (region(b.base) <= 0) /\ linked(Malloc_0).
++  (* Pre-condition *)
++  Have: valid_rw(Malloc_0, shift_sint8(b, 0), 16).
++}
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Assigns nothing in 'logic':
++Prove: true.
++
++------------------------------------------------------------
++------------------------------------------------------------
++  Function logic_fun
++------------------------------------------------------------
++
++Goal Termination-condition (generated by Frama-C kernel from "void_arith.c", lines 60-68) in 'logic_fun':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Exit-condition (generated by Frama-C kernel from "void_arith.c", lines 60-68) in 'logic_fun':
++Prove: true.
++Prover CFG returns Valid
++
++------------------------------------------------------------
++
++Goal Check 'ok_add' ("void_arith.c", line 62):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_add' ("void_arith.c", line 63):
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Check 'ok_sub' ("void_arith.c", line 64):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_sub' ("void_arith.c", line 65):
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Check 'ok_diff' ("void_arith.c", line 66):
++Prove: true.
++
++------------------------------------------------------------
++
++Goal Check 'ko_diff' ("void_arith.c", line 67):
++Prove: false.
++
++------------------------------------------------------------
++
++Goal Assigns nothing in 'logic_fun':
++Prove: true.
++
++------------------------------------------------------------
+diff --git a/plugins/wp/tests/wp_bytes/void_arith.c b/plugins/wp/tests/wp_bytes/void_arith.c
+new file mode 100644
+index 0000000000..114d6c9477
+--- /dev/null
++++ b/plugins/wp/tests/wp_bytes/void_arith.c
+@@ -0,0 +1,99 @@
++/* run.config*
++   STDOPT:+"-machdep gcc_x86_64"
++   STDOPT:+"-machdep gcc_x86_64 -wp-model typed"
++*/
++
++/* GNU C arithmetic on void * steps by 1 byte (machdep: sizeof_void = 1).
++   Each "ok_" check is true and each "ko_" check is false. */
++
++/*@ requires \valid(b + (0 .. 15));
++    assigns \nothing; */
++void code(char *b)
++{
++  void *p = b + 4;
++  void *q = b + 12;
++  void *r = p + 1;
++  void *s = p - 1;
++  long d = q - p;
++  //@ check ok_add: (char *)r == b + 5;
++  //@ check ko_add: (char *)r == b + 8;
++  //@ check ok_sub: (char *)s == b + 3;
++  //@ check ko_sub: (char *)s == b;
++  //@ check ok_diff: d == 8;
++  //@ check ko_diff: d == 2;
++}
++
++/*@ requires \valid(b + (0 .. 15));
++    assigns \nothing; */
++void logic(char *b)
++{
++  void *p = b + 4;
++  void *q = b + 12;
++  //@ check ok_add: (char *)(p + 1) == b + 5;
++  //@ check ko_add: (char *)(p + 1) == b + 8;
++  //@ check ok_sub: (char *)(p - 1) == b + 3;
++  //@ check ko_sub: (char *)(p - 1) == b;
++  //@ check ok_diff: q - p == 8;
++  //@ check ko_diff: q - p == 2;
++}
++
++/* GNU C also steps function pointers by 1 byte (sizeof of a function
++   type is 1). */
++typedef void fn(void);
++
++/*@ assigns \nothing; */
++void code_fun(fn *f)
++{
++  fn *g = f + 1;
++  fn *h = f - 1;
++  fn *k = (fn *)((char *)f + 3);
++  long d = k - f;
++  //@ check ok_add: (char *)g == (char *)f + 1;
++  //@ check ko_add: (char *)g == (char *)f + 8;
++  //@ check ok_sub: (char *)h == (char *)f - 1;
++  //@ check ko_sub: (char *)h == (char *)f - 8;
++  //@ check ok_diff: d == 3;
++  //@ check ko_diff: d == 0;
++}
++
++/*@ assigns \nothing; */
++void logic_fun(fn *f)
++{
++  //@ check ok_add: (char *)(f + 1) == (char *)f + 1;
++  //@ check ko_add: (char *)(f + 1) == (char *)f + 8;
++  //@ check ok_sub: (char *)(f - 1) == (char *)f - 1;
++  //@ check ko_sub: (char *)(f - 1) == (char *)f - 8;
++  //@ check ok_diff: (fn *)((char *)f + 3) - f == 3;
++  //@ check ko_diff: (fn *)((char *)f + 3) - f == 0;
++}
++
++/* \block_length of a void * counts bytes. A variable, so CIL can't
++   simplify the cast away. */
++char buf8[8];
++
++/*@ assigns \nothing; */
++void blen(void)
++{
++  void *vp = buf8;
++  //@ check ok_blen: \block_length(vp) == 8;
++  //@ check ko_blen: \block_length(vp) == 32;
++}
++
++/* A function's real size is unknown (an x86 "ret" is 1 byte), so a
++   claim that it's at least 8 bytes mustn't be proved. */
++void g(void) {}
++
++/*@ assigns \nothing; */
++void blen_fun(void)
++{
++  char *c = (char *)g;
++  //@ check ko_blen_fun: \block_length(c) >= 8;
++}
++
++/*@ assigns \nothing; */
++void cast_fun(fn *f)
++{
++  void *v = (void *)f;
++  char *c = (char *)v;
++  //@ check ok_cast: c == (char *)f;
++}
+-- 
+2.53.0
+

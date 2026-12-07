@@ -1,4 +1,4 @@
-<!-- DRAFT for David to review; not posted. Proposed title: -->
+<!-- DRAFT for David to review; not posted. See frama-c-upstream.md for where and how to submit. Proposed title: -->
 # WP: `-wp-interactive=batch` reports a Coq proof ending in `Admitted.` as proved
 
 With WP 33.0, Why3 1.8.2, and Coq 8.20.1, a Coq script that ends in

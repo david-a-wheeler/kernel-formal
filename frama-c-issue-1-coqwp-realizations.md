@@ -1,4 +1,4 @@
-<!-- DRAFT for David to review; not posted. Proposed title: -->
+<!-- DRAFT for David to review; not posted. See frama-c-upstream.md for where and how to submit. Proposed title: -->
 # WP: Rocq/Coq realizations of Qed/Cint/Cbits are stale; offer to update them
 
 I'm working on using Frama-C/WP on Linux kernel code, where bit operations

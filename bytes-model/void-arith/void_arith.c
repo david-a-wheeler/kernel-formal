@@ -1,8 +1,4 @@
-/* run.config
-   STDOPT:+"-machdep gcc_x86_64"
-   STDOPT:+"-machdep gcc_x86_64 -wp-model typed"
-*/
-/* run.config_qualif
+/* run.config*
    STDOPT:+"-machdep gcc_x86_64"
    STDOPT:+"-machdep gcc_x86_64 -wp-model typed"
 */

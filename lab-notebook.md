@@ -2783,3 +2783,32 @@ report.
   export (after a dry run), and redoing `install.sh`'s Alt-Ergo version
   fix-up in `.why3.conf`. The switch now matches the backup exactly and
   `check-tools.sh` passes. All proof results above predate the mishap.
+
+### 2026-12-07 about 12:00 to 13:10: Frama-C `master`, and a ready merge request
+
+- Frama-C's contribution route is its GitLab (issues, and merge
+  requests from a fork against `master`); `frama-c-upstream.md` now
+  records what to submit, in what order, and how.
+- I first thought their GitLab refused anonymous clones (403s on
+  clone, API, and raw files). Wrong: our sandbox's proxy refuses every
+  POST (it does so for example.com too), and git fetches by POST. Their
+  only real restriction is that commit and file web pages redirect to
+  an anti-crawler notice. David cloned `master` outside the sandbox
+  into `.tmp/frama-c-master`.
+- `master` (35~dev, 438c6df4c2, 2026-12-04) still has the bug;
+  `object_of` is unchanged and the patch applies as is. The one new
+  caller since 34.0~beta is `\dangling`, built like `\valid`.
+- Full tests on `master`, unpatched and patched (script
+  `.tmp/,tmaster.sh`, 18 minutes): the same results as on 34.0~beta
+  (identical `make default-tests` output with only the `bts_2110.0`
+  order diff, `dune runtest tests` clean, gcc WP tests differing only
+  in the `object_pointer.i` warning).
+- Added `void_arith.c` to `plugins/wp/tests/wp_bytes/` (now using the
+  directory's `run.config*` idiom, 4 lines shorter), with its
+  default-configuration oracles and a Changelog line, as one commit on
+  branch `fix/wp-void-fun-size`. In the oracles every `ok_` check is
+  `true` and every `ko_` check `false` after Qed, in both models; with
+  `master`'s unpatched `ctypes.ml` the test fails. Saved as
+  `bytes-model/void-arith/frama-c-master.patch`. The 33.0 and 34.0~beta
+  commits now use Frama-C's `[wp]` subject prefix too.
+- Not done: `qualif` oracles, which need Frama-C's `wp-cache`.

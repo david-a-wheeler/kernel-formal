@@ -47,7 +47,8 @@ candidates" sections. To build an HTML version, run `make survey`.
   open items). Start with "Conclusions from experiments A and B".
 - [Draft article](linkedin-article.md): a summary for people who aren't
   familiar with formal methods.
-- Draft Frama-C issues (not yet filed):
+- Draft Frama-C issues (not yet filed; see
+  [how and where to submit them](frama-c-upstream.md)):
   [updated Rocq realizations of WP's theories](frama-c-issue-1-coqwp-realizations.md),
   [WP counts `Admitted` proofs as proved](frama-c-issue-2-admitted.md),
   and [WP's Bytes model steps `void *` arithmetic by 4 bytes](frama-c-issue-3-bytes-void-arith.md)
