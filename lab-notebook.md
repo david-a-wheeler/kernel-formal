@@ -2640,3 +2640,16 @@ prover for search, and fall back to the record. Limits noted:
 certificates cover only the exact goal, and checkers are versioned too
 (cvc5 pins its Ethos version), so you may still pin the small checker.
 Added a sentence to the Summary.
+
+### 2026-12-06 19:37 to 19:42: are separation-logic specs harder at all?
+
+David asked whether LLMs' trouble with ownership predicates means specs
+are harder to write for separation-logic tools in general. I don't think
+the evidence shows that: Tran et al. (arXiv 2606.26490) assert SL
+verifiers need many auxiliary specs (34 lines for a 16-line list append,
+§II) but don't compare with a non-SL tool, and WP needed about 1,700
+lines for Contiki's 176-line list module. I softened "exactly what LLMs
+have found hardest" to "where LLMs made most of their mistakes in the
+one study I found", and added my view: SL adds overhead for
+value-oriented code, likely saves work for pointer-heavy code, and LLM
+errors may partly reflect how little VeriFast code they've seen.

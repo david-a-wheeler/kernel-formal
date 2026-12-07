@@ -3378,8 +3378,8 @@ things don't carry over:
   with `PRE`, `POST`, and `SEP` parts) are also separation logic, so I'd
   expect VeriFast or CN specs to move to VST more easily than ACSL ones.
 - **ACSL to separation logic: hard.** You must add ownership and
-  data-structure predicates, which is exactly what LLMs have found
-  hardest. A 2026 study of ten LLMs writing VeriFast specs for 303 C
+  data-structure predicates, which is where LLMs made most of their
+  mistakes in the one study I found. A 2026 study of ten LLMs writing VeriFast specs for 303 C
   functions found "modest verification success (31.4%)", that "most
   errors (94%) come from LLMs' mistakes in the domain-specific knowledge
   of SL verifiers", and that "providing formal contracts" (VeriFast
@@ -3389,6 +3389,27 @@ things don't carry over:
   that; the ownership half it would still have to work out. Note that
   study's best model was Gemini 2.5 Pro; I'd expect newer models to do
   better, but I haven't measured it.
+
+  Does that mean specs are harder to write *at all* for
+  separation-logic tools? I don't think the evidence shows that. The
+  study's authors say SL verifiers "require many complex auxiliary
+  specifications to reason about heap structure" (Abstract), e.g., "34
+  lines of auxiliary specification code compared to 16 lines of program
+  code" for appending to a linked list (§II), but they didn't compare
+  against a non-SL tool on the same code. Ownership is information any
+  tool needs for pointer code; tools without separation logic just get
+  it differently, through explicit facts such as `\valid`,
+  `\separated`, and `assigns`, and that can cost more: WP needed about
+  10 lines of annotations per line of C for Contiki's list module (see
+  [Frama-C](#frama-c)), against about 2 for that VeriFast example,
+  though those are different code and properties, so it's not a direct
+  comparison. My view: for code that mostly computes on values,
+  separation logic adds overhead you wouldn't otherwise pay; for
+  pointer-heavy code, it's probably *less* total work, because a tool
+  can then assume that memory a function doesn't own is unchanged. And
+  "94% of errors were SL-specific knowledge" may say as much about how
+  little VeriFast code LLMs have seen as about the logic itself. I know
+  of no head-to-head measurement.
 - **Separation logic to ACSL: lossy.** You'd replace ownership with
   explicit `\separated` and `assigns` facts, which is workable for
   sequential code but loses what VeriFast says about concurrency.
