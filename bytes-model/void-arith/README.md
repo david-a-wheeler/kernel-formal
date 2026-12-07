@@ -37,3 +37,7 @@ a copy of `.opam/frama/.opam-switch/sources/frama-c.33.0`, and ran
 `dune exec --no-build --root THAT-DIR -- frama-c "$@"`, and set
 `KF_FRAMAC` to it. Results with the patch: 0 bad pairs in both models,
 `oob_read`'s access not proved, and `ihex-void.sh` 98 / 98.
+
+Our proofs still use the stock Frama-C 33.0. For a plan to use this
+fix locally until a release has it, see "Future work: use the issue 3
+fix locally" in [`frama-c-upstream.md`](../../frama-c-upstream.md).

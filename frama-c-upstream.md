@@ -34,6 +34,8 @@ approval; the issue 3 merge request branch is ready; nothing is filed.
    test the recipe and update its "What differs on `master`" part.
 7. Watch the issues and the merge request for replies, and bring them
    to Claude.
+8. Optional, any time: use the issue 3 fix locally until a Frama-C
+   release has it (see "Future work: use the issue 3 fix locally").
 
 If `.tmp/frama-c-master` is ever lost (`.tmp/` isn't in git), recreate
 the branch from the saved patch, in your own terminal:
@@ -221,3 +223,71 @@ employer's lawyers. This is my reading, not legal advice:
     requires.
 - Ask your employer whether you need approval to publish LGPL code at
   all. Many employers have a quicker process for that than for a CLA.
+
+## Future work: use the issue 3 fix locally
+
+Not done yet; this records the plan, why, and hints.
+
+**Why.** The fix can't be in a Frama-C release before 35.0, since it
+targets `master` (35~dev), and that may be a long time away. Until then,
+any proof of code that does `void *` or function pointer arithmetic
+(much of the kernel, including the original `include/linux/ihex.h`) can
+prove false goals on gcc machdeps. Today our proofs avoid it with copies
+that use `char *`, and they run the *stock* Frama-C 33.0 in the opam
+switch; the patched build in `.tmp/frama-c-33.0` was only used to test
+the fix. Frama-C is LGPL-2.1, so running a locally patched copy is fine.
+On 33.0 the patch gave identical results on Frama-C's own tests and on
+all our proofs, apart from the intended fixes (see the issue 3 draft's
+"Testing").
+
+**Plan.**
+
+1. **Pin the switch's Frama-C to a patched source and rebuild it.**
+   Only `frama-c` gets rebuilt: on 2026-12-07 nothing installed
+   depended on it, and this dry run planned exactly "recompile 1
+   package: frama-c 33.0 (pinned)", with no OCaml, Alt-Ergo, or Why3
+   changes:
+
+   ```sh
+   opam pin add --dry-run -y frama-c.33.0 "git+file://$PWD/SRC#main"
+   ```
+
+   Hints:
+   - Give the version (`frama-c.33.0`). Without it opam calls the pin
+     version "0", which conflicts with the switch's invariant (it
+     requires exactly `frama-c = 33.0`).
+   - `git+file://` pins only committed files, so build artifacts and
+     scratch files in the source tree don't matter.
+   - Always run the dry run first and read the plan: installing
+     ocp-indent once downgraded OCaml and Alt-Ergo (lab notebook,
+     "2026-12-07 about 10:00 to 11:10: 34.0~beta test suite, and an opam
+     mishap").
+   - To undo: `opam pin remove frama-c`, which reinstalls stock 33.0.
+   - The build takes about 10 minutes.
+2. **Make it reproducible.** Don't pin to `.tmp/frama-c-33.0`: `.tmp/`
+   isn't in git, and a pin whose source disappears breaks later opam
+   operations. Instead, have `install.sh` (its step 4 creates the
+   switch) recreate the source and pin to it, e.g.:
+   - `opam source frama-c.33.0 --dir=.tmp/frama-c-33.0-patched`;
+   - `git init`, commit, then
+     `git apply bytes-model/void-arith/frama-c-33.0.patch` (or `git am
+     -k`) and commit;
+   - pin to that directory as above, unless it's already pinned.
+3. **Make it detectable.** `frama-c -version` still says "33.0
+   (Arsenic)" after the pin, so add a check to `tools/check-tools.sh`
+   that fails if the bug is present: run the issue's two-function
+   reproducer (`bytes-model/void-arith/repro.c`) with `-machdep
+   gcc_x86_64 -wp -wp-model Bytes`. Stock 33.0 prints "void object"
+   warnings and proves `g`'s false `four` with Qed alone; patched, there
+   are no warnings and `four` isn't proved. Qed alone decides this, so
+   `-wp-prover none` should keep the check to a second or two (verify
+   that).
+4. **Record it.** Say in `README.md` (Tools) and the lab notebook that
+   results from that date on use Frama-C 33.0 plus this patch, and which
+   proofs depend on it (e.g., any proof of the original `void *` code).
+
+**When to undo.** When a Frama-C release includes the fix (or an
+equivalent), move to that release and drop the pin and the patch step.
+If we move to another version first, e.g., 34.0, use the matching patch
+(`frama-c-34.0-beta.patch`, or `frama-c-master.patch` for the code
+change) and rerun the tests.
