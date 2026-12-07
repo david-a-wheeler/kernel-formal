@@ -3035,8 +3035,15 @@ group of assignments), so it shouldn't grow much beyond the solver's
 proof, given scaffolding such as theorems that each bit-blasting
 circuit matches its operation (`set.mm`'s
 [sadadd](https://us.metamath.org/mpeuni/sadadd.html) already does this
-for addition). The [first experiment](#a-first-experiment) hasn't been
-done, so we don't yet know how much scaffolding it takes.
+for addition). Our goals may not need bit-blasting at all: WP's
+`cbits.mlw` declares the bit operations on unbounded integers (e.g.,
+`function land int int : int`), and in all 94 SMT-LIB files Why3
+generated for [our measurements](#our-measurements) of `hex2bin`, they
+reach cvc5 as uninterpreted functions such as
+`(declare-fun land (Int Int) Int)`, constrained by `Cbits`' axioms;
+none uses SMT bit vectors (checked 2026-12-07, WP 33.0, Why3 1.8.2).
+The [first experiment](#a-first-experiment) hasn't been done, so we
+don't yet know how much scaffolding it takes.
 
 #### How Metamath compares
 
