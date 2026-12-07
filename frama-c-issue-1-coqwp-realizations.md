@@ -1,66 +1,83 @@
-<!-- DRAFT for David to review; not posted. See frama-c-upstream.md for where and how to submit. Proposed title: -->
-# WP: Rocq/Coq realizations of Qed/Cint/Cbits are stale; offer to update them
+<!-- DRAFT for David to review; not posted. See frama-c-upstream.md for where and how to submit. Attach frama-c-issue-1-recipe.md. Before posting, fill in the link to our published copy, or drop that sentence. Proposed title: -->
+# WP: the Rocq realizations in `share/coqwp` are stale and don't build, so bit-operation goals can't be proved in Rocq
 
-I'm working on using Frama-C/WP on Linux kernel code, where bit operations
-are everywhere. Some goals need an interactive proof in Rocq (Coq), e.g.,
-`(hi << 4) | lo == hi * 16 + lo` for `0 <= hi, lo < 16`, which Alt-Ergo,
-Z3, CVC5, and WP's own tactics (`-wp-auto`) don't prove with WP 33.0.
+## The problem
 
-In the Rocq goals WP generates, `land`, `lor`, `lsl`, etc. are abstract
-`Parameter`s constrained by `Cbits`' axioms. Those axioms don't determine
-the operations (e.g., there's no bit extensionality), so goals like the
-one above aren't provable in Rocq either.
+Some WP goals need an interactive proof in Rocq (Coq). On Linux kernel
+code, where bit operations are everywhere, I hit goals like
+`(hi << 4) | lo == hi * 16 + lo` for `0 <= hi, lo < 16`, which
+Alt-Ergo, Z3, CVC5, and `-wp-auto` don't prove (WP 33.0).
 
-`plugins/wp/share/coqwp/` used to supply realizations (real definitions,
-with WP's axioms proved), but as far as I can tell nothing uses them now,
-and they no longer build: they predate current Coq (e.g., `omega`), and
-WP's theories have changed since (statements added, reworded, or moved,
-e.g., the bit operations moved from `Cint` to `Cbits`). The files are
-identical in 33.0 and 34.0~beta.
+They can't be proved in Rocq either. In the Rocq goals WP generates,
+`land`, `lor`, `lsl`, etc. are abstract `Parameter`s constrained by
+`Cbits`' axioms, and those axioms don't determine the operations
+(e.g., there's no bit extensionality). A realization would fix that:
+it defines each operation and proves each axiom, so goals can use the
+real definitions (and Rocq can compute with them).
 
-I've updated them (realizing the `Qed`, `Cint`, and `Cbits` theories of
-WP 33.0, with Why3 1.8.2 and Coq 8.20.1), plus a small Why3 driver and
-`prover_modifiers` config so WP's Coq goals `Require` them. With that, a
-small test goal (`(x ^ 255) == 255 - x` for `x <= 255`) proves through
-`-wp-interactive=batch`, and `Print Assumptions` reports no axioms.
+`plugins/wp/share/coqwp/` has such realizations, but they're stale:
 
-I've since used them to fully prove two Linux kernel functions with WP:
+- They don't compile with current Coq (e.g., they use `omega`, and
+  standard library names that have since been removed).
+- Their statements don't match WP's current theories, which have
+  gained, reworded, and moved statements since (e.g., the bit
+  operations moved from `Cint` to `Cbits`, and `lnot x` is now
+  `-x - 1`).
+- 21 of the files are old copies of Why3's own Coq library, which
+  shadow the versions Why3 installs and maintains.
+- Nothing in the build refers to the directory, so as far as I can
+  tell nothing uses it.
+
+The directory is identical in 33.0, 34.0~beta, and `master`
+(438c6df4c2).
+
+## The fix
+
+I've updated them for WP 33.0 (Why3 1.8.2, Coq 8.20.1). The result is
+complete: nothing is `Admitted`, and `Print Assumptions` on every
+lemma shows only Coq's functional extensionality, `sig_forall_dec`
+(from Coq's reals), and `Parameter`s naming the unspecified results of
+out-of-range shifts. That's also a machine check that WP's bit axioms
+are consistent; I don't see anything checking them now (`master`'s
+`cbits.mlw` has 119 axioms).
+
+With them I've fully proved two Linux kernel functions with WP:
 `hex2bin` (and `hex_to_bin`; 97 of 97 goals) and `int_sqrt` (50 of 50).
-The SMT solvers and `-wp-auto` handle all but 5 goals; those 5 are small
-bit facts, including the one above, that Rocq proves by computing every
-case (e.g., all 256 values of a `u8`). That only works because the
-realized `land`, `lor`, `lsl`, and `lsr` are real definitions that Rocq
-can evaluate. `Print Assumptions` on each of the 5 shows only the
-realization's base axioms listed below.
+The SMT solvers and `-wp-auto` handle all but 5 goals; those 5 are
+small bit facts, including the one above, that Rocq proves by
+computing every case (e.g., all 256 values of a `u8`).
 
-It's a patch series against `plugins/wp/share/coqwp/`:
+Most of the update is mechanical. The attached recipe
+(`frama-c-issue-1-recipe.md`) describes every step in enough detail to
+carry out without our files:
 
-1. remove the 21 stale copies of Why3's own Coq library (`BuiltIn.v`,
-   `int/`, `real/`, ...), which shadow Why3's maintained versions;
-2. port to Coq 8.20 (proof scripts and library names only);
-3. re-sync with WP's current statements (`why3 realize`) and add the
-   driver;
-4. a README on building and using them;
-5. proofs of the 88 statements that were new, reworded, or whose old
-   proofs no longer worked.
+1. Delete the 21 copies of Why3's library (2,275 lines, all
+   deletions).
+2. Port the seven remaining integer and bit files to Coq 8.20: about
+   310 lines, mostly renames (250 of them `omega` to `lia`).
+3. Add a 3-line Why3 driver declaring the theories realized.
+4. Merge WP's current statements in with `why3 realize`, restore the
+   helper lemmas it sets aside, and mark what's left unproved (88
+   statements at 33.0).
+5. Prove those: 73 fall to a handful of standard proof patterns; the
+   recipe gives the key step for each of the other 15.
+6. Check with `Print Assumptions`.
+7. Use them from WP with `-wp-why3-extra-config`.
 
-Status: complete for WP 33.0: nothing is `Admitted`, and `Print
-Assumptions` on every lemma shows only Coq's standard axioms (functional
-extensionality, and `sig_forall_dec` from the reals) plus `Parameter`s
-naming the unspecified results of out-of-range shifts. I'd also update
-it for 34 (which drops `qed.mlw` and adds mask axioms to `cbits.mlw`)
-before a merge request.
+`master`'s theories differ from 33.0's (`Qed` is gone, there's a new
+`Cdiv`, and `Cbits` has 10 new mask axioms); the recipe ends with what
+to expect there. I haven't carried it out on `master` yet.
 
-Questions:
+Our complete 33.0 version is available under the LGPL-2.1, like the
+original files, at LINK.
 
-- Are you interested in this? A side benefit: checked realizations are a
-  machine check that WP's bit axioms are consistent (in 34.0~beta,
-  `cbits.mlw` has 119 axioms; I don't see anything checking them now).
+## Questions
+
+- Are you interested in this? Would you rather do the update yourselves
+  from the recipe, or have me do it for `master` and send it?
 - Would you rather WP enable the realizations itself when using Coq,
   instead of users passing `-wp-why3-extra-config`?
 - Is removing the copies of Why3's library OK, or do you need them?
-- Provenance: an AI system (Anthropic's Claude) wrote most of the proofs,
-  under my direction and review. Your CLA asks contributors to contact
-  you first if they don't own the copyright in part of a contribution;
-  since the copyright status of AI-generated material is unsettled, I'm
-  raising it now. How would you like to handle that?
+
+An AI system (Anthropic's Claude) did most of this work, including
+writing the proofs and the recipe, under my direction and review.

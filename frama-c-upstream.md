@@ -27,8 +27,11 @@ approval; the issue 3 merge request branch is ready; nothing is filed.
    file the issue, fork, push, open the merge request).
 5. Ask Claude to recheck issue 2 on 34.0~beta, then file it (see
    "Issues 2 and 1").
-6. Decide on the CLA and AI provenance questions (see "CLA"), then file
-   issue 1 as a discussion issue.
+6. Issue 1: decide where to publish our realization (or drop the
+   LINK sentence), fill in the link, and file it with
+   `frama-c-issue-1-recipe.md` attached (see "Issues 2 and 1").
+   Optionally, first have Claude carry out the recipe on `master`, to
+   test the recipe and update its "What differs on `master`" part.
 7. Watch the issues and the merge request for replies, and bring them
    to Claude.
 
@@ -80,10 +83,9 @@ archive). See `CONTRIBUTING.md` in the Frama-C source.
    shows them we test carefully before they see the bigger requests.
 2. Issue 2 (`Admitted` counted as proved): a small bug report with no
    patch.
-3. Issue 1 (Rocq realizations): a large contribution, so
-   `CONTRIBUTING.md` asks us to open an issue and discuss it before a
-   merge request. It also raises the CLA and AI provenance question,
-   which we should settle before sending them a lot of code.
+3. Issue 1 (Rocq realizations): a report of stale, unbuildable files,
+   with a text recipe for the fix instead of code. A large change, so
+   `CONTRIBUTING.md` asks us to discuss it in an issue first anyway.
 
 ## Issue 3: the issue, then a merge request
 
@@ -157,9 +159,12 @@ can rebase the branch and rerun the tests.
 Issue 2: file it as is, with no attachments, after rechecking it on
 34.0~beta (34 redesigned WP's Why3 drivers, so the result may differ).
 
-Issue 1: file it as a discussion issue, with no code attached. Before
-filing, check that the numbers still hold; it lists the realization's
-status and asks four questions, including the CLA one.
+Issue 1: file it as an issue (the problem first, then the fix), with
+the text recipe `frama-c-issue-1-recipe.md` attached and no code. The
+recipe describes every change in enough detail for a developer or an
+AI system to carry it out, so Frama-C doesn't need our files. The
+issue links to our complete LGPL-2.1 copy; that needs a public home
+first (or drop that sentence).
 
 ## CLA
 
@@ -173,7 +178,9 @@ status and asks four questions, including the CLA one.
   the issue says so and offers to sign if they disagree. Dropping the
   comment would make the claim stronger, but the comment helps the
   reviewer, so I'd keep it.
-- Issue 1's realizations aren't trivial, so they'd need a CLA.
+- Issue 1's realizations aren't trivial, so contributing them would
+  need a CLA. See "Avoiding a CLA".
+- Issue 2 is a bug report with no code, so it doesn't involve the CLA.
 - If you sign, decide whether you sign for yourself or for your employer
   (the CLA's "Entity" covers contributions made as part of your job).
 - AI provenance: Claude wrote most of the patch, test, and proofs. The
@@ -181,3 +188,37 @@ status and asks four questions, including the CLA one.
   copyright status of AI-generated material is unsettled. Issues 1 and
   3 disclose this, and the commit has a `Co-Authored-By` trailer. Keep
   or remove these as you see fit, but I recommend disclosing.
+
+## Avoiding a CLA
+
+David wants to avoid signing a CLA, since that means asking his
+employer's lawyers. This is my reading, not legal advice:
+
+- Issue 3: if Frama-C accepts it as trivial, no CLA. If they don't, the
+  fallback is to withdraw the merge request and let them write their
+  own fix from the issue's description (5 lines; they'd likely do it
+  their own way anyway).
+- Issue 2: no code, no CLA.
+- Issue 1: the CLA covers what you "Submit" to them, including through
+  their issue tracker, unless you mark it "Not a Contribution". So
+  don't attach or paste the realizations. Instead:
+  - Publish them ourselves. They're modified versions of Frama-C's
+    files, which are LGPL-2.1 (each file's header says so), and the
+    LGPL lets us distribute modified versions under the LGPL. They
+    already work outside Frama-C: users enable them with
+    `-wp-why3-extra-config`.
+  - File issue 1 as a report: the shipped realizations are stale and
+    don't build, and here's where to find working ones under the
+    LGPL-2.1. If Frama-C wants them in their tree, they'd decide how,
+    e.g., by asking for a CLA then, or by doing the work themselves.
+  - Give them a text recipe instead of code
+    (`frama-c-issue-1-recipe.md`): what to delete, rename, run, and
+    prove, with the key step of each hand proof. The issue 1 draft now
+    does this. Writing down facts and methods is far from handing over
+    code, but whether a detailed recipe counts as a "Contribution" is
+    a question for them (or your lawyers), not me.
+  - Its link to the published copy needs a public home for
+    `contrib/frama-c/plugins/wp/share/coqwp/`, e.g., this repository
+    once you publish it.
+- Ask your employer whether you need approval to publish LGPL code at
+  all. Many employers have a quicker process for that than for a CLA.

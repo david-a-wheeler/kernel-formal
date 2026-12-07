@@ -2812,3 +2812,12 @@ report.
   `bytes-model/void-arith/frama-c-master.patch`. The 33.0 and 34.0~beta
   commits now use Frama-C's `[wp]` subject prefix too.
 - Not done: `qualif` oracles, which need Frama-C's `wp-cache`.
+
+### 2026-12-07 evening: set.mm's verifiers, counted precisely
+
+Earlier I wrote that Metamath's CI runs five verifiers. That's true but
+incomplete; it runs six:
+checkmm, metamath.exe, smetamath-rs, metamath-knife, mmj2, and
+mmverify.py. I'd counted only jobs named "Verify using ...", and
+mmverify.py's are named "Verify set.mm using ...". Updated in
+`formal-methods-tools.md`, which now also describes metamath-knife.

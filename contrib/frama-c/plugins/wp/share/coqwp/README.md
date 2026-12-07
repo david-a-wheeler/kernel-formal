@@ -14,8 +14,7 @@ import real definitions, and a checked proof of the realization is also a
 machine check that WP's axioms are consistent with C semantics.
 
 Status: realizes the theories of Frama-C 33.0 with Why3 1.8.2 and Coq
-8.20.1. Statements marked `STUB` still end in `Admitted` and must be
-proved before anyone relies on these files.
+8.20.1. It's complete: nothing is `Admitted`.
 
 ## Files
 

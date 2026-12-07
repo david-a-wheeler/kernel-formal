@@ -102,8 +102,10 @@ checked.
   checkers [Ethos](#ethos), [Logos](#logos), [Carcara](#carcara), and
   [proof assistants](#reconstruction-in-proof-assistants);
   [summary](#format-support-summary)),
-  [our measurements](#our-measurements), [sizes](#certificate-sizes)
+  [our measurements](#our-measurements), [sizes](#certificate-sizes),
+  [compiling proofs for small, fast checkers](#compiling-proofs-for-small-fast-checkers)
 - [Maintaining proofs](#maintaining-proofs):
+  [why keep proof records](#why-keep-proof-records),
   [kinds of information](#kinds-of-proof-information),
   [result caches](#result-caches),
   [sessions and scripts](#proof-sessions-and-scripts), [hints](#hints),
@@ -200,6 +202,10 @@ evidence.
   many projects would accept specs in their main repository but not
   proof aids or generated records; see [what goes in the main
   repository](#what-goes-in-the-main-repository).
+  Keep proof records for two reasons: so a separate tool can recheck
+  each proof, and so re-proving is fast, both for unchanged goals and
+  for goals that changed a little; see [why keep proof
+  records](#why-keep-proof-records).
   Proof maintenance, not first proof, is likely the main long-term cost:
   a kernel scheduler study found small code changes cheap to re-prove but
   algorithmic changes took months (see [Frama-C](#frama-c)).
@@ -2366,7 +2372,8 @@ A proof is only as trustworthy as the tools that produced it, the specs
 it proves, and the assumptions it makes. This section covers how tools
 fail and how to recheck their proofs independently, including with
 proof certificates. For keeping proofs working as code changes, see
-[Maintaining proofs](#maintaining-proofs).
+[Maintaining proofs](#maintaining-proofs); for which records serve
+which purpose, see [why keep proof records](#why-keep-proof-records).
 
 ### Tool bugs and how to counter them
 
@@ -2490,8 +2497,9 @@ occur at the interface between verified and other components" (EuroSys
     affected both. Lean's `lake comparator --paranoid` runs several
     independently written kernels (see [Lean](#lean));
   - fully independent checkers. Metamath's main database is checked in
-    CI by five verifiers (in C, C++, Rust (two), and Java; its "Verify
-    using" jobs),
+    CI by six verifiers: checkmm (C++), metamath.exe (C), smetamath-rs
+    and metamath-knife (Rust), mmj2 (Java), and mmverify.py (Python)
+    (its jobs whose names start with "Verify"),
     because "using multiple verifiers counters the risk that a verifier
     might have a defect in its implementation"; they're "written by
     different people in different languages", so all of them would have
@@ -2527,9 +2535,11 @@ occur at the interface between verified and other components" (EuroSys
 
 A proof certificate records every reasoning step of a solver's proof in a
 documented format, so a much simpler, separate *checker* can confirm it
-without trusting (or even running) the solver. The terminology varies:
-"proof certificate", "proof object", "proof log", and "proof trace" all
-appear.
+without trusting (or even running) the solver. That's purpose 1 in
+[why keep proof records](#why-keep-proof-records); certificates help
+speed only for the exact same goal, and then mostly for hard goals. The
+terminology varies: "proof certificate", "proof object", "proof log",
+and "proof trace" all appear.
 
 #### CPC
 
@@ -2745,6 +2755,139 @@ ranges, from our data and published reports:
   ([arXiv 2301.09757](https://arxiv.org/abs/2301.09757)). These are
   extreme math problems, not typical program goals.
 
+### Compiling proofs for small, fast checkers
+
+Finding a proof and checking it are different jobs, and they don't need
+the same tool. Search is slow and complicated, so a prover is big and
+changes often; checking a fully detailed proof can be fast and simple.
+So it's worth spending extra effort once, after a proof is found, to
+*compile* it into a form that a very small checker can verify in
+milliseconds. The checker is then small enough to read, and to verify
+itself, so it's easy to trust. This is the de Bruijn criterion:
+Barendregt and Wiedijk, "The challenge of computer mathematics" (Phil.
+Trans. R. Soc. A 363, 2005,
+[DOI](https://doi.org/10.1098/rsta.2005.1650)), p. 2362, say that "the
+verifying program can be small" even when a proof is megabytes, and that
+a system "satisfying the possibility of independent checking by a small
+program is said to satisfy the de Bruijn criterion".
+
+This already works for SAT. A solver writes a [DRAT](#drat-and-lrat)
+proof, which takes search to check; `drat-trim` turns it into LRAT,
+which adds hints that make checking fast and simple; and
+[cake_lpr](#drat-and-lrat), whose correctness guarantees extend to its
+machine code, checks the result. The cost is size: one 2022 SAT
+Competition proof was 21 GB as DRAT and 70 GB as LRAT (see
+[sizes](#certificate-sizes)).
+
+For SMT there are several partial routes:
+
+- **Fine-grained [CPC](#cpc)** (cvc5's `--proof-granularity=dsl-rewrite`)
+  checked by [Ethos](#ethos), or by the verified [Logos](#logos). This is
+  what we measured: 0.03 to 0.17 s per goal, but mostly Ethos reloading
+  the CPC rule definitions for each file (see [our
+  measurements](#our-measurements)), so checking many goals in one run
+  should be much faster per goal. Ethos isn't small, though: GitHub
+  counts about 950 KB of C++ in [its
+  repository](https://github.com/cvc5/ethos) (the repository's language
+  statistics, 2026-12-07). Logos runs in Lean.
+- **Lambdapi** (<https://github.com/Deducteam/lambdapi>, CeCILL 2.1), a
+  checker for the λΠ-calculus modulo rewriting (the Dedukti logical
+  framework). Coltellacci, Dowek, and Merz (below, §1, p. 1) call it "an
+  assembly language for proof assistants, enabling mechanical
+  conversions of proofs between different systems", and several projects compile into it (its
+  README's "Some users" section lists them):
+  - Coltellacci, Dowek, and Merz, "Reconstruction of SMT proofs with
+    Lambdapi" (SMT 2024, [CEUR](https://ceur-ws.org/Vol-3725/paper8.pdf)),
+    "present an extension of Carcara for translating the Alethe proof
+    into Lambdapi" (§1, p. 1), using [Carcara](#carcara)'s elaboration,
+    which "transforms coarse-grained steps into more fine-grained ones".
+    It's work in progress: §5 (PDF p. 9) says it "is not able to
+    reconstruct larger samples (up to 70k steps)" yet. It also shows the
+    value of checking: some proofs "had become incorrect after
+    elaboration by Carcara", which "revealed multiple bugs in the
+    Carcara checker and proof elaborator that have since been
+    corrected".
+  - Coltellacci and Merz, "Checking Linear Integer Arithmetic Proofs in
+    Lambdapi" (FroCoS 2025,
+    [DOI](https://doi.org/10.1007/978-3-032-04167-8_20), open access)
+    extend that work, which "was limited to SMT theories without
+    arithmetic", to "SMT proofs involving linear integer arithmetic"
+    (abstract).
+  - Garchery, "A Framework for Proof-carrying Logical Transformations"
+    (PxTP 2021, [DOI](https://dx.doi.org/10.4204/EPTCS.336.2);
+    [arXiv 2107.02352](https://arxiv.org/abs/2107.02352)), has
+    [Why3](#why3)'s transformations "produce certificates that are
+    checked by a third-party tool" (abstract); one of its two checkers
+    uses Lambdapi (§5.3). That matters because "Logical transformations
+    are often part of the trusted base of such tools" (abstract), and in
+    Why3 they add up "to a total of more than 17 000 lines of OCaml
+    code" (§1, p. 1). A solver certificate covers only the goal the
+    solver saw.
+- **[Reconstruction in proof assistants](#reconstruction-in-proof-assistants)**
+  gives a small trusted kernel, but replay takes seconds, not
+  milliseconds.
+
+**Metamath** is the extreme of this design. Carneiro, "Metamath Zero:
+The Cartesian Theorem Prover" ([arXiv
+1910.10703](https://arxiv.org/abs/1910.10703), 2019, revised 2020),
+explains:
+
+- Metamath "has only ... the hypothesis rule, and the application of a
+  theorem after (direct) admissible substitution" (§2.3, p. 13). That's
+  why it's "straightforward to implement (which explains why there are
+  17 known Metamath verifiers written in almost as many languages)", and
+  substitution "is effectively string interpolation in the sense of
+  printf, which can be done very efficiently" (§2.1, p. 7). See also
+  `set.mm`'s use of several verifiers under [tool
+  bugs](#tool-bugs-and-how-to-counter-them).
+- Ordinary Metamath verifiers are fast too.
+  [metamath-knife](https://github.com/metamath/metamath-knife) (Rust;
+  MIT OR Apache-2.0), a fork of Stefan O'Rear's smetamath-rs, says "over
+  28,000 proofs can be proved in less than a second" (README; it
+  doesn't say on what hardware). `set.mm`'s CI checks every change with
+  six verifiers: checkmm (C++), metamath.exe (C), smetamath-rs (Rust),
+  metamath-knife, mmj2 (Java), and mmverify.py (Python) ([workflow
+  file](https://github.com/metamath/set.mm/blob/develop/.github/workflows/verifiers.yml),
+  the jobs' `name:` lines, rechecked 2026-12-07). So a translation into ordinary Metamath
+  could be checked by several independent programs, not just one.
+- Metamath Zero (MM0) pushes further. "The set.mm Metamath library of
+  theorems in ZFC contains over 34000 proofs, and MM0 can check a
+  translation of it in 195 ± 5 ms" (§1.2, p. 4; measured on an "Intel i7
+  3.9 GHz, single thread", §3, p. 16).
+- MM0 is meant as an interchange format: it "doesn't prescribe any
+  particular axioms or semantics. This makes it well suited for
+  translations to and from other" proof languages (§5, p. 24).
+- [Its repository](https://github.com/digama0/mm0) (CC0) says its
+  reference verifier, `mm0-c`, "is under 3,000 lines of C". Its goal is
+  a proof "that an MM0 verifier is correct, down to the x86 instructions
+  it executes". It isn't there yet: the README lists `verifier.mm0` as
+  "The goal theorem" and says `verifier.mm1` "will be the proof".
+
+I found no translator from SMT proofs into Metamath or MM0. I think one
+is feasible, but it needs three things:
+
+1. **A database for the goals' logic:** the integers and bit operations
+   WP and Why3 use, with their definitions. Metamath's `set.mm` builds
+   integers from ZFC; a smaller custom database might keep proofs
+   shorter.
+2. **A translator** that expands each certificate step into primitive
+   steps. Big steps, such as a linear arithmetic lemma or a fact about a
+   64-bit constant, can expand into many, so proofs grow; the translator
+   doesn't need to be trusted, since the checker checks its output.
+3. **A trustworthy statement translation.** The checker proves whatever
+   statement it's given, so the step from the original goal to that
+   statement must be simple enough to review (or itself checked).
+   Carneiro makes the same point for MM0: "The trusted components in
+   this architecture are the verifier, and the .mm0 file containing the
+   statements of the theorems" (§1.4, p. 5). The same applies to the front
+   end: a checked solver proof covers the goal, not WP's generation of
+   that goal from the C code.
+
+In terms of [why keep proof records](#why-keep-proof-records), a
+compiled proof serves purpose 1 best, and case 2a: rechecking it in
+milliseconds is far cheaper than re-solving. It doesn't help with
+changed goals (2b); you recompile after the solver re-finds the proof.
+
 ## Maintaining proofs
 
 Code changes, so proofs must be rechecked and repaired, and that's
@@ -2752,6 +2895,43 @@ likely the main long-term cost. This section covers the records tools
 keep so you don't redo work, and how to keep proofs with the code.
 Several of these records also matter for trust; see
 [Trusting proofs](#trusting-proofs).
+
+### Why keep proof records
+
+A prover's verdict ("valid") is the least you can keep. Keeping more
+detail about each proof serves two different purposes, and the second
+has two cases:
+
+1. **Independent checking.** A record detailed enough for a different,
+   simpler tool to recheck the proof means a bug in the prover that
+   found it can't silently give you a false "proved" (see [tool bugs
+   and how to counter them](#tool-bugs-and-how-to-counter-them)).
+2. **Faster re-proving.**
+   - (a) **The same goal again,** e.g., in CI after an unrelated change:
+     skip the search, or replay only the step that worked.
+   - (b) **A changed but similar goal,** because the code, the spec, or
+     a tool changed: start the search from what worked last time,
+     instead of from scratch.
+
+The records differ in which of these they serve:
+
+| Record | 1. Independent check | 2a. Same goal | 2b. Changed goal |
+| ------ | -------------------- | ------------- | ---------------- |
+| [Result cache](#result-caches) | no; you trust whoever wrote it | yes; no prover runs | no; any change is a miss |
+| [Session](#proof-sessions-and-scripts) (e.g., Why3's) | no; replay reruns the provers | yes; reruns only what worked | yes; Why3 reattaches proofs to goals that moved or changed slightly |
+| [Hints](#hints) (unsat cores, Alt-Ergo's `.used`) | no | yes; smaller problems | often; still valid if only unrelated hypotheses changed |
+| [Certificate](#proof-certificates) | yes; a small checker, no prover | sometimes; checking was 98 times faster than solving for our hardest goal, but no faster for a typical one ([measurements](#our-measurements)) | no; it covers only the exact goal |
+| [Compiled proof](#compiling-proofs-for-small-fast-checkers) (e.g., LRAT, or a solver proof turned into Lambdapi or Metamath) | yes; a very small checker | yes; milliseconds | no; recompile after re-solving |
+| Proof-assistant script ([Rocq](#rocq), [Lean](#lean), or a [reconstructed](#reconstruction-in-proof-assistants) solver proof) | yes; the kernel rechecks it | yes, with [build files](#proof-assistant-build-files) | often; small changes may need only small repairs |
+
+No single record does everything. A certificate gives you independence
+but doesn't help when the goal changes; a cache is fast but proves
+nothing. So I think you want a cheap speed record (a cache, session,
+or hints) for everyday CI and a checkable record (a certificate or
+proof-assistant script) for assurance. They also interact: a certificate
+lets you upgrade provers without losing proofs (see [record what the
+prover did](#what-goes-in-the-main-repository)), and hints help a new
+prover version re-find a proof that the old one found.
 
 ### Kinds of proof information
 
@@ -2788,7 +2968,9 @@ needed "about 1700 lines of annotations" (all kinds mixed) for "about
 ### Result caches
 
 A result cache maps a hash of each proof goal to the outcome, so an
-unchanged goal isn't sent to a prover again:
+unchanged goal isn't sent to a prover again (case 2a in [why keep proof
+records](#why-keep-proof-records); it doesn't help with changed goals or
+independent checking):
 
 - **[Frama-C](#frama-c)/WP** has a built-in cache (`-wp-cache` with modes
   `none`, `update` (the default), `replay`, `rebuild`, `offline`, and
@@ -2821,8 +3003,9 @@ speed, not assurance.
 
 ### Proof sessions and scripts
 
-These record *how* each goal was proved, so it can be replayed (and
-re-found when the code changes slightly):
+These record *how* each goal was proved, so it can be replayed (case
+2a in [why keep proof records](#why-keep-proof-records)) and re-found
+when the code changes slightly (case 2b):
 
 - **[Why3](#why3) sessions** (`why3session.xml` plus a shapes file): the
   transformations and provers used for each goal, with limits and
@@ -2843,7 +3026,8 @@ re-found when the code changes slightly):
 ### Hints
 
 Hints don't prove anything by themselves, but they make re-proving fast
-and robust:
+and robust, both for the same goal and for changed ones (cases 2a and
+2b in [why keep proof records](#why-keep-proof-records)):
 
 - **Unsat cores:** the subset of hypotheses a solver actually needed. If
   you keep the core, a later run can give the solver only those, which is
@@ -3003,7 +3187,8 @@ were needed when "the core algorithm does change", p. 213; see
   that found it: [proof certificates](#proof-certificates) (checked by
   a small checker), proofs replayed into a proof assistant
   ([reconstruction](#reconstruction-in-proof-assistants)), or at least
-  [hints](#hints) that make re-finding the proof easy. Then you can use
+  [hints](#hints) that make re-finding the proof easy (see [why keep
+  proof records](#why-keep-proof-records)). Then you can use
   the newest prover to search, and fall back to the recorded proof when
   it fails on a goal an older one proved. Two limits: a certificate only
   covers the exact goal it was made for, so code changes still need
@@ -3755,6 +3940,12 @@ Smaller experiments, each a few hours or less:
 - **Replay those certificates in Lean** with lean-smt (see
   [reconstruction](#reconstruction-in-proof-assistants)), and measure how
   many replay and how long it takes.
+- **Make checking fast and small** (see [compiling proofs for small,
+  fast checkers](#compiling-proofs-for-small-fast-checkers)): check all
+  of a function's CPC certificates in one [Ethos](#ethos) run to measure
+  the real per-goal cost; try Carcara's Lambdapi output on the goals it
+  supports; and scope a prototype that turns a few of `hex2bin()`'s
+  certificates into Metamath Zero proofs.
 - **Try Creusot with only OSS solvers** (see the [Rust license
   check](#top-candidates-for-rust)).
 - **Search for existing curl proofs,** as we did for
