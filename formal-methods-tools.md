@@ -2883,7 +2883,7 @@ is feasible, but it needs three things:
    WP and Why3 use, with their definitions. Metamath's `set.mm` builds
    integers from ZFC; a smaller custom database might keep proofs
    shorter. `set.mm` already has a start on bits (see
-   [below](#what-set-mm-has-for-bits)).
+   [below](#what-setmm-has-for-bits)).
 2. **A translator** that turns each certificate step into Metamath
    steps: primitive ones, or uses of theorems proved for that rule (see
    [below](#metamath-as-a-target-for-prover-rules)). Big steps, such as
@@ -2921,13 +2921,13 @@ for decimal arithmetic), so such proofs get bigger, though they still
 check quickly. And nobody has built the translator, or the theorems
 that justify each certificate rule.
 
-<a id="what-set-mm-has-for-bits"></a>
-What `set.mm` has for bits: section 6.1.6, "Bit sequences" (Metamath
-Proof Explorer, [first](https://us.metamath.org/mpeuni/mmtheorems167.html)
-and [second](https://us.metamath.org/mpeuni/mmtheorems168.html) pages,
-checked 2026-12-07), contributed by Mario Carneiro in September 2016.
-It represents an integer by its set of 1 bits:
-[df-bits](https://us.metamath.org/mpeuni/df-bits.html) says "The
+#### What `set.mm` has for bits
+
+`set.mm` has a section "Bit sequences" (checked 2026-12-07),
+contributed by Mario Carneiro in September 2016. To browse it, start at its first
+definition, [df-bits](https://us.metamath.org/mpeuni/df-bits.html), in
+the Metamath Proof Explorer, and follow the "Next" links. It
+represents an integer by its set of 1 bits: df-bits says "The
 expression 𝑀 ∈ (bits‘𝑁) means that the 𝑀-th bit of 𝑁 is 1". It proves:
 
 - [bitsf1o](https://us.metamath.org/mpeuni/bitsf1o.html): bits is a
@@ -2949,6 +2949,8 @@ should be easy to add: on bit sets they're intersection, union, and
 symmetric difference, and `bitsf1o` and `bitscmp` turn the results
 back into integers (with negative numbers having cofinite bit sets).
 
+#### A first experiment
+
 A first experiment could be small: translate, by hand or with AI help,
 the CPC certificate for one small linear-arithmetic goal from
 `hex2bin` into a Metamath proof using `set.mm`, then measure its size
@@ -2964,7 +2966,7 @@ certificate step to one or a few uses of an already-proved theorem,
 instead of expanding it down to the axioms. That's how Metamath is
 meant to be used. Megill and Wheeler, *Metamath: A Computer Language
 for Mathematical Proofs* (2019, CC0,
-[PDF](https://us.metamath.org/downloads/metamath.pdf)), §1.1.3, p. 15,
+[PDF](https://us.metamath.org/downloads/metamath.pdf)), §1.1.3 "An Impossible Dream?", p. 15,
 reply to the idea that formal proofs must be broken down "into
 individual primitive steps that make direct reference to the axioms":
 "This is not necessary. There is no reason not to make use of
@@ -2972,7 +2974,7 @@ previously proved theorems rather than proving them over and over."
 
 `set.mm` has much of the base: integers, decimal numerals
 ([df-dec](https://us.metamath.org/mpeuni/df-dec.html), "used to build
-up 'decimal integers'"), the bit theorems [above](#what-set-mm-has-for-bits),
+up 'decimal integers'"), the bit theorems [above](#what-setmm-has-for-bits),
 and words: [df-word](https://us.metamath.org/mpeuni/df-word.html)
 defines "a finite sequence of symbols from a set (alphabet) 𝑆". Words
 over {0, 1} of length 𝑛 are a natural model of SMT-LIB's fixed-width
@@ -2997,7 +2999,7 @@ bit vectors. The library would still need:
 
 The risks: certificate formats change (CPC is still evolving), some
 steps (e.g., bit-blasting) may expand into very large proofs, and the
-[first experiment](#what-set-mm-has-for-bits) hasn't been done, so we
+[first experiment](#a-first-experiment) hasn't been done, so we
 don't know the expansion yet.
 
 #### How Metamath compares
