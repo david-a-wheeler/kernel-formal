@@ -5,7 +5,7 @@
 # depends on the tools, not just on file timestamps. The recipes are POSIX
 # sh and make; the generated $(COQWP)/Makefile.coq needs GNU make.
 .PHONY: all check-tools realization memchr toolcheck spec-tests hex2bin \
-  int_sqrt baseline fresh-check upstream-check clean-rocq article survey help
+  int_sqrt baseline fresh-check upstream-check clean-rocq survey help
 
 all: check-tools memchr toolcheck spec-tests hex2bin int_sqrt
 
@@ -20,7 +20,7 @@ help:
 	@echo "make int_sqrt     prove int_sqrt (experiment B)"
 	@echo "make baseline     automatic-only baselines for A and B (slow, ~1 hour)"
 	@echo "make fresh-check  clone the last commit into ,fresh/ and run make all there"
-	@echo "make article      convert linkedin-article.md to HTML with pandoc"
+#	@echo "make article      convert linkedin-article.md to HTML with pandoc"
 	@echo "make survey       convert formal-methods-tools.md to HTML with pandoc"
 	@echo "make upstream-check  check contrib/frama-c applies to Frama-C as a patch series"
 
@@ -78,14 +78,15 @@ fresh-check:
 	  s=$$?; grep -E '^(check-tools|OK|MISMATCH|spec-test|proof-times|[a-z0-9_]+): ' ,make-all.log; \
 	  grep -E 'Proved goals' ,make-all.log; exit $$s
 
+# Obsolete: the article now lives in Google Docs (see linkedin-article.md).
 # The draft article as HTML (e.g., to preview it or paste it into
 # LinkedIn). The page title comes from the article's first heading.
-article: linkedin-article.html
-
-linkedin-article.html: linkedin-article.md
-	pandoc --standalone --from markdown --to html5 \
-	  --metadata pagetitle="$$(sed -n 's/^# //p' linkedin-article.md | head -n 1)" \
-	  --output $@ linkedin-article.md
+#article: linkedin-article.html
+#
+#linkedin-article.html: linkedin-article.md
+#	pandoc --standalone --from markdown --to html5 \
+#	  --metadata pagetitle="$$(sed -n 's/^# //p' linkedin-article.md | head -n 1)" \
+#	  --output $@ linkedin-article.md
 
 # The tool survey as a standalone HTML page. It's read as GitHub-flavored
 # Markdown, so section links (e.g., #atlas) get the same IDs as on GitHub.
