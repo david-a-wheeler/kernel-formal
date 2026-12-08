@@ -95,6 +95,7 @@ checked.
   [kernel memory model](#the-linux-kernel-memory-model-and-herd7)
 - [Proving compiled code](#proving-compiled-code)
 - [Generating verified code](#generating-verified-code)
+- [Asking an AI for specs that capture intent](#asking-an-ai-for-specs-that-capture-intent)
 - [Trusting proofs](#trusting-proofs):
   [tool bugs and how to counter them](#tool-bugs-and-how-to-counter-them),
   [certificates](#proof-certificates) ([CPC](#cpc), [Alethe](#alethe),
@@ -2368,6 +2369,77 @@ Those kernel tweaks are outside what was proved.
 This works well for small, self-contained, performance-critical code
 like cryptography; it doesn't help verify existing code.
 
+## Asking an AI for specs that capture intent
+
+A proof shows that code meets its spec, so it finds a defect only if
+the spec says what the code *should* do. If the spec is derived from
+the code, the code defines its own spec: the proof succeeds whatever
+the code does, and it can't find defects. An AI asked to "write a spec
+for this function" may do exactly that, since the code is the most
+detailed description in front of it. And while proving, it's tempting
+to weaken a spec that won't prove (e.g., add a precondition) until it
+does, which can hide the very defect the proof found.
+
+Our experience here is limited, so take this as a reasonable start,
+not a tested method. In our `ihex` experiment, the request was to
+"derive its correct spec, then try to prove it; if that fails, see if
+you can identify why", and the AI wrote "the intended spec" before
+proving. The proof failed, and the failure was a real defect in the
+Linux kernel's `ihex_binrec_size()`: a record size that wraps around
+in a 16-bit result (see the [lab notebook](lab-notebook.md), "experiment
+C"). Had its spec followed the code (returning whatever the 16-bit
+result is), that proof would have succeeded; the intended spec (the
+6-byte header plus the data length) is what exposed the defect. I
+think these help:
+
+- **Say the code may be wrong**, and ask for what it's *supposed* to
+  do.
+- **Write the spec before reading the body,** from the name, signature,
+  comments, documentation, types, callers, and any standards (e.g., a
+  file format).
+- **Ask where each clause comes from.** A clause that only the body
+  justifies is suspect.
+- **Require safety for every input it can receive,** including
+  malformed or hostile input: termination, staying in bounds, and no
+  undefined behavior. These don't depend on the code, and in `ihex`
+  they're why the wraparound matters: it lets a crafted image cause a
+  hang or an out-of-bounds read.
+- **Allow only the preconditions every caller guarantees.** A function
+  that validates untrusted input can't assume it's valid.
+- **Never weaken the spec to make a proof go through** without saying
+  so. An unproved goal may be false, or just hard for the provers;
+  proof aids (loop invariants, assertions, lemmas) are fine for hard
+  goals, but a false one should end in a report of whether the code or
+  the spec is wrong, with a failing input.
+- **Have a human review the spec** against intent, as we did for
+  `hex2bin()`. Optionally, have one AI session write the spec without
+  seeing the body and another do the proof.
+
+Here's reusable starting text to give an AI; replace `FUNCTION` and
+adjust the spec language (ACSL here) for your tool:
+
+```text
+Write a formal specification (ACSL) for what FUNCTION is *meant* to do.
+Assume the code may have bugs; don't describe what the code does.
+
+1. Before reading the function body, base the spec only on its name,
+   signature, comments, documentation, type definitions, callers, and
+   any relevant standards. For each clause, say which of these supports
+   it. The body itself is not a valid source.
+2. For every input it can receive, including malformed or hostile
+   input, require that it terminates, stays within memory bounds, and
+   has no undefined behavior (e.g., overflow or out-of-range shifts).
+3. Add a precondition only if every caller guarantees it, and say how.
+4. List the intended results for edge cases (zero, maximum values,
+   overflow, empty or too-short input).
+5. Then prove the unmodified code against the spec. For each proof
+   goal that isn't proved, decide whether it's false or just hard for
+   the provers. If it's hard, you may add proof aids (loop invariants,
+   assertions, lemmas), but don't weaken the spec. If it's false,
+   report whether you think the code or the spec is wrong, with a
+   concrete failing input.
+```
+
 ## Trusting proofs
 
 A proof is only as trustworthy as the tools that produced it, the specs
@@ -2442,7 +2514,8 @@ checker, and Lean's
   were caused by functions that were not part of the core components of
   the verifier".
 - **Specs:** the commonest problem may be a spec that doesn't say what you
-  meant; see the AWS experience under [CBMC](#cbmc). A survey of deployed
+  meant; see the AWS experience under [CBMC](#cbmc), and [asking an AI
+  for specs that capture intent](#asking-an-ai-for-specs-that-capture-intent). A survey of deployed
   verified systems reports that the Ironclad Apps project "found an actual
   bug in the verification tools" and three bugs in its own specs, and that
   22 projects depended on unverified elements such as compilers or proof

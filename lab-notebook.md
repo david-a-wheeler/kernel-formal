@@ -1393,6 +1393,27 @@ so neither can be in my training data. The bug dates from 2019
 fix. So the proof found it without help from memory; my first search
 for Greg's fix (15:49) came after the proof had already failed.
 
+Addendum (2026-12-08, from the Claude Code session transcript, whose
+timestamps are UTC; EST is UTC-5). After pasting Greg's challenge,
+David asked (2026-12-05 15:29:43 EST), verbatim:
+
+> If you can, avoid reading the hint. Of course if it's in your
+> training set that's not possible. So let's examine ihex_validate_fw()
+> to see if we can derive its correct spec, then try to prove it; if
+> that fails, see if you can identify why. I don't know if the bug is
+> due to concurrency; if it is, then the tools we're using can't find
+> it.
+
+The key words are "derive its *correct* spec", i.e., what the code
+should do, not a description of what it does. The AI's plan (15:33:47)
+was "I'll write the intended spec, put the kernel code verbatim below
+it, and let WP report which goals fail." The first two attempts
+(15:29, 15:30) failed with an API connection error ("SSL certificate
+has expired"), so work began at 15:32:08, and the AI reported the bug
+at 15:38:04: about 6 minutes of working time. The "about 20 minutes"
+below runs from the request to David's next request (15:49:08), which
+asked to log time and look for Greg's fix.
+
 Setup (`proofs/ihex/ihex.c`): the kernel code verbatim, plus stubs for
 `be16_to_cpu` (trusted: byte swap on little-endian), `ALIGN` (the
 kernel's macros), and `struct firmware`. Specs say what the functions
