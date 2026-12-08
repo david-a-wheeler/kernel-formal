@@ -104,7 +104,7 @@ checked.
   [summary](#format-support-summary)),
   [our measurements](#our-measurements), [sizes](#certificate-sizes),
   [compiling proofs for small, fast checkers](#compiling-proofs-for-small-fast-checkers),
-  [Metamath](#metamath)
+  [future idea: Metamath](#future-idea-metamath)
 - [Maintaining proofs](#maintaining-proofs):
   [why keep proof records](#why-keep-proof-records),
   [kinds of information](#kinds-of-proof-information),
@@ -2833,17 +2833,23 @@ For SMT there are several partial routes:
 does substitution, extended by proved theorems. Metamath might be a
 surprisingly powerful and flexible way to record proofs: they can be
 rechecked extremely quickly by independent checkers, and supporting
-new provers or theories needs new theorems, not a new checker. See
-[Metamath](#metamath).
+new provers or theories needs new theorems, not a new checker. This
+is a future idea; see [future idea: Metamath](#future-idea-metamath).
 
 In terms of [why keep proof records](#why-keep-proof-records), a
 compiled proof serves purpose 1 best, and case 2a: rechecking it in
 milliseconds is far cheaper than re-solving. It doesn't help with
 changed goals (2b); you recompile after the solver re-finds the proof.
 
-### Metamath
+### Future idea: Metamath
 
-The *Metamath* proof system is different most others.
+**This is a future idea, not something you can use today.** Nobody has
+built the translator from solver proofs to Metamath, or the library of
+theorems it would need, and we haven't run even the [first
+experiment](#a-first-experiment). I include it because, if it works, I
+think it could make formal proofs of real-world code more practical.
+
+The *Metamath* proof system is different from most others.
 I'm realizing that Metamath might, in the longer run, make it easier to do
 two things quickly (purposes 1 and 2a in [why keep proof
 records](#why-keep-proof-records)):
@@ -3984,13 +3990,14 @@ list, and the [analysis-tools.dev](https://analysis-tools.dev/) list
 
 Today, rechecking an unchanged proof means either rerunning the
 solvers, which is slow, or trusting [cached results](#result-caches).
-I think it's worth investigating [Metamath](#metamath) as a target:
+I think it's worth investigating Metamath as a target:
 translate automated provers' results into Metamath proofs that use a
 library of already-proved theorems matching the provers' rules. Then
 an unchanged proof could be rechecked in milliseconds, by several
 small independent verifiers, without trusting the solvers or the
-translator. It's a hypothesis we haven't tested; the [Metamath
-section](#metamath) covers why it might work, how Metamath compares
+translator. It's a hypothesis we haven't tested, not something you
+can use today; [future idea: Metamath](#future-idea-metamath) covers
+why it might work, how Metamath compares
 with Lean, Rocq, and LCF-style systems, what must be trusted, and a
 small first experiment.
 
