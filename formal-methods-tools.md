@@ -2371,74 +2371,89 @@ like cryptography; it doesn't help verify existing code.
 
 ## Asking an AI for specs that capture intent
 
-A proof shows that code meets its spec, so it finds a defect only if
-the spec says what the code *should* do. If the spec is derived from
-the code, the code defines its own spec: the proof succeeds whatever
-the code does, and it can't find defects. An AI asked to "write a spec
-for this function" may do exactly that, since the code is the most
-detailed description in front of it. And while proving, it's tempting
-to weaken a spec that won't prove (e.g., add a precondition) until it
-does, which can hide the very defect the proof found.
+A proof finds a defect only if the spec says what the code *should*
+do. A spec derived from the code lets the code define its own spec, so
+the proof succeeds whatever the code does. An AI asked to "write a
+spec for this function" may do just that, since the code is the most
+detailed description it has. And while proving, it's tempting to
+weaken a spec (e.g., add a precondition) until it proves, which can
+hide the very defect the proof found.
 
-Our experience here is limited, so take this as a reasonable start,
-not a tested method. In our `ihex` experiment, the request was to
-"derive its correct spec, then try to prove it; if that fails, see if
-you can identify why", and the AI wrote "the intended spec" before
-proving. The proof failed, and the failure was a real defect in the
-Linux kernel's `ihex_binrec_size()`: a record size that wraps around
-in a 16-bit result (see the [lab notebook](lab-notebook.md), "experiment
-C"). Had its spec followed the code (returning whatever the 16-bit
-result is), that proof would have succeeded; the intended spec (the
-6-byte header plus the data length) is what exposed the defect. I
-think these help:
+Our experience is limited, so treat this as a reasonable start, not a
+well-tested method. In our `ihex` experiment, the request was to "derive
+its correct spec, then try to prove it; if that fails, see if you can
+identify why". The AI wrote the intended spec (a record's size is its
+6-byte header plus its data length), and the failed proof exposed a
+real defect in the Linux kernel's `ihex_binrec_size()`: the size wraps
+around in a 16-bit result (see the [lab notebook](lab-notebook.md),
+"experiment C"). A spec that followed the code would have proved.
 
-- **Say the code may be wrong**, and ask for what it's *supposed* to
-  do.
-- **Write the spec before reading the body,** from the name, signature,
-  comments, documentation, types, callers, and any standards (e.g., a
-  file format).
-- **Ask where each clause comes from.** A clause that only the body
-  justifies is suspect.
-- **Require safety for every input it can receive,** including
-  malformed or hostile input: termination, staying in bounds, and no
-  undefined behavior. These don't depend on the code, and in `ihex`
-  they're why the wraparound matters: it lets a crafted image cause a
-  hang or an out-of-bounds read.
-- **Allow only the preconditions every caller guarantees.** A function
-  that validates untrusted input can't assume it's valid.
-- **Never weaken the spec to make a proof go through** without saying
-  so. An unproved goal may be false, or just hard for the provers;
-  proof aids (loop invariants, assertions, lemmas) are fine for hard
-  goals, but a false one should end in a report of whether the code or
-  the spec is wrong, with a failing input.
-- **Have a human review the spec** against intent, as we did for
-  `hex2bin()`. Optionally, have one AI session write the spec without
-  seeing the body and another do the proof.
-
-Here's reusable starting text to give an AI; replace `FUNCTION` and
-adjust the spec language (ACSL here) for your tool:
+Here's reusable starting text to give an AI. Replace `FUNCTION` with
+the function, method, or procedure to specify, and `SPEC-LANGUAGE`
+with its specification language (e.g., ACSL for Frama-C). Drop step 7
+if you don't want the AI to stop for your review.
 
 ```text
-Write a formal specification (ACSL) for what FUNCTION is *meant* to do.
-Assume the code may have bugs; don't describe what the code does.
+Write a formal specification, in SPEC-LANGUAGE, for what FUNCTION is
+*meant* to do. Assume the code may have bugs; don't describe what the
+code does.
 
-1. Before reading the function body, base the spec only on its name,
+1. Base the spec first on sources other than its body: its name,
    signature, comments, documentation, type definitions, callers, and
-   any relevant standards. For each clause, say which of these supports
-   it. The body itself is not a valid source.
-2. For every input it can receive, including malformed or hostile
+   relevant standards. Use the body only for details those leave open
+   (e.g., which error code is returned when). Label each clause with
+   its source, marking body-derived ones as unconfirmed. If the body
+   disagrees with the other sources, report a possible defect; don't
+   change the spec to match the body.
+2. State the intended results: what it returns and what it may change,
+   including for edge cases (zero, maximum values, empty or too-short
+   input).
+3. For every input it can receive, including malformed or hostile
    input, require that it terminates, stays within memory bounds, and
    has no undefined behavior (e.g., overflow or out-of-range shifts).
-3. Add a precondition only if every caller guarantees it, and say how.
-4. List the intended results for edge cases (zero, maximum values,
-   overflow, empty or too-short input).
-5. Then prove the unmodified code against the spec. For each proof
-   goal that isn't proved, decide whether it's false or just hard for
-   the provers. If it's hard, you may add proof aids (loop invariants,
-   assertions, lemmas), but don't weaken the spec. If it's false,
-   report whether you think the code or the spec is wrong, with a
-   concrete failing input.
+4. Add a precondition only if every caller guarantees it or the
+   interface documents it, and say which.
+5. If the intent is unclear or the sources disagree, ask me; don't
+   guess.
+6. Make the spec relatively clear to developers new to formal methods:
+   use meaningful names, and comment only where the spec isn't already
+   clear (e.g., custom definitions, unfamiliar notation, or why a
+   clause exists).
+7. Show me the spec, with each clause's source, and wait for my review
+   before proving.
+8. Prove the unmodified code against the spec, enabling the tool's
+   checks for undefined behavior and contradictory (vacuous)
+   preconditions if it has them. For each unproved goal, decide
+   whether it's false or just hard for the provers. If it's hard, you
+   may add proof aids that must themselves be proved (loop invariants,
+   intermediate facts stated in the code, and lemmas), but no axioms
+   or other unproved assumptions. If it's false, report whether you
+   think the code or the spec is wrong, with a concrete failing input.
+   Don't change the spec unless I agree.
 ```
+
+Why these steps, with examples in ACSL, the language of
+[Frama-C](#frama-c):
+
+- **Step 1:** if practical, give the AI only the other sources at
+  first. Body-derived clauses are the ones a reviewer should check
+  first.
+- **Steps 2 and 3:** in `ihex`, a result clause (ACSL `ensures`) found
+  the defect, and the safety requirements are why it matters: a crafted
+  image can cause a hang or an out-of-bounds read. In Frama-C, `loop
+  variant` clauses let WP prove termination, and `-wp-rte` adds checks
+  for undefined behavior.
+- **Step 4:** a function that validates untrusted input can't assume
+  it's valid. Contradictory preconditions are worse: every goal then
+  proves trivially. Frama-C's `-wp-smoke-tests` detects them (our
+  [`hex2bin` script](proofs/hex2bin/prove.sh) uses it).
+- **Step 7:** human review against intent is the main defense against
+  a wrong spec. You can also have one AI session write the spec without
+  seeing the body and another do the proof.
+- **Step 8:** proof aids (ACSL `loop invariant`, `assert`, and `lemma`)
+  don't change what's proved; assumptions (`axiom`, `admit`) are
+  trusted, not checked. Changing the spec changes what's proved, so a
+  human should agree to it.
 
 ## Trusting proofs
 
