@@ -16,14 +16,17 @@ c="$root/contrib/frama-c/plugins/wp/share/coqwp"
 wpw="$(frama-c -print-share-path)/wp/why3"
 work="$root/rocq/,resync"
 rm -rf "$work"; mkdir -p "$work/merge" "$work/old"
+# Only the theories the installed WP has (WP 34 dropped qed.mlw).
+files=""
 for f in Qed Cint Cbits; do
+  t="$(echo "$f" | tr 'A-Z' 'a-z')"
+  [ -f "$wpw/frama_c_wp/$t.mlw" ] || { echo "skipping $f: WP has no $t.mlw"; continue; }
+  files="$files $f"
   cp "$c/$f.v" "$work/old/$f.v"; cp "$c/$f.v" "$work/merge/$f.v"
-done
-for t in qed.Qed cint.Cint cbits.Cbits; do
   why3 realize -L "$wpw" -D coq-realize -D "$c/wp-realized.drv" \
-    -T "frama_c_wp.$t" -o "$work/merge"
+    -T "frama_c_wp.$t.$f" -o "$work/merge"
 done
-for f in Qed Cint Cbits; do
+for f in $files; do
   python3 -I "$root/rocq/tools/restore-helpers.py" \
     "$work/merge/$f.v" "$work/old/$f.v" "$c/$f.v"
 done
@@ -43,7 +46,7 @@ PY
 # Why3 regenerates each file's leading Require block, dropping our
 # "Require Import Lia.", but keeps text after the first generated item.
 # So keep Lia next to the first "Require Import Qedlib." (which survives).
-for f in Qed Cint Cbits; do
+for f in $files; do
   if ! grep -qx 'Require Import Lia.' "$c/$f.v" &&
      grep -qx 'Require Import Qedlib.' "$c/$f.v"; then
     sed -i '0,/^Require Import Qedlib\.$/s//Require Import Lia.\nRequire Import Qedlib./' "$c/$f.v"

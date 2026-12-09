@@ -61,7 +61,7 @@ Axiom Q_pow4_step :
   ((4%Z * (L_pow2 (2%Z * ((-1%Z)%Z + k)%Z)%Z))%Z = (L_pow2 (2%Z * k)%Z)).
 
 (* Why3 goal *)
-Theorem wp_goal :
+Theorem wp :
   forall (i:Numbers.BinNums.Z), (0%Z <= i)%Z -> (i <= 63%Z)%Z ->
   exists i1:Numbers.BinNums.Z,
   let x := L_pow2 (2%Z * i1)%Z in

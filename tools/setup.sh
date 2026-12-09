@@ -12,6 +12,20 @@ if [ ! -f "$root/,env.sh" ]; then
 fi
 # shellcheck source=/dev/null
 . "$root/,env.sh"
+# Trial hook: KF_FRAMAC_TREE=DIR runs the Frama-C built in source tree DIR
+# (dune build @install) instead of the switch's, and KF_WANT_FRAMAC tells
+# check-tools.sh which version to expect. The tree must be built against
+# this switch. A wrapper on $PATH covers scripts that call frama-c directly.
+if [ -n "${KF_FRAMAC_TREE:-}" ]; then
+  kf_bin="$root/.tmp/framac-tree-bin"
+  mkdir -p "$kf_bin"
+  printf '#!/bin/sh\nexec dune exec --no-build --root "%s" -- frama-c "$@"\n' \
+    "$KF_FRAMAC_TREE" > "$kf_bin/frama-c"
+  chmod +x "$kf_bin/frama-c"
+  PATH="$kf_bin:$PATH"; export PATH
+  : "${KF_WANT_FRAMAC:?set KF_WANT_FRAMAC with KF_FRAMAC_TREE}"
+  export KF_WANT_FRAMAC
+fi
 "$root/tools/check-tools.sh" || exit 1
 
 # all_proved TEXT: succeed only if WP's summary in TEXT says every goal is

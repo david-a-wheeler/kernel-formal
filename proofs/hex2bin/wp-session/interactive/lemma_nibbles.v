@@ -16,7 +16,7 @@ Require Cint.
 Require Cbits.
 
 (* Why3 goal *)
-Theorem wp_goal :
+Theorem wp :
   forall (i:Numbers.BinNums.Z) (i1:Numbers.BinNums.Z), (0%Z <= i1)%Z ->
   (0%Z <= i)%Z -> (i1 <= 15%Z)%Z -> (i <= 15%Z)%Z ->
   ((i1 + (16%Z * i)%Z)%Z = (Cbits.lor i1 (Cbits.lsl i 4%Z))).

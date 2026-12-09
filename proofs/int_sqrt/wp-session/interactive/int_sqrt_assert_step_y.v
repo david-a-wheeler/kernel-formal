@@ -75,7 +75,7 @@ Axiom Q_shift_pow4 :
    (Cbits.lsr (L_pow2 (2%Z * k)%Z) 2%Z)).
 
 (* Why3 goal *)
-Theorem wp_goal :
+Theorem wp :
   forall (i:Numbers.BinNums.Z) (i1:Numbers.BinNums.Z) (i2:Numbers.BinNums.Z)
     (i3:Numbers.BinNums.Z),
   let x := L_pow2 (2%Z * i1)%Z in

@@ -16,7 +16,7 @@ Require Cint.
 Require Cbits.
 
 (* Why3 goal *)
-Theorem wp_goal :
+Theorem wp :
   forall (i:Numbers.BinNums.Z), (i <= 255%Z)%Z -> Cint.is_uint32 i ->
   ((i + (Cint.to_uint32 (Cbits.lxor 255%Z i)))%Z = 255%Z).
 Proof.

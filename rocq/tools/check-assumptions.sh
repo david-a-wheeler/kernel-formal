@@ -9,8 +9,9 @@
 #   - base axioms our realization uses (Rocq's functional extensionality
 #     and classical reals, and Parameters naming the unspecified results
 #     of out-of-range shifts).
-# Anything else (e.g., wp_goal itself, from "Admitted.") is reported, and
-# the exit status is 1.
+# Anything else (e.g., the goal itself, from "Admitted.") is reported, and
+# the exit status is 1. The goal is the theorem after "(* Why3 goal *)":
+# WP 33 names it wp_goal and WP 34 names it wp.
 # Usage: rocq/tools/check-assumptions.sh SESSION [realized]
 set -eu
 session="$1"; mode="${2:-realized}"
@@ -23,7 +24,9 @@ for f in "$session"/interactive/*.v; do
   [ -e "$f" ] || continue
   b="$(basename "$f" .v)"
   m="g_$(printf '%s' "$b" | tr -c 'A-Za-z0-9_\n' _)"
-  { cat "$f"; printf '\nPrint Assumptions wp_goal.\n'; } > "$work/$m.v"
+  goal="$(sed -n '/^(\* Why3 goal \*)$/{n;s/^\(Theorem\|Lemma\) \([A-Za-z0-9_]*\).*/\2/p;}' "$f" | tail -n 1)"
+  [ -n "$goal" ] || { echo "== $b: no Why3 goal found"; status=1; continue; }
+  { cat "$f"; printf '\nPrint Assumptions %s.\n' "$goal"; } > "$work/$m.v"
   if [ "$mode" = realized ]; then
     out="$(cd "$work" && coqc -R "$why3lib" Why3 -R "$root/contrib/frama-c/plugins/wp/share/coqwp" "" "$m.v" 2>&1)" || {
       echo "== $b: FAILED to compile"; printf '%s\n' "$out" | tail -5; status=1; continue; }

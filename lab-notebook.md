@@ -2902,3 +2902,73 @@ proofs use none of these features. Next: decide which to report, and
 harden `prove.sh` (fail loudly on WP errors, `-wp-warn-key
 union=abort`, `-wp-literals`).
 
+### 2026-12-09 about 14:40 to 18:00: trial of Frama-C 34.0~beta
+
+Since 34.0~beta fixes #2 and #5 above and is an ancestor of `master`,
+I tried our proofs on it before changing the opam switch. It's the
+source tree we'd already built in `.tmp/frama-c-34.0` (34.0~beta plus
+our `void *` fix), against the same switch, so Why3, the provers, and
+Rocq didn't change. All of this is on branch `trial-frama-c-34`.
+
+Hook: with `KF_FRAMAC_TREE=DIR`, `tools/setup.sh` puts a `frama-c`
+wrapper on `$PATH` that runs `dune exec --no-build --root DIR`, and
+`KF_WANT_FRAMAC` tells `check-tools.sh` which version to expect. Unset,
+nothing changes.
+
+What we had to change:
+
+- WP 34 removed the `Qed` theory (division moved to `cdiv.mlw`, which
+  defines it directly), so our driver's line realizing `Qed` made every
+  Rocq goal fail ("Library file not found: frama_c_wp.qed"). I removed
+  it; `resync-realization.sh` now skips theories the installed WP
+  doesn't have, and our `Cbits.v` helper uses `Z.eqb` instead of
+  `Qed.eqb` (fine on either version).
+- WP 34's `cbits.mlw` adds 10 `land` mask axioms (`land_mask`,
+  `land_uint8_mask`, ..., and `bis` variants). Our realization now
+  proves all 10 (4 to 6 lines each, with two small helper lemmas), so
+  again nothing in WP's bit theory is assumed: the stub build reports 0
+  stubs.
+- WP 34 names the Rocq goal `wp` instead of `wp_goal`
+  (`ExportWhy3.ml`; same in `master`). Why3 matches stored proofs by
+  theorem name, so all 7 of our Rocq proofs were ignored, WP fell back
+  to its tactics, and those goals timed out. I renamed the theorem in
+  our 8 session files (the proofs are unchanged), which means this
+  branch's session files no longer work on 33.0. `check-assumptions.sh`
+  hardcoded `wp_goal`; it now takes the name after `(* Why3 goal *)`.
+
+Results, run one at a time (`-wp-par 1`), compared with a fresh 33.0
+run of `main` in a clean clone (`.tmp/wt33`):
+
+| Proof | 33.0 goals | 34.0~beta goals | 33.0 s | 34.0~beta s |
+|---|---|---|---|---|
+| toolcheck | 8 / 8 | 8 / 8 | 3 | 3 |
+| hex2bin | 97 / 97 | 145 / 145 | 756 | 999 |
+| int_sqrt | 50 / 50 | 50 / 50 | 1420 | 1445 |
+| ihex-fixed2 | 98 / 98, 3 / 3 | 112 / 112, 3 / 3 | 673 | 671 |
+| memchr | 27 / 27 | 41 / 41 | | |
+
+Goal counts aren't comparable: the 34 kernel copies a function's
+`assigns` into each named behavior, so WP makes per-behavior assigns
+goals. They're identical to the function's after Qed, which proves
+them all. By property, the same ones are valid on both, plus the new
+per-behavior assigns. The Rocq assumption checks print exactly the same
+assumptions on both.
+
+Two timing changes. On 33.0, Alt-Ergo times out on `hex2bin`'s
+`assert_shifted` (`16 * hi = lsl(hi, 4)`, the same goal on both), and
+then a `-wp-auto` tactic splits it into 18 cases that Qed closes; on 34,
+Alt-Ergo proves it in 21.6 s, near the 30 s limit, with the same
+fallback if it misses. `int_sqrt`'s `step_bound` went from 1.5 s to 9.4
+s (CVC5), just under our 10 s warning line. I didn't find where the
+extra 240 s for `hex2bin` went.
+
+WP doesn't need a solver for the duplicate goals, so they cost almost
+nothing here. In general, though, the cache only helps once a goal is
+solved; identical goals sent to solvers in parallel would both run (I
+didn't check whether WP merges them).
+
+Conclusion: our proofs carry over to 34.0~beta with small, mechanical
+changes, and we'd get the #2 and #5 fixes. Next (step 2, needs
+David's OK): pin `frama-c.34.0~beta` with our `void *` patch in the
+existing `frama` switch (dry run first), update `install.sh` and
+`check-tools.sh`, and rerun `make all`.

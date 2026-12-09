@@ -13,15 +13,11 @@
 (* Beware! Only edit allowed sections below    *)
 Require Import BuiltIn.
 Require BuiltIn.
-Require Qed.
-Require bool.Bool.
+Require Cint.
 Require int.Int.
 Require int.Abs.
 Require int.ComputerDivision.
-Require real.Real.
-Require real.RealInfix.
-Require real.FromInt.
-Require Cint.
+Require bool.Bool.
 
 Require Import Lia.
 Require Import Qedlib.
@@ -29,7 +25,7 @@ Local Open Scope Z_scope.
 Require Import Zbits.
 
 
-(* Why3 goal *)
+(* Helper lemma, not one of WP's statements. *)
 Definition bit_testb :
   Numbers.BinNums.Z -> Numbers.BinNums.Z -> Init.Datatypes.bool.
 exact (bit_testb).
@@ -158,6 +154,133 @@ Proof.
   intros x.
   rewrite Zbits.land_commut.
   Zbits.auto_zbits.
+Qed.
+
+(* Helper lemma, not one of WP's statements: 1 shifted left by n >= 0
+   is 2^n. *)
+Lemma lsl_1_two_power :
+  forall (n:Z), (0 <= n)%Z -> lsl 1%Z n = two_power_nat (Z.abs_nat n).
+Proof.
+  intros n Hn. unfold lsl. rewrite Zbits.lsl_pos by lia.
+  unfold Zbits.lsl_def. rewrite Zbits.lsl_arithmetic_shift.
+  unfold Zbits.lsl_arithmetic_def. lia.
+Qed.
+
+(* Helper lemma, not one of WP's statements: masking with 2^m - 1 keeps
+   a value in 0 .. 2^m - 1. *)
+Lemma land_low_mask :
+  forall (m:nat) (x:Z), (0 <= x < two_power_nat m)%Z ->
+  land (two_power_nat m - 1)%Z x = x.
+Proof.
+  intros m x Hx. unfold land.
+  rewrite <- Zbits.pos_mod_two_power_nat_land_edge. apply Z.mod_small. lia.
+Qed.
+
+(* Why3 goal *)
+Lemma land_mask :
+  forall (n:Numbers.BinNums.Z) (x:Numbers.BinNums.Z), (0%Z <= n)%Z ->
+  Cint.is_uint n x -> ((land ((lsl 1%Z n) - 1%Z)%Z x) = x).
+Proof.
+intros n x h1 h2.
+rewrite lsl_1_two_power by lia. apply land_low_mask. exact h2.
+Qed.
+
+(* Why3 goal *)
+Lemma land_maskbis :
+  forall (n:Numbers.BinNums.Z) (x:Numbers.BinNums.Z), (0%Z <= n)%Z ->
+  Cint.is_uint n x -> ((land x ((lsl 1%Z n) - 1%Z)%Z) = x).
+Proof.
+intros n x h1 h2.
+unfold land; rewrite Zbits.land_commut; fold land.
+apply land_mask; assumption.
+Qed.
+
+(* Why3 goal *)
+Lemma land_uint8_mask :
+  forall (x:Numbers.BinNums.Z), Cint.is_uint8 x -> ((land 255%Z x) = x).
+Proof.
+intros x h1.
+change 255%Z with (two_power_nat 8 - 1)%Z.
+apply land_low_mask. unfold Cint.is_uint8 in h1.
+change (two_power_nat 8) with 256%Z. lia.
+Qed.
+
+(* Why3 goal *)
+Lemma land_uint8_maskbis :
+  forall (x:Numbers.BinNums.Z), Cint.is_uint8 x -> ((land x 255%Z) = x).
+Proof.
+intros x h1.
+unfold land; rewrite Zbits.land_commut; fold land.
+change 255%Z with (two_power_nat 8 - 1)%Z.
+apply land_low_mask. unfold Cint.is_uint8 in h1.
+change (two_power_nat 8) with 256%Z. lia.
+Qed.
+
+(* Why3 goal *)
+Lemma land_uint16_mask :
+  forall (x:Numbers.BinNums.Z), Cint.is_uint16 x -> ((land 65535%Z x) = x).
+Proof.
+intros x h1.
+change 65535%Z with (two_power_nat 16 - 1)%Z.
+apply land_low_mask. unfold Cint.is_uint16 in h1.
+change (two_power_nat 16) with 65536%Z. lia.
+Qed.
+
+(* Why3 goal *)
+Lemma land_uint16_maskbis :
+  forall (x:Numbers.BinNums.Z), Cint.is_uint16 x -> ((land x 65535%Z) = x).
+Proof.
+intros x h1.
+unfold land; rewrite Zbits.land_commut; fold land.
+change 65535%Z with (two_power_nat 16 - 1)%Z.
+apply land_low_mask. unfold Cint.is_uint16 in h1.
+change (two_power_nat 16) with 65536%Z. lia.
+Qed.
+
+(* Why3 goal *)
+Lemma land_uint32_mask :
+  forall (x:Numbers.BinNums.Z), Cint.is_uint32 x ->
+  ((land 4294967295%Z x) = x).
+Proof.
+intros x h1.
+change 4294967295%Z with (two_power_nat 32 - 1)%Z.
+apply land_low_mask. unfold Cint.is_uint32 in h1.
+change (two_power_nat 32) with 4294967296%Z. lia.
+Qed.
+
+(* Why3 goal *)
+Lemma land_uint32_maskbis :
+  forall (x:Numbers.BinNums.Z), Cint.is_uint32 x ->
+  ((land x 4294967295%Z) = x).
+Proof.
+intros x h1.
+unfold land; rewrite Zbits.land_commut; fold land.
+change 4294967295%Z with (two_power_nat 32 - 1)%Z.
+apply land_low_mask. unfold Cint.is_uint32 in h1.
+change (two_power_nat 32) with 4294967296%Z. lia.
+Qed.
+
+(* Why3 goal *)
+Lemma land_uint64_mask :
+  forall (x:Numbers.BinNums.Z), Cint.is_uint64 x ->
+  ((land 18446744073709551615%Z x) = x).
+Proof.
+intros x h1.
+change 18446744073709551615%Z with (two_power_nat 64 - 1)%Z.
+apply land_low_mask. unfold Cint.is_uint64 in h1.
+change (two_power_nat 64) with 18446744073709551616%Z. lia.
+Qed.
+
+(* Why3 goal *)
+Lemma land_uint64_maskbis :
+  forall (x:Numbers.BinNums.Z), Cint.is_uint64 x ->
+  ((land x 18446744073709551615%Z) = x).
+Proof.
+intros x h1.
+unfold land; rewrite Zbits.land_commut; fold land.
+change 18446744073709551615%Z with (two_power_nat 64 - 1)%Z.
+apply land_low_mask. unfold Cint.is_uint64 in h1.
+change (two_power_nat 64) with 18446744073709551616%Z. lia.
 Qed.
 
 (* Why3 goal *)
@@ -359,16 +482,6 @@ Proof.
 Qed.
 
 (** ** Definition of bit_test predicate *)
-(* Why3 goal *)
-Lemma bit_test_def :
-  forall (x:Numbers.BinNums.Z) (k:Numbers.BinNums.Z),
-  ((bit_testb x k) = Init.Datatypes.true) <-> bit_test x k.
-Proof. 
-  intros x k.
-  unfold bit_test.
-  reflexivity.
-Qed.
-
 (** * Link between Bit extraction and bitwise operators *)
 (** ** Some properties of bit extraction *)
 (** ** Logical operators *)
@@ -663,7 +776,7 @@ Qed.
 (* Helper lemma, not one of WP's statements. *)
 Lemma lsl1_extraction_bool :
   forall (i:Z) (j:Z), (0%Z <= i)%Z -> (0%Z <= j)%Z ->
-  ((bit_testb (lsl 1%Z i) j) = (Qed.eqb i j)).
+  ((bit_testb (lsl 1%Z i) j) = (Z.eqb i j)).
 Proof.
   intros i j h1 h2.
   unfold lsl. unfold Zbits.lsl.  rewrite (Zle_imp_le_bool _ _ h1).
@@ -678,11 +791,11 @@ Proof.
   case_eq i j.
   (** i = j *)
   + intro EQ; rewrite EQ; rewrite Nat.eqb_refl.
-    symmetry. apply (proj1 (Qed.eqb'def j j)); auto.
+    symmetry. apply Z.eqb_refl.
   (** i <> j *)
   + intro NEQ.
-    assert (Qed.eqb i j = false) as EQB.
-    { apply (proj2 (Qed.eqb'def i j)). assumption. }
+    assert (Z.eqb i j = false) as EQB.
+    { apply Z.eqb_neq. assumption. }
     rewrite EQB.
     rewrite -> Nat.eqb_neq.
     contradict NEQ.
@@ -698,8 +811,8 @@ Proof.
   unfold bit_test; rewrite lsl1_extraction_bool by auto.
   split; intro H.
   - destruct (Z.eq_dec i j) as [E|E]; [exact E|].
-    rewrite (proj2 (Qed.eqb'def i j) E) in H; discriminate.
-  - apply (proj1 (Qed.eqb'def i j)); exact H.
+    rewrite (proj2 (Z.eqb_neq i j) E) in H; discriminate.
+  - apply Z.eqb_eq; exact H.
 Qed.
 
 (** * Link between Bit extraction and C type conversions *)

@@ -26,7 +26,7 @@ Axiom Q_nibbles :
   ((lo + (16%Z * hi)%Z)%Z = (Cbits.lor lo (Cbits.lsl hi 4%Z))).
 
 (* Why3 goal *)
-Theorem wp_goal :
+Theorem wp :
   forall (i:Numbers.BinNums.Z),
   let x := Cbits.land 223%Z i in
   ((-2147483600%Z)%Z <= i)%Z -> ((-2147483591%Z)%Z <= i)%Z ->

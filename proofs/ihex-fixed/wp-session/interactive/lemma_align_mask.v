@@ -30,7 +30,7 @@ Definition L_align4 (x:Numbers.BinNums.Z) : Numbers.BinNums.Z :=
   (4%Z * (ZArith.BinInt.Z.quot (3%Z + x)%Z 4%Z))%Z.
 
 (* Why3 goal *)
-Theorem wp_goal :
+Theorem wp :
   forall (i:Numbers.BinNums.Z), (0%Z <= i)%Z -> (i <= 65541%Z)%Z ->
   ((L_align4 i) = (Cbits.land 4294967292%Z (3%Z + i)%Z)).
 Proof.

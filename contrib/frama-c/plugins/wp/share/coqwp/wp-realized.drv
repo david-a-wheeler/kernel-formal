@@ -11,7 +11,8 @@
    (e.g., Cbits.lor) have real definitions, instead of being declared as
    abstract Parameters with WP's axioms. Used both to merge WP's current
    statements into the files ("why3 realize -D coq-realize -D <this>") and
-   when proving (see README.md). *)
-theory frama_c_wp.qed.Qed meta "realized_theory" "frama_c_wp.qed.Qed", "Qed" end
+   when proving (see README.md). WP 34 has no Qed theory (it moved
+   division to Cdiv, which defines it directly), so this driver no longer
+   realizes it; Qed.v stays for 33.0's goals. *)
 theory frama_c_wp.cint.Cint meta "realized_theory" "frama_c_wp.cint.Cint", "Cint" end
 theory frama_c_wp.cbits.Cbits meta "realized_theory" "frama_c_wp.cbits.Cbits", "Cbits" end

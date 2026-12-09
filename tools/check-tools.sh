@@ -14,7 +14,7 @@
 # SIGPIPE makes the pipeline fail.
 set -u
 set -o pipefail
-want_framac="33.0 (Arsenic)"
+want_framac="${KF_WANT_FRAMAC:-33.0 (Arsenic)}"
 want_why3="1.8.2"
 want_altergo="2.4.3-free"
 want_z3="4.13.3"
