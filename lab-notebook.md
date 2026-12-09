@@ -2842,3 +2842,63 @@ checkmm, metamath.exe, smetamath-rs, metamath-knife, mmj2, and
 mmverify.py. I'd counted only jobs named "Verify using ...", and
 mmverify.py's are named "Verify set.mm using ...". Updated in
 `formal-methods-tools.md`, which now also describes metamath-knife.
+
+### 2026-12-09 about 13:45 to 14:35: more problems in the Bytes model
+
+David asked for other important problems in WP's Bytes model, to mature
+it before Greg asks us to review updated code. I read `MemBytes.ml`,
+`MemAddr.ml`, and the Why3 libraries, wrote P/not-P pair tests, and
+checked each finding on 33.0, 34.0~beta, and `master`. Details,
+evidence, and fixes: `bytes-model/hunt/README.md`. Six problems:
+
+1. The generated float codec axioms are inconsistent
+   (`encode_decode` holds for every integer, `encode_bounds` bounds
+   every encoding); a 5-line Rocq proof from them proves a false goal.
+   Still in `master`.
+2. 33.0's Why3 `memcpy` (struct assignment) builds the target block
+   from the source block, contradicting its unproved `*_copy_sep`
+   lemmas; Alt-Ergo and CVC5 prove a byte is both 0 and 1. Fixed in
+   34.0. `membytes_le` has 75 lemmas with no recorded proof, all given
+   to provers as axioms.
+3. Bit-fields: WP logs "Bitfields not allowed in Bytes model" but
+   keeps going and proves false goals (exit 1, but the JSON says
+   passed). Still in `master`.
+4. Unaliased unions go to Hoare and get false goals proved (documented,
+   with a warning); `Bytes+raw` is right.
+5. 33.0 assumes string literals are all zero unless `-wp-literals`
+   (both models, by Qed alone). Fixed in 34.0.
+6. The entry `framed` hypothesis covers integers in Bytes, so WP proves
+   no stored `uintptr_t` equals a new local's address; a gcc demo shows
+   it can. Still in `master`.
+
+Where #2 and #5 were fixed: in our clone of Frama-C's `master`
+(`.tmp/frama-c-master`, 438c6df4c2), `git log -S` finds
+`0f3147205d` "[wp] membytes: fix memcpy" (2026-08-25) and `0918fea8b4`
+"[wp] fix initialization from literal" (2026-10-29). Both are
+ancestors of the `34.0-beta` tag (2026-11-13), and that tag is an
+ancestor of `master` (121 commits behind it). So 34.0~beta has both
+fixes, and `master` (future 35) keeps them. Neither is in WP's
+Changelog. We won't fix or report #2 and #5; we'll just avoid them
+until we move to 34.0. (Our clone has only `master`, so I can't see a
+34 release branch, if there is one.)
+
+On reflection (David), #4 isn't a bug: it's a documented limitation
+with a warning, and `Bytes+raw` handles unions. For kernel work we
+should use it as documented: make the warning fatal (`-wp-warn-key
+union=abort`, or `unsupported:union=abort` in 34), and use `Bytes+raw`
+always or where needed (not yet measured on our proofs). That leaves
+#1, #3, and #6 as upstream bug candidates; automatic routing of unions
+to Bytes memory would only be a feature request. David's framing:
+"Bytes+raw_if_needed". WP already classifies each variable (Hoare or
+memory) in `Factory.refusage_param`; a Bytes-only rule sending every
+variable whose type contains a union to memory (`ByAddr`) would do it,
+ideally as the default `Bytes` behavior. Unions seem to be the only way
+to reinterpret a variable's bytes without taking its address.
+
+Mixed-width reads and writes, signedness, byte order, struct copies,
+and `\initialized` were right. Lesson: check `master` before drafting
+an upstream report; #2 and #5 were already fixed there. Our existing
+proofs use none of these features. Next: decide which to report, and
+harden `prove.sh` (fail loudly on WP errors, `-wp-warn-key
+union=abort`, `-wp-literals`).
+

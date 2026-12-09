@@ -53,6 +53,8 @@ candidates" sections. To build an HTML version, run `make survey`.
   [WP counts `Admitted` proofs as proved](frama-c-issue-2-admitted.md),
   and [WP's Bytes model steps `void *` arithmetic by 4 bytes](frama-c-issue-3-bytes-void-arith.md)
   (with a tested fix in [`bytes-model/void-arith/`](bytes-model/void-arith/README.md)).
+- [More problems in WP's Bytes model](bytes-model/hunt/README.md):
+  six more ways it can prove false goals, not yet reported.
 - [Archive](archive/README.md): work we did but didn't use, and why.
 - [Realization README](contrib/frama-c/plugins/wp/share/coqwp/README.md):
   building and using our Rocq realization of WP's `Qed`, `Cint`, and
