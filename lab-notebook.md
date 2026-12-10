@@ -3011,3 +3011,37 @@ installed Frama-C: memchr 41/41, toolcheck 8/8, the spec tests,
 hex2bin 145/145, int_sqrt 50/50, and ihex-fixed2 112/112 and 3/3, with
 the same Rocq assumptions as before. `assert_shifted` took 19.2 s
 (Alt-Ergo), as in the trial.
+
+### 2026-12-09 about 19:30 to 21:00: drafts refreshed for 34.0~beta and `master`
+
+Merged `trial-frama-c-34` into `main` (fast-forward). David asked that
+the drafts cover only current problems and current fixes, so I
+rechecked each on 34.0~beta and, where I could, `master` 438c6df4c2:
+
+- Issue 1 (realizations): 34.0~beta's WP theories and `coqwp` are
+  identical to `master`'s, so our ported realization is current. The
+  draft and recipe now target `master`: realize only `Cint` and
+  `Cbits` (`Qed` is gone; `Cdiv`'s lemmas have Why3 proofs), delete
+  `Qed.v` (the realization builds without it), and prove the 10 mask
+  axioms (key steps added). `Print Assumptions` on all 240 lemmas in
+  `Cint.v` and `Cbits.v` shows only `functional_extensionality_dep` and
+  the three `Zbits` `Parameter`s (`sig_forall_dec` came from `Qed.v`).
+- Issue 2 (`Admitted`): still present on 34. The cause is Why3's Coq
+  driver (`coq-common.gen`: `valid 0`); `coqtop -batch` exits 0 on a
+  false goal ending in `Admitted.`. The draft now says so and uses the
+  goal's new name, `wp`.
+- Issue 3 (`void *`): reran the tests on a stock 34.0~beta build
+  (`.tmp/frama-c-34.0-stock`, a worktree at the release) and on our
+  patched install. Stock: the reproducer, regression test (Bytes 13
+  false proved and 12 true missed; Typed 1 and 8), custom machdep
+  (8 and 4), differential (44 of 803 wrong), and `oob_read` all match
+  the earlier 33.0 numbers; ihex with `void *` is 111 of 112. Patched:
+  all right, and ihex 112 of 112. The draft now reports 34.0~beta
+  numbers, and we no longer attach the 33.0 patch.
+
+Also new: `other-potential-problems.md`, which collects everything
+we've found (25 entries). Two checked today: on 34, the 33.0 key in
+`-wp-warn-key union=abort` gets only "Unknown warning key" and exit 0,
+so that guard silently stops working (34's key is
+`unsupported:union`); and WP 34's Changelog mentions none of the
+changes that broke us (goal rename, `Qed` removal, key rename).

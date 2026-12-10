@@ -61,6 +61,9 @@ candidates" sections. To build an HTML version, run `make survey`.
   (with a tested fix in [`bytes-model/void-arith/`](bytes-model/void-arith/README.md)).
 - [More problems in WP's Bytes model](bytes-model/hunt/README.md):
   six more ways it can prove false goals, not yet reported.
+- [Other potential problems](other-potential-problems.md): everything
+  we've found in Frama-C/WP and the tools around it, with status, what
+  we do about each, and what to report upstream.
 - [Archive](archive/README.md): work we did but didn't use, and why.
 - [Realization README](contrib/frama-c/plugins/wp/share/coqwp/README.md):
   building and using our Rocq realization of WP's `Qed`, `Cint`, and

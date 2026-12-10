@@ -10,16 +10,16 @@ does Frama-C's own machdep (`gcc_x86_64` has `sizeof_void: 1` and
 out-of-bounds reads safe. The same cause gives three smaller symptoms,
 including one in the Typed model (see below).
 
-I found this in Frama-C 33.0; the code is the same in 34.0~beta and
-current `master` (438c6df4c2, 2026-12-04). The
-fix below is a 4-line case (plus a comment) in `Ctypes.object_of`. It
+This is in Frama-C 34.0~beta and current `master` (438c6df4c2,
+2026-12-04), and older releases (I first saw it in 33.0). The fix below
+is a 4-line case (plus a comment) in `Ctypes.object_of`. It
 only changes anything on machdeps that define `sizeof(void)` or the
 size of a function, i.e., where Frama-C accepts this GNU C extension.
 
 ## Reproducer
 
-Frama-C 33.0, Why3 1.8.2, Alt-Ergo 2.4.3. The two functions have the
-same body; at most one postcondition can be true.
+Frama-C 34.0~beta, Why3 1.8.2, Alt-Ergo 2.4.3. The two functions have
+the same body; at most one postcondition can be true.
 
 ```c
 /*@ assigns \nothing; ensures one: (char *)\result == (char *)p + 1; */
@@ -34,17 +34,17 @@ $ frama-c t.c -machdep gcc_x86_64 -wp -wp-model Bytes -wp-prover alt-ergo
 [wp] t.c:2: Warning: void object
 [wp] t.c:4: Warning: void object
 [wp] 4 goals scheduled
-[wp] [Timeout] bytes_f_ensures_one (Qed 0.57ms) (Alt-Ergo)
+[wp] [Unknown] bytes_f_ensures_one (Qed 0.69ms) (Alt-Ergo)
 [wp] Proved goals:    7 / 8
   Terminating:     2
   Unreachable:     2
-  Qed:             3 (0.14ms)
-  Timeout:         1
+  Qed:             3 (0.17ms)
+  Unknown:         1
 ```
 
 WP proves `g`'s false `four` (Qed alone proves it; no prover is
 involved) and not `f`'s true `one`. With the patch below it's the
-reverse (`[Timeout] bytes_g_ensures_four`), with no warnings.
+reverse (`[Unknown] bytes_g_ensures_four`), with no warnings.
 
 With `typedef void fn(void);` and `fn *f`, Bytes likewise proves
 `(char *)(f + 1) == (char *)f + 8` and not `... + 1`, with no warning.
@@ -97,10 +97,10 @@ GNU zero-size structs, `void`, `const void`, and two function types;
 WP doesn't support `long double`), each with 15 operations (`+`, `-`,
 `++`, `--`, `+=`, `-=`, `p - q`, `&p[i]`, a loop, and ACSL terms). Each
 claims the byte offset that GCC 15.2 and Clang 21.1 both produce (they
-agreed on all 692 measurements), and its negation. Unpatched Bytes is
-wrong on 44 of the 803 checks: every operation on `void`, `const void`,
-and the two function types, and right on every other type. Patched,
-it's right on all 803.
+agreed on all 692 measurements), and its negation. On 34.0~beta,
+unpatched Bytes is wrong on 44 of the 803 checks: every operation on
+`void`, `const void`, and the two function types, and right on every
+other type. Patched, it's right on all 803.
 
 ## Cause
 
@@ -180,12 +180,10 @@ Why I believe it's correct:
 
 I've attached the fix as a commit against `master`
 (`frama-c-master.patch`, with the test below, its default-configuration
-oracles, and a Changelog line) and against 33.0
-(`frama-c-33.0.patch`, which uses `Fileloc.unknown` for
-`Wp_parameters.gen_loc`, as 33.0's `object_to` does). The code change
-also applies unchanged to 34.0~beta.
+oracles, and a Changelog line). The code change also applies unchanged
+to 34.0~beta.
 
-On Frama-C 33.0, with Alt-Ergo and Z3, 5 s:
+On 34.0~beta, with and without the fix, with Alt-Ergo and Z3, 5 s:
 
 - This regression test, e.g., for `plugins/wp/tests/wp_bytes/`. Every
   `ok_` check is true and every `ko_` check is false.
@@ -195,12 +193,10 @@ On Frama-C 33.0, with Alt-Ergo and Z3, 5 s:
   | false `ko_` checks proved | 13 | 1 (`ko_blen`) | 0 |
   | true `ok_` checks not proved | 12 | 8 | 0 |
 
-  On 34.0~beta, patched, the result is the same: exactly the 14 `ko_`
-  checks are unproved, in both models.
 - The differential test above.
 - The `oob_read` example: before, its memory access goal is proved;
   after, it isn't.
-- The custom machdep with `sizeof_void: 2` and `sizeof_fun: 4`: before,
+- A custom machdep with `sizeof_void: 2` and `sizeof_fun: 4`: before,
   Bytes proves 8 false checks and Typed 4; after, neither proves any
   false check and both prove all the true ones.
 - Frama-C's own tests, on `master` and on 34.0~beta: `make
@@ -210,7 +206,7 @@ On Frama-C 33.0, with Alt-Ergo and Z3, 5 s:
   different order. `dune runtest tests` passes with and without it.
   WP's tests with `FRAMAC_MACHDEP=gcc_x86_64`: the only change is that
   the "void object" warning for `wp_plugin/object_pointer.i` line 23
-  goes away. WP's tests on 33.0 give the same results.
+  goes away.
 - On `master`, the new test passes with the patch and fails without
   it (in both models: "void object" warnings, and `ko_` goals that Qed
   no longer reduces to `false`).
@@ -218,12 +214,11 @@ On Frama-C 33.0, with Alt-Ergo and Z3, 5 s:
 - Real code: the record functions of Linux's `include/linux/ihex.h`
   (`__ihex_next_binrec()` does `p + ALIGN(...)` on a `const void *`)
   with our ACSL spec, unmodified C, Bytes, `-wp-rte`, smoke tests, and
-  Alt-Ergo, Z3, and CVC5.
-  Before: 97 of 98 goals, the failure being a true postcondition of
-  `__ihex_next_binrec()`. After: 98 of 98, the same result we get on a
-  copy with `void *` changed to `char *`. Our proofs of other kernel
-  functions (`memchr`, `hex2bin`, `int_sqrt`) and a run on
-  `lib/sort.c` give the same results with and without the patch.
+  Alt-Ergo, Z3, and CVC5. Before: 111 of 112 goals, the failure being
+  a true postcondition of `__ihex_next_binrec()`. After: 112 of 112,
+  the same result we get on a copy with `void *` changed to `char *`.
+- We now run our proofs of other kernel functions (`memchr`, `hex2bin`,
+  `int_sqrt`) on 34.0~beta with the fix; they're all still proved.
 
 The regression test (in `frama-c-master.patch`):
 
@@ -338,9 +333,9 @@ void cast_fun(fn *f)
 
 We hit this while proving Linux kernel code with WP. The kernel uses
 `void *` arithmetic widely and is built with `-fno-strict-aliasing`, so
-the Bytes model is the one that fits it. Until now we've worked around
-the bug by proving a copy with `void *` changed to `char *`, which
-means the same thing in GNU C.
+the Bytes model is the one that fits it. We first worked around the
+bug by proving a copy with `void *` changed to `char *`, which means
+the same thing in GNU C; we now run 34.0~beta with this fix.
 
 The change is a bug fix of 4 lines of code and a one-line factual
 comment, so I believe it's trivial in the sense of `TCA.md`. If you

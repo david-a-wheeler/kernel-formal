@@ -6,16 +6,19 @@ in `plugins/wp/share/coqwp/` build again and realize WP's current
 `Cint` and `Cbits` theories with nothing `Admitted`. It's written so a
 developer (or an AI system) can carry it out without our code.
 
-**Status.** We carried this out for Frama-C 33.0 with Why3 1.8.2 and
-Coq 8.20.1, and the result is complete: no `Admitted`, and `Print
-Assumptions` on every realized lemma shows only the base assumptions
-listed in step 6. `master` changed WP's theories since then (see "What
-differs on `master`"); we haven't carried the recipe out there yet.
+**Status.** We carried this out for Frama-C 34.0~beta, whose WP
+theories (`plugins/wp/share/why3/frama_c_wp/`) are identical to
+`master`'s (438c6df4c2), with Why3 1.8.2 and Coq 8.20.1. The result is
+complete: no `Admitted`, and `Print Assumptions` on every realized lemma
+shows only the base assumptions listed in step 6. (We actually got
+there in two steps, first for 33.0 and then for 34.0~beta; the counts
+below are from those runs, so going straight to `master` may differ
+slightly.)
 
-**Starting point.** `plugins/wp/share/coqwp/` is identical in 33.0,
-34.0~beta, and `master` (438c6df4c2), and nothing in the build refers
-to it. It's from an older Coq and older WP theories: it doesn't compile
-with Coq 8.20, and its statements no longer match WP's.
+**Starting point.** `plugins/wp/share/coqwp/` is the same in
+34.0~beta and `master`, and nothing in the build refers to it. It's
+from an older Coq and older WP theories: it doesn't compile with Coq
+8.20, and its statements no longer match WP's.
 
 ## Step 1: remove the stale copies of Why3's Coq library
 
@@ -31,13 +34,15 @@ the copies shadow the maintained versions and no longer compile:
   `real/PowerReal.v`, `real/Real.v`, `real/RealInfix.v`,
   `real/Square.v`, `real/Trigonometry.v`
 
-Keep `int/ComputerOfEuclideanDivision.v`: it isn't one of Why3's, and
-the realizations need it. Then compile against Why3's library, mapping
+Also delete `Qed.v`: it realizes the `Qed` theory, which WP no longer
+has, and nothing below needs it (the realizations use `Qedlib.v`, not
+`Qed.v`). Keep `int/ComputerOfEuclideanDivision.v`: it isn't one of
+Why3's, and the realizations need it. Then compile against Why3's library, mapping
 it to the `Why3` prefix and this directory to the empty prefix:
 
 ```sh
 coq_makefile -R "$(why3 --print-libdir)/coq" Why3 -R . "" \
-  int/ComputerOfEuclideanDivision.v Qed.v Qedlib.v Bits.v Zbits.v \
+  int/ComputerOfEuclideanDivision.v Qedlib.v Bits.v Zbits.v \
   Cint.v Cbits.v -o Makefile.coq
 make -f Makefile.coq
 ```
@@ -46,7 +51,7 @@ The other `.v` files (`Memory.v`, `Cfloat.v`, `Cmath.v`, `Vlist.v`,
 `Vset.v`, `ArcTrigo.v`, `ExpLog.v`, `Square.v`) realize other theories
 and aren't covered here.
 
-## Step 2: port the seven files above to Coq 8.20
+## Step 2: port the six files above to Coq 8.20
 
 Change only proof scripts and library names, not statements:
 
@@ -81,7 +86,7 @@ Change only proof scripts and library names, not statements:
 - `lxor_0`'s old proof cites an unrelated lemma (`orb_false_r`);
   prove it by case analysis instead.
 
-All seven files should now compile, still with the old statements.
+All six files should now compile, still with the old statements.
 
 ## Step 3: add a Why3 driver that declares the theories realized
 
@@ -92,9 +97,10 @@ realized theory, each of this form:
 theory frama_c_wp.cint.Cint meta "realized_theory" "frama_c_wp.cint.Cint", "Cint" end
 ```
 
-For 33.0 the theories are `frama_c_wp.qed.Qed`, `frama_c_wp.cint.Cint`,
-and `frama_c_wp.cbits.Cbits` (modules `Qed`, `Cint`, `Cbits`). For
-`master`, see below. The driver serves both step 4 and step 7.
+and the same for `frama_c_wp.cbits.Cbits` (module `Cbits`). That's
+all: `Qed` is gone, and the new `Cdiv` theory defines division
+directly, and its 5 lemmas have Why3 proofs in `cdiv/proof.json`, so we
+didn't realize it. The driver serves both step 4 and step 7.
 
 ## Step 4: merge WP's current statements into the files
 
@@ -107,21 +113,21 @@ why3 realize -L "$(frama-c -print-share-path)/wp/why3" \
   -D coq-realize -D wp-realized.drv -T frama_c_wp.cbits.Cbits -o .
 ```
 
-(likewise `-T frama_c_wp.cint.Cint`, and the others for your
-version). Then fix up the output:
+(likewise `-T frama_c_wp.cint.Cint`). Then fix up the output:
 
 1. **Restore helper lemmas.** Why3 turns lemmas that are no longer WP
    statements into "Unused content" comments, keeping only their
    proofs, but other proofs still use them. Copy each one (statement
    and proof) from the step 2 version and put it before its first use,
-   with a comment that it's a helper, not one of WP's statements. For
-   33.0, that's 3 in `Cint.v` (`two_power_abs_is_positive`,
-   `two_power_abs_plus_pos`, `two_power_abs_plus_one`) and 23 in
+   with a comment that it's a helper, not one of WP's statements.
+   That's 3 in `Cint.v` (`two_power_abs_is_positive`,
+   `two_power_abs_plus_pos`, `two_power_abs_plus_one`) and 24 in
    `Cbits.v` (the `*_extraction*` lemmas, e.g.,
-   `lnot_extraction_bool`, and `is_uint_*` and `is_sint_*`, e.g.,
-   `is_uint_lor`). They're ordinary proved lemmas, so they add no
-   assumptions.
-2. **Follow moved operations.** WP 33.0 moved the bit operations
+   `lnot_extraction_bool`; `is_uint_*` and `is_sint_*`, e.g.,
+   `is_uint_lor`; and `bit_testb`). They're ordinary proved lemmas, so
+   they add no assumptions. `bit_test_def` is no longer a WP statement
+   and nothing needs it.
+2. **Follow moved operations.** WP moved the bit operations
    (`lnot`, `land`, `lor`, `lxor`, `lsl`, `lsr`, `bit_test`,
    `bit_testb`) from `Cint` to `Cbits`, so in `Cbits.v` rename
    `Cint.land` to `land`, etc.
@@ -133,9 +139,9 @@ version). Then fix up the output:
    comment and end it with `Admitted.`, so the files compile and the
    remaining work is easy to find.
 
-For 33.0 this left 88 stubs: 73 new or reworded statements and 15
-whose old proofs broke, mostly because WP now defines `lnot x` as
-`-x - 1`.
+Expect about 100 stubs: we had 88 at 33.0 (73 new or reworded
+statements and 15 whose old proofs broke, mostly because WP now
+defines `lnot x` as `-x - 1`), and 34.0~beta added the 10 mask axioms.
 
 ## Step 5: prove the stubs
 
@@ -166,11 +172,11 @@ each stub, and keep the first that works:
   width (e.g., `Cint.to_uint_8`) and apply the matching helper (e.g.,
   `is_uint_land`).
 
-At 33.0 these patterns proved 73 of the 88 stubs. The other 15, with
-the key step for each:
+These patterns proved 73 of the 88 stubs we had at 33.0. The others,
+with the key step for each:
 
-- `zlt'def`, `zleq'def`, `to_bool'def` (`Qed.v`, `Cint.v`): `split`,
-  then the `Z.ltb`/`Z.leb`/`Z.eqb` reflection lemmas.
+- `to_bool'def` (`Cint.v`): `split`, then the `Z.eqb` reflection
+  lemmas.
 - `proj_su_sint` (`Cint.v`): its old proof works again once the three
   `two_power_abs_*` helpers come before it.
 - `lxor_nilpotent_bis`: reassociate, then `Zbits.lxor_nilpotent` and
@@ -186,22 +192,33 @@ the key step for each:
   `Bits.two_power_nat_is_positive`).
 - `lnot_extraction_bool`: rewrite `-x - 1` as `Zbits.lnot x`, then the
   `unfold_bit_testb` tactic.
-- `lsl1_extraction_bool`, `lsl1_extraction`: the old scripts work
-  after renaming: `Qed.eqb1` and `Qed.eqb_false` are now the two
-  halves of `Qed.eqb'def`.
+- `lsl1_extraction_bool`, `lsl1_extraction` (now helpers): the old
+  statement used `Qed.eqb`, which is gone; use `Z.eqb` instead, and
+  `Z.eqb_refl`, `Z.eqb_eq`, and `Z.eqb_neq` where the old proofs used
+  `Qed.eqb1` and `Qed.eqb_false`.
 - `is_sint_lnot`, `is_sint_lsl1_inf`: unfold `Cint.to_sint` and use
   `Cint.id_to_range` (formerly `Cint.id_sint`), then `lia` with
   `lnot x = -x - 1`.
+- The 10 mask axioms (`land_mask`, `land_maskbis`, and `land_uintN_mask`
+  and `land_uintN_maskbis` for N = 8, 16, 32, 64): add two helpers,
+  `lsl 1 n = two_power_nat (Z.abs_nat n)` for `0 <= n` (via
+  `Zbits.lsl_pos` and `Zbits.lsl_arithmetic_shift`) and
+  `0 <= x < two_power_nat m -> land (two_power_nat m - 1) x = x` (via
+  `Zbits.pos_mod_two_power_nat_land_edge` and `Z.mod_small`). Then
+  `land_mask` rewrites with the first and applies the second; the
+  fixed-width ones `change` the constant (e.g., `255`) to
+  `two_power_nat 8 - 1` and apply the second, using `lia` for the
+  range; each `bis` version commutes (`Zbits.land_commut`) and applies
+  its sibling.
 
 ## Step 6: check that it's complete
 
 - No `Admitted` and no `STUB` left in the realized files.
-- Run `Print Assumptions` on every realized lemma. At 33.0 the only
-  assumptions are `functional_extensionality_dep`, `sig_forall_dec`
-  (from Coq's real numbers), and the `Zbits`
-  `Parameter`s `lsl_undef`, `lsr_undef`, and `zbit_test_undef`, which
-  name the unspecified results of out-of-range operations and claim
-  nothing. In particular, none of `Qedlib.v`'s own `Axiom`s is used.
+- Run `Print Assumptions` on every realized lemma (240 in `Cint.v`
+  and `Cbits.v`, helpers included). The only assumptions are
+  `functional_extensionality_dep` and the `Zbits` `Parameter`s
+  `lsl_undef`, `lsr_undef`, and `zbit_test_undef`, which name the
+  unspecified results of out-of-range operations and claim nothing. In particular, none of `Qedlib.v`'s own `Axiom`s is used.
 
 This is also a machine check that WP's axioms in these theories are
 consistent: each one is proved from definitions of the operations.
@@ -227,24 +244,5 @@ provable in Rocq (e.g., by computing all cases).
 
 Caution: WP's batch mode currently counts a proof ending in
 `Admitted.` as proved (we're reporting that separately), so check
-goals with `Print Assumptions wp_goal.` too.
+goals with `Print Assumptions wp.` too (`wp` is the goal's name).
 
-## What differs on `master`
-
-We compared `master`'s theories (`plugins/wp/share/why3/frama_c_wp/`)
-with 33.0's. Expect these changes when you carry out the recipe there:
-
-- `qed.mlw` is gone, so drop `Qed` from the driver; its division
-  lemmas moved to a new `Cdiv` theory (`cdiv.mlw`: 5 lemmas, no
-  axioms). Check which of `Qed.v`'s helpers the other files still
-  need.
-- `Cint` now has 22 lemmas and no axioms, and `cint/`, `cdiv/`, and
-  `cbits/` come with Why3 proof sessions (`proof.json`). Realizing
-  `Cint` and `Cdiv` is still worthwhile: otherwise their lemmas appear
-  as `Axiom`s in Rocq goal files.
-- `Cbits` (119 axioms, 36 lemmas) dropped `bit_test_def` and added 10
-  mask axioms: `land_mask`, `land_maskbis`, and the `uint8`, `uint16`,
-  `uint32`, and `uint64` versions of each, e.g., `0 <= n -> is_uint n
-  x -> land ((lsl 1 n) - 1) x = x`. These are new stubs. We haven't
-  proved them; I expect them to follow from `Zbits`' lemmas about
-  `land` with a mask of low ones bits, i.e., `x mod 2^n`.

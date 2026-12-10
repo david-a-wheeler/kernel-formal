@@ -7,8 +7,10 @@ what you post.
 
 ## Your to-do list
 
-Status on 2026-12-07: your account on `git.frama-c.com` is pending
+Status on 2026-12-09: your account on `git.frama-c.com` is pending
 approval; the issue 3 merge request branch is ready; nothing is filed.
+All three drafts were rechecked on 34.0~beta (and `master` 438c6df4c2
+where we could) on 2026-12-09, and describe only current problems.
 
 1. Wait for the approval e-mail for your `git.frama-c.com` account
    (you created it with "Sign in with GitHub").
@@ -25,17 +27,16 @@ approval; the issue 3 merge request branch is ready; nothing is filed.
    `git -C ~/projects/kernel-formal/.tmp/frama-c-master fetch origin master:master`
 4. Do issue 3: the steps under "Issue 3" below (search for duplicates,
    file the issue, fork, push, open the merge request).
-5. Ask Claude to recheck issue 2 on 34.0~beta, then file it (see
-   "Issues 2 and 1").
+5. File issue 2 (see "Issues 2 and 1").
 6. Issue 1: file it with `frama-c-issue-1-recipe.md` attached (see
    "Issues 2 and 1"). It links to our realization in this (public)
-   repository.
-   Optionally, first have Claude carry out the recipe on `master`, to
-   test the recipe and update its "What differs on `master`" part.
+   repository, so push `main` to GitHub first.
 7. Watch the issues and the merge request for replies, and bring them
    to Claude.
-8. Optional, any time: use the issue 3 fix locally until a Frama-C
-   release has it (see "Future work: use the issue 3 fix locally").
+8. Later: decide which of the other Bytes-model problems in
+   `bytes-model/hunt/README.md` to report (the float codec axioms,
+   bit-fields, and the entry frame are still in `master`); Claude can
+   draft them.
 
 If `.tmp/frama-c-master` is ever lost (`.tmp/` isn't in git), recreate
 the branch from the saved patch, in your own terminal:
@@ -116,8 +117,8 @@ What you do (to-do item 4), all in your own terminal or browser:
 2. File the issue at <https://git.frama-c.com/pub/frama-c/-/issues/new>:
    - Title: the `#` line of `frama-c-issue-3-bytes-void-arith.md`.
    - Body: everything after the title.
-   - Attach `bytes-model/void-arith/frama-c-master.patch` and
-     `bytes-model/void-arith/frama-c-33.0.patch`.
+   - Attach `bytes-model/void-arith/frama-c-master.patch` (its code
+     change also applies unchanged to 34.0~beta).
    - Note its number (N below).
    - Don't attach the rest of `bytes-model/`. The issue describes the
      differential and caller audit; if they ask, we can send the
@@ -158,8 +159,12 @@ can rebase the branch and rerun the tests.
 
 ## Issues 2 and 1
 
-Issue 2: file it as is, with no attachments, after rechecking it on
-34.0~beta (34 redesigned WP's Why3 drivers, so the result may differ).
+Issue 2: file it as is, with no attachments. Rechecked on 34.0~beta
+(2026-12-09): same result. The cause is Why3's Coq driver, which counts
+exit status 0 as valid; the issue says so and suggests they pass it on
+to Why3. You could also file it with Why3
+(<https://gitlab.inria.fr/why3/why3/-/issues>), but I'd let Frama-C
+decide.
 
 Issue 1: file it as an issue (the problem first, then the fix), with
 the text recipe `frama-c-issue-1-recipe.md` attached and no code. The
@@ -224,70 +229,14 @@ employer's lawyers. This is my reading, not legal advice:
 - Ask your employer whether you need approval to publish LGPL code at
   all. Many employers have a quicker process for that than for a CLA.
 
-## Future work: use the issue 3 fix locally
+## We use the issue 3 fix locally
 
-Not done yet; this records the plan, why, and hints.
-
-**Why.** The fix can't be in a Frama-C release before 35.0, since it
-targets `master` (35~dev), and that may be a long time away. Until then,
-any proof of code that does `void *` or function pointer arithmetic
-(much of the kernel, including the original `include/linux/ihex.h`) can
-prove false goals on gcc machdeps. Today our proofs avoid it with copies
-that use `char *`, and they run the *stock* Frama-C 33.0 in the opam
-switch; the patched build in `.tmp/frama-c-33.0` was only used to test
-the fix. Frama-C is LGPL-2.1, so running a locally patched copy is fine.
-On 33.0 the patch gave identical results on Frama-C's own tests and on
-all our proofs, apart from the intended fixes (see the issue 3 draft's
-"Testing").
-
-**Plan.**
-
-1. **Pin the switch's Frama-C to a patched source and rebuild it.**
-   Only `frama-c` gets rebuilt: on 2026-12-07 nothing installed
-   depended on it, and this dry run planned exactly "recompile 1
-   package: frama-c 33.0 (pinned)", with no OCaml, Alt-Ergo, or Why3
-   changes:
-
-   ```sh
-   opam pin add --dry-run -y frama-c.33.0 "git+file://$PWD/SRC#main"
-   ```
-
-   Hints:
-   - Give the version (`frama-c.33.0`). Without it opam calls the pin
-     version "0", which conflicts with the switch's invariant (it
-     requires exactly `frama-c = 33.0`).
-   - `git+file://` pins only committed files, so build artifacts and
-     scratch files in the source tree don't matter.
-   - Always run the dry run first and read the plan: installing
-     ocp-indent once downgraded OCaml and Alt-Ergo (lab notebook,
-     "2026-12-07 about 10:00 to 11:10: 34.0~beta test suite, and an opam
-     mishap").
-   - To undo: `opam pin remove frama-c`, which reinstalls stock 33.0.
-   - The build takes about 10 minutes.
-2. **Make it reproducible.** Don't pin to `.tmp/frama-c-33.0`: `.tmp/`
-   isn't in git, and a pin whose source disappears breaks later opam
-   operations. Instead, have `install.sh` (its step 4 creates the
-   switch) recreate the source and pin to it, e.g.:
-   - `opam source frama-c.33.0 --dir=.tmp/frama-c-33.0-patched`;
-   - `git init`, commit, then
-     `git apply bytes-model/void-arith/frama-c-33.0.patch` (or `git am
-     -k`) and commit;
-   - pin to that directory as above, unless it's already pinned.
-3. **Make it detectable.** `frama-c -version` still says "33.0
-   (Arsenic)" after the pin, so add a check to `tools/check-tools.sh`
-   that fails if the bug is present: run the issue's two-function
-   reproducer (`bytes-model/void-arith/repro.c`) with `-machdep
-   gcc_x86_64 -wp -wp-model Bytes`. Stock 33.0 prints "void object"
-   warnings and proves `g`'s false `four` with Qed alone; patched, there
-   are no warnings and `four` isn't proved. Qed alone decides this, so
-   `-wp-prover none` should keep the check to a second or two (verify
-   that).
-4. **Record it.** Say in `README.md` (Tools) and the lab notebook that
-   results from that date on use Frama-C 33.0 plus this patch, and which
-   proofs depend on it (e.g., any proof of the original `void *` code).
-
-**When to undo.** When a Frama-C release includes the fix (or an
-equivalent), move to that release and drop the pin and the patch step.
-If we move to another version first, e.g., 34.0, use the matching patch
-(`frama-c-34.0-beta.patch`, or `frama-c-master.patch` for the code
-change) and rerun the tests.
+Since 2026-12-09 our proofs run Frama-C 34.0~beta with
+`bytes-model/void-arith/frama-c-34.0-beta.patch`: `install.sh` fetches
+the release tarball, checks its checksum, applies the patch, and pins
+`frama-c` to the result (lab notebook, 2026-12-09 entries). When a
+Frama-C release includes the fix (or an equivalent), move to it and
+drop the patch step. `frama-c -version` doesn't show the patch, so
+`tools/check-tools.sh` can't tell a patched build from a stock one;
+`bytes-model/void-arith/repro.c` can (stock proves `g`'s false `four`
+by Qed alone; patched doesn't).
