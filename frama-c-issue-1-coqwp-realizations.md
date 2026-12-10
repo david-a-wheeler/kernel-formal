@@ -16,7 +16,7 @@ it defines each operation and proves each axiom, so goals can use the
 real definitions (and Rocq can compute with them).
 
 `plugins/wp/share/coqwp/` has such realizations, but they're stale
-(`master` 438c6df4c2 and 34.0~beta have the same directory):
+(`master` b0bfb5b0fe and 34.0~beta have the same directory):
 
 - They don't compile with current Coq (e.g., they use `omega`, and
   standard library names that have since been removed).

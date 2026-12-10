@@ -41,6 +41,7 @@ what our kernel work does about it now.
 | S9 | 33.0: `memcpy` definition contradicts its lemmas | bug | fixed | no (fixed) | we use 34 |
 | S10 | 33.0: string literals assumed all zero without `-wp-literals` | bug | fixed | no (fixed) | we use 34 |
 | S11 | `-wp-weak-int-model` | limit ("possibly unsound") | present | no | don't use |
+| S12 | Bytes `memcpy` copies the wrong bytes when the source offset isn't 0 | bug | present | in someone else's catalog | none yet |
 | T1 | Exit status 1, but summary and JSON say the goals passed | trap | present | part of S3 | `prove.sh` stops, silently |
 | T2 | An unknown `-wp-warn-key` is only a warning; 33's `union` key is unknown in 34 | trap | present | candidate | use the 34 key |
 | T3 | WP 34 renamed the Rocq goal; old proofs ignored with a vague warning | trap | present | candidate (doc) | renamed ours |
@@ -205,6 +206,28 @@ unless `-wp-literals`, so WP proves `t[0] != 'a'` for `t = "abc"`
 
 Its documentation says so. Don't use it.
 
+### S12. Bytes `memcpy` copies the wrong bytes at a non-zero source offset
+
+Found by someone else (Harvester57's
+[defect catalog](https://github.com/Harvester57/Frama-C-verification),
+`docs/DEFECT_CATALOG.md`, entry `bug_membytes_memcpy_length`; see
+"Others' reports" below); I confirmed it by reading `master`. In
+`membytes_le.mlw` (and `_be`), `memcpy` builds the copied bytes with
+`to_seq msrc[psrc.base] psrc.offset size`, but `to_seq a b e` takes an
+*end* index `e`, not a length. So it copies bytes `psrc.offset` up to
+`size - 1`: the right bytes only when the source offset is 0, and none
+at all when the offset is at least `size`. WP uses `memcpy` for struct
+and array assignment (`MemLoader.update`), so copying a struct that
+isn't at the start of its block (e.g., an array element or a field)
+gets the wrong contents in the model. This is in the same function
+that `0f3147205d` fixed in 34 (S9), and it's still in `master`.
+
+- **Fix:** `to_seq msrc[psrc.base] psrc.offset (psrc.offset + size)`.
+- **Kernel:** high once we prove code with struct assignment; our
+  proofs so far don't have any. Not yet tested with a C example.
+- **Upstream:** not filed that I could find; their catalog says they
+  have a fix. Check before reporting.
+
 ## Traps: things that can hide a problem
 
 ### T1. Exit status says failure, the report says success
@@ -338,6 +361,23 @@ proves them all, so here they cost almost nothing. If such duplicates
 ever reached a solver, the cache (`-wp-cache`) helps only after one is
 solved; duplicates sent in parallel would both run. I haven't checked
 whether WP merges identical goals in flight.
+
+## Others' reports
+
+In November and December 2026 one contributor (Harvester57) opened
+about 40 issues and over 100 merge requests on Frama-C's GitLab, found
+with an AI-assisted pipeline and a Rocq verification suite; issue
+#2836 indexes them and reports 255 defects on `master`. None of their
+open merge requests had been merged as of 2026-12-09. Two matter to
+us:
+
+- MR !73 fixes part of S1 (see issue 3's draft).
+- Their catalog includes S12 and many WP, Qed, and kernel soundness
+  bugs we haven't checked (e.g., !122 to !125 for WP's simplifiers and
+  memory models). Before reporting anything, search their catalog
+  and #2836 too.
+
+Their catalog doesn't mention S2, S3, S5, S6, or the traps above.
 
 ## What to do next
 

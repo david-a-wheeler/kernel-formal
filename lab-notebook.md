@@ -3045,3 +3045,33 @@ we've found (25 entries). Two checked today: on 34, the 33.0 key in
 so that guard silently stops working (34's key is
 `unsupported:union`); and WP 34's Changelog mentions none of the
 changes that broke us (goal rename, `Qed` removal, key rename).
+
+### 2026-12-09 about 22:15 to 23:50: issue 3 against new `master`, and a related MR
+
+David fetched Frama-C `master` (now b0bfb5b0fe, 20 commits on: E-ACSL
+and a reverted feature; nothing in `plugins/wp`). Our branch rebased
+cleanly (old tip kept as `fix/wp-void-fun-size-438c6d`); the full test
+runs (`.tmp/,tmaster2.sh`) match the earlier ones: only `bts_2110.0`'s
+ordering diff in `make default-tests`, both ways; `dune runtest tests`
+passes; with the gcc machdep, after normalizing generated variable
+numbers, the only change is the dropped "void object" warning.
+
+Duplicate search through GitLab's API (now reachable; rate-limited, and
+comments need a login): no issue reports this, but MR !73 (Harvester57,
+2026-12-04) maps `void` to `char` in `object_of`. Built `master` with
+!73's one line (`.tmp/fcm-73`) and stock (`.tmp/fcm-stock`) and ran
+our tests on all three. !73 fixes `void *` on the shipped machdeps but
+not function pointers (Bytes still proves 7 false checks, all
+function-related; differential 22 of 803 wrong), not the custom
+machdep (`sizeof_void: 2`), and keeps the warnings. Ours: all right.
+So issue 3 is rewritten as a superset of !73, with a three-way table.
+
+Context: the same contributor opened over 100 AI-assisted merge
+requests since 2026-11-15 (none merged) and indexes 255 defects in
+#2836, with a public Rocq suite and defect catalog. Of 130 merge
+requests ever opened on `pub/frama-c`, 4 show as merged, all from
+insiders. So we'll file an issue with the patch attached and a comment
+on !73, not a competing merge request (reasons in
+`frama-c-upstream.md`). Their catalog also lists a Bytes `memcpy` bug
+still in `master` (S12 in `other-potential-problems.md`; confirmed by
+reading `membytes_le.mlw`), but none of our other Bytes findings.

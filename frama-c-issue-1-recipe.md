@@ -8,7 +8,7 @@ developer (or an AI system) can carry it out without our code.
 
 **Status.** We carried this out for Frama-C 34.0~beta, whose WP
 theories (`plugins/wp/share/why3/frama_c_wp/`) are identical to
-`master`'s (438c6df4c2), with Why3 1.8.2 and Coq 8.20.1. The result is
+`master`'s (b0bfb5b0fe), with Why3 1.8.2 and Coq 8.20.1. The result is
 complete: no `Admitted`, and `Print Assumptions` on every realized lemma
 shows only the base assumptions listed in step 6. (We actually got
 there in two steps, first for 33.0 and then for 34.0~beta; the counts

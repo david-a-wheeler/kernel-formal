@@ -9,8 +9,9 @@ what you post.
 
 Status on 2026-12-09: your account on `git.frama-c.com` is pending
 approval; the issue 3 merge request branch is ready; nothing is filed.
-All three drafts were rechecked on 34.0~beta (and `master` 438c6df4c2
-where we could) on 2026-12-09, and describe only current problems.
+All three drafts were rechecked on 34.0~beta and `master` b0bfb5b0fe
+on 2026-12-09, and describe only current problems; issue 3 now also
+covers the related MR !73.
 
 1. Wait for the approval e-mail for your `git.frama-c.com` account
    (you created it with "Sign in with GitHub").
@@ -20,13 +21,12 @@ where we could) on 2026-12-09, and describe only current problems.
    you have none). Check it from your own terminal (not Claude's
    sandbox): `ssh -T git@git.frama-c.com` should say "Welcome to
    GitLab".
-3. Ask Claude to check whether Frama-C's `master` has moved since
-   438c6df4c2. If it has, Claude rebases the branch and reruns the
-   tests (about 20 minutes). To let Claude see the new `master`, run
-   this in your own terminal first:
+3. Before filing, ask Claude to check whether Frama-C's `master` has
+   moved since b0bfb5b0fe (checked 2026-12-09). To let Claude see it,
+   run this in your own terminal first:
    `git -C ~/projects/kernel-formal/.tmp/frama-c-master fetch origin master:master`
-4. Do issue 3: the steps under "Issue 3" below (search for duplicates,
-   file the issue, fork, push, open the merge request).
+4. Do issue 3: the steps under "Issue 3" below (file the issue, comment
+   on !73; a merge request only if they ask).
 5. File issue 2 (see "Issues 2 and 1").
 6. Issue 1: file it with `frama-c-issue-1-recipe.md` attached (see
    "Issues 2 and 1"). It links to our realization in this (public)
@@ -90,44 +90,95 @@ archive). See `CONTRIBUTING.md` in the Frama-C source.
    with a text recipe for the fix instead of code. A large change, so
    `CONTRIBUTING.md` asks us to discuss it in an issue first anyway.
 
-## Issue 3: the issue, then a merge request
+## Issue 3: an issue (no merge request unless asked), plus a comment on !73
 
-The merge request is ready: branch `fix/wp-void-fun-size` in
-`.tmp/frama-c-master`, one commit on `master` 438c6df4c2 (2026-12-04),
-also saved as `bytes-model/void-arith/frama-c-master.patch`. It has:
+**What we learned on 2026-12-09.** Duplicate search (GitLab API, issues
+and merge requests, terms "void object", "function pointer", "sizeof",
+"object_of", "Bytes"): no issue reports this bug, but MR !73 "[wp] size
+void objects as char instead of int" (opened 2026-12-04 by Harvester57,
+indexed in issue #2832) fixes part of it: it maps `void` to `char`
+always and doesn't touch function types. Tested on `master` b0bfb5b0fe
+(see the issue's "Testing"), !73 fixes `void *` on the shipped
+machdeps but leaves function pointers, function sizes, Typed's
+function pointer casts, and machdeps with `sizeof_void` other than 1.
+So our issue is still useful, as a superset of !73. `master` moved 20
+commits since 438c6df4c2 (E-ACSL only, plus a reverted feature); none
+touches WP, and our branch rebased cleanly onto b0bfb5b0fe, where the
+full test runs give the same results as before.
 
-- `plugins/wp/src/ctypes.ml`: the 5-line fix;
-- `plugins/wp/tests/wp_bytes/void_arith.c`: the regression test;
-- `plugins/wp/tests/wp_bytes/oracle/void_arith.{0,1}.res.oracle`: its
-  default-configuration oracles, generated on `master`;
-- `plugins/wp/Changelog`: `-* WP [2026-12-07] Fixed size of void and
-  functions on gcc machdeps` (`-*` means a user-visible bug fix).
+**Why an issue rather than a merge request.** `CONTRIBUTING.md` invites
+bug fixes as merge requests, asks for an issue first only for
+"significant" contributions, and says you can instead give a test case
+in an issue "and we will integrate it". In practice:
 
-On `master`, with and without the fix, `make default-tests` and `dune
-runtest tests` give the same results, WP's tests on `gcc_x86_64` differ
-only in the dropped "void object" warning, and the new test passes with
-the fix and fails without it. It has no `qualif` oracles: those need
-Frama-C's `wp-cache` repository and its provers.
+- Of the 130 merge requests ever opened on `pub/frama-c`, 4 show as
+  merged, all from insiders; outside ones end up closed, usually after
+  one comment (comments need a login, so I couldn't read them). It
+  looks like the team applies fixes in its own repository and closes
+  the public merge request, so a merge request mostly serves as a
+  convenient patch.
+- One contributor opened over 100 AI-assisted merge requests from
+  2026-11-15 to 12-08; 103 are open and none merged. In #2836 they
+  paused "so as not to overload the review queue" and say the team
+  told them E-ACSL bandwidth is limited. A second merge request for the
+  same `object_of` lines would compete with !73 and add to that queue.
 
-What you do (to-do item 4), all in your own terminal or browser:
+So: file an issue that references !73, attach the patch, and offer a
+merge request if they want one. That gives them everything a merge
+request would, lets them fold our change into !73, and costs them the
+least. The branch stays ready (`fix/wp-void-fun-size` in
+`.tmp/frama-c-master`, one commit on b0bfb5b0fe, also saved as
+`bytes-model/void-arith/frama-c-master.patch`) with: the fix in
+`plugins/wp/src/ctypes.ml`; the regression test
+`plugins/wp/tests/wp_bytes/void_arith.c`; its default-configuration
+oracles; and a Changelog line (`-* WP [2026-12-07] Fixed size of void
+and functions on gcc machdeps`; update the date if you like). The old
+base is kept as branch `fix/wp-void-fun-size-438c6d`.
 
-1. Search the issues for duplicates (e.g., "void object", "void *",
-   "Bytes"), and decide whether to keep the AI disclosure and the
-   trivial claim under "Context" (see "CLA" below).
+What you do (to-do item 4), in your own browser:
+
+1. Decide whether to keep the AI disclosure and the trivial claim
+   under "Context" (see "CLA" below). Given the recent wave of
+   AI-assisted reports, I'd keep the disclosure: being upfront, and
+   showing that a human reviewed it, should help.
 2. File the issue at <https://git.frama-c.com/pub/frama-c/-/issues/new>:
    - Title: the `#` line of `frama-c-issue-3-bytes-void-arith.md`.
-   - Body: everything after the title.
-   - Attach `bytes-model/void-arith/frama-c-master.patch` (its code
-     change also applies unchanged to 34.0~beta).
+   - Body: everything after the title. GitLab turns `!73` and `#2832`
+     into links.
+   - Attach `bytes-model/void-arith/frama-c-master.patch`.
    - Note its number (N below).
    - Don't attach the rest of `bytes-model/`. The issue describes the
-     differential and caller audit; if they ask, we can send the
+     differential test and caller audit; if they ask, we can send the
      scripts.
-3. Fork: <https://git.frama-c.com/pub/frama-c/-/forks/new>, into your
-   own namespace.
-4. Push the branch to your fork. Pushing needs credentials: an SSH key
-   in your GitLab profile, or a personal access token with
-   `write_repository` as the password over HTTPS.
+3. Add a short comment on !73
+   (<https://git.frama-c.com/pub/frama-c/-/merge_requests/73>), so its
+   author and reviewers see it:
+
+   ```
+   Function types have the same problem (object_of maps them to a
+   pointer, so f + 1 steps by 8 bytes on gcc machdeps), and machdeps
+   can define sizeof_void other than 1. #N has details, tests of this
+   MR on master b0bfb5b0fe, and a fix that covers both by using the
+   machdep's size; it could replace the one-line change here.
+   ```
+4. If they ask for a merge request: fork
+   (<https://git.frama-c.com/pub/frama-c/-/forks/new>), push the branch
+   (needs an SSH key or a token with `write_repository`), and open it
+   with source `YOURNAME/frama-c` branch `fix/wp-void-fun-size`, target
+   `pub/frama-c` branch `master`, title `[wp] give void and function
+   types the machdep's size`, "Allow commits from members who can merge
+   to the target branch" checked, and description:
+
+   ```
+   Fixes #N (and covers !73). On gcc machdeps, WP steps a void * by 4
+   bytes and a function pointer by 8, so it proves false goals; the
+   issue has the details and the evidence.
+
+   Tested on master (b0bfb5b0fe): make default-tests and dune runtest
+   tests give the same results with and without the fix, and the new
+   wp_bytes/void_arith.c passes with it and fails without it. I
+   couldn't generate qualif oracles, since they need your wp-cache.
+   ```
 
    ```sh
    cd ~/projects/kernel-formal/.tmp/frama-c-master
@@ -135,27 +186,9 @@ What you do (to-do item 4), all in your own terminal or browser:
    git remote add fork git@git.frama-c.com:YOURNAME/frama-c.git
    git push fork fix/wp-void-fun-size
    ```
-5. Open the merge request: source `YOURNAME/frama-c` branch
-   `fix/wp-void-fun-size`, target `pub/frama-c` branch `master`. Check
-   "Allow commits from members who can merge to the target branch", so
-   they can add the `qualif` oracles themselves.
-   - Title: `[wp] give void and function types the machdep's size`
-   - Description:
 
-     ```
-     Fixes #N. On gcc machdeps, WP steps a void * by 4 bytes and a
-     function pointer by 8, so it proves false goals; the issue has the
-     details and the evidence.
-
-     Tested on master (438c6df4c2): make default-tests and dune runtest
-     tests give the same results with and without the fix, and the new
-     wp_bytes/void_arith.c passes with it and fails without it. I
-     couldn't generate qualif oracles, since they need your wp-cache.
-     ```
-
-If they'd rather apply the fix themselves, the MR costs them nothing;
-they can close it. If `master` moves before you push, tell Claude, who
-can rebase the branch and rerun the tests.
+If `master` moves before you file, tell Claude, who can rebase and
+rerun the tests (about 15 minutes, plus 10 for the !73 comparison).
 
 ## Issues 2 and 1
 
