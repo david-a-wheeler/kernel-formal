@@ -38,6 +38,7 @@ a copy of `.opam/frama/.opam-switch/sources/frama-c.33.0`, and ran
 `KF_FRAMAC` to it. Results with the patch: 0 bad pairs in both models,
 `oob_read`'s access not proved, and `ihex-void.sh` 98 / 98.
 
-Our proofs still use the stock Frama-C 33.0. For a plan to use this
-fix locally until a release has it, see "Future work: use the issue 3
-fix locally" in [`frama-c-upstream.md`](../../frama-c-upstream.md).
+Since 2026-12-09 our proofs use Frama-C 34.0~beta with
+`frama-c-34.0-beta.patch`, which `install.sh` applies. So the
+"unpatched" results above now need an unpatched Frama-C (e.g., a stock
+opam switch; see `install.sh`'s `FRAMAC_PATCH`).

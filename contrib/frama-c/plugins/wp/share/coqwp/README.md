@@ -13,8 +13,10 @@ and prove every axiom of the theory as a lemma. With them, WP's Rocq goals
 import real definitions, and a checked proof of the realization is also a
 machine check that WP's axioms are consistent with C semantics.
 
-Status: realizes the theories of Frama-C 33.0 with Why3 1.8.2 and Coq
-8.20.1. It's complete: nothing is `Admitted`.
+Status: realizes the theories of Frama-C 34.0~beta with Why3 1.8.2 and
+Coq 8.20.1. It's complete: nothing is `Admitted`. WP 34 dropped the
+`Qed` theory, so the driver no longer realizes it; `Qed.v` stays only
+for 33.0's goals.
 
 ## Files
 

@@ -9,7 +9,7 @@ looked for other ways WP's Bytes model can prove false things. I read
 `../run-wp.sh FILE.c Bytes` runs one file and `../pairs.py` summarizes
 it.
 
-Frama-C 33.0 (what we use), 34.0~beta, and `master` (438c6df4c2):
+Frama-C 33.0 (what we used until 2026-12-09), 34.0~beta (what we use now, plus our `void *` fix), and `master` (438c6df4c2):
 
 | # | Problem | 33.0 | 34.0~beta, `master` | Kernel impact |
 |---|---|---|---|---|
@@ -145,8 +145,8 @@ integer comparison, but rare in practice.
 
 - Our proofs so far have no floats, bit-fields, unions, or struct
   assignment in proved code, and I found no `wp:union` warnings in
-  their logs. They do run 33.0, so #2 and #5 apply to any new code we
-  prove until we move to 34.0 or later.
+  their logs. They ran on 33.0; we now use 34.0~beta, which fixes #2
+  and #5.
 - Our `prove.sh` scripts stop on Frama-C's nonzero exit (#3), but
   silently, before printing WP's output. They should print it and say
   why.

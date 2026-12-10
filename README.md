@@ -62,7 +62,8 @@ candidates" sections. To build an HTML version, run `make survey`.
 
 ## Tools
 
-Frama-C 33.0 with WP, Why3 1.8.2, Alt-Ergo (free version) 2.4.3, Z3,
+Frama-C 34.0~beta with WP (plus our fix for `void *` arithmetic in
+WP's Bytes model, which `install.sh` applies), Why3 1.8.2, Alt-Ergo (free version) 2.4.3, Z3,
 CVC5, and Rocq (Coq) 8.20.1. Why3 is the core; Frama-C/WP is its C front
 end (Creusot is the Rust one). All are OSS. For other options, see
 [formal-methods-tools.md](formal-methods-tools.md).

@@ -2972,3 +2972,31 @@ changes, and we'd get the #2 and #5 fixes. Next (step 2, needs
 David's OK): pin `frama-c.34.0~beta` with our `void *` patch in the
 existing `frama` switch (dry run first), update `install.sh` and
 `check-tools.sh`, and rerun `make all`.
+
+### 2026-12-09 about 18:10 to 19:25: switched to Frama-C 34.0~beta
+
+David approved step 2. I saved the switch's state (`opam switch export`,
+in `.tmp/`), unpacked the official 34.0~beta tarball (its SHA-256 matches
+opam's), applied `bytes-model/void-arith/frama-c-34.0-beta.patch`, and
+pinned `frama-c.34.0~beta` to that tree (`--kind=path`). The switch's
+invariant required `frama-c = 33.0`, so the install needed
+`--update-invariant`. The dry run's only action was upgrading frama-c
+33.0 to 34.0~beta, and the exports before and after differ only in
+frama-c, so OCaml (5.4.1), Why3, Alt-Ergo, and Rocq didn't change.
+`void-arith.c` then gives 0 bad pairs in Bytes with `oob_read` not
+proved, i.e., the installed Frama-C has our fix.
+
+`install.sh` now does the same: it downloads the tarball, checks its
+checksum, patches it into `.frama-c-src/` (git-ignored), and pins it;
+for a new switch it creates it empty, pins, installs, and sets the
+invariant. I tested that path with a throwaway empty switch and a dry
+run (same OCaml 5.4.1 and Why3 1.8.2) and then removed it.
+`FRAMAC_VERSION=33.0 FRAMAC_PATCH=` gives the old stock install, but our
+session files no longer match 33.0. `check-tools.sh` now expects
+34.0~beta.
+
+`make all` (18:33 to 19:24, including `ihex-fixed2`) passed on the
+installed Frama-C: memchr 41/41, toolcheck 8/8, the spec tests,
+hex2bin 145/145, int_sqrt 50/50, and ihex-fixed2 112/112 and 3/3, with
+the same Rocq assumptions as before. `assert_shifted` took 19.2 s
+(Alt-Ergo), as in the trial.

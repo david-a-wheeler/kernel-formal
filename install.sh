@@ -10,11 +10,14 @@
 #   linux/    shallow clone of the kernel (no history)
 #   verker/   VerKer's ACSL specs for lib/string.c (prior work to redo)
 #   .opam/    private opam root (OCaml, Frama-C, Why3, Alt-Ergo, Rocq)
+#   .frama-c-src/  Frama-C's release source with our patch (opam builds it)
 #   ,env.sh   source this to put the tools on your PATH
 #
 # It's idempotent: rerun it and it skips what's already done.
 # Override defaults with environment variables, e.g.:
-#   KERNEL_TAG=v7.3.7 FRAMAC_VERSION=33.0 INSTALL_ROCQ=0 ./install.sh
+#   KERNEL_TAG=v7.3.7 INSTALL_ROCQ=0 ./install.sh
+# To use opam's unpatched Frama-C instead (e.g., 33.0, which our session
+# files no longer match), set FRAMAC_VERSION=33.0 FRAMAC_PATCH=.
 
 # pipefail is POSIX only since POSIX.1-2024, and dash only recently gained
 # it (Ubuntu 26.04's dash has it); an older /bin/sh may reject this line.
@@ -25,7 +28,13 @@ KERNEL_TAG="${KERNEL_TAG:-v7.3.7}"
 # kernel.org's git server refused us (HTTP 403); the stable mirror on GitHub works.
 KERNEL_URL="${KERNEL_URL:-https://github.com/gregkh/linux.git}"
 VERKER_URL="${VERKER_URL:-https://github.com/evdenis/verker.git}"
-FRAMAC_VERSION="${FRAMAC_VERSION:-33.0}"   # needs why3 >= 1.8.2 & < 1.9
+FRAMAC_VERSION="${FRAMAC_VERSION:-34.0~beta}"   # needs why3 >= 1.8.2 & < 1.9
+# We build Frama-C from its release tarball (the one opam's frama-c.34.0~beta
+# uses, same checksum) plus our fix for WP's void * arithmetic in the Bytes
+# model (bytes-model/void-arith/README.md), which isn't upstream yet.
+FRAMAC_URL="${FRAMAC_URL:-https://www.frama-c.com/download/frama-c-34.0-beta-Selenium.tar.gz}"
+FRAMAC_SHA256="${FRAMAC_SHA256:-ab9e089c0eee91fb861ca54bbb2f2171775fcbf1afffa6a0bc8cf5e16c7a4fed}"
+FRAMAC_PATCH="${FRAMAC_PATCH-bytes-model/void-arith/frama-c-34.0-beta.patch}"
 INSTALL_ROCQ="${INSTALL_ROCQ:-1}"
 SWITCH="${SWITCH:-frama}"
 export OPAMROOT="${OPAMROOT:-$ROOT/.opam}"
@@ -70,13 +79,48 @@ if [ ! -f "$OPAMROOT/config" ]; then
   opam init --bare --no-setup --disable-sandboxing
 fi
 
+if [ -n "$FRAMAC_PATCH" ]; then
+  # Unpack the release, apply our patch, and pin frama-c to the result.
+  # The ".patched" stamp means it's done; delete .frama-c-src/ to redo it.
+  src="$ROOT/.frama-c-src"
+  tarball="$src/$(basename "$FRAMAC_URL")"
+  if [ ! -f "$src/.patched" ]; then
+    log "Fetching and patching Frama-C $FRAMAC_VERSION"
+    rm -rf "$src"; mkdir -p "$src"
+    curl -fsSL -o "$tarball" "$FRAMAC_URL"
+    echo "$FRAMAC_SHA256  $tarball" | sha256sum -c -
+    tar -xzf "$tarball" -C "$src"
+    patch -p1 -d "$src/frama-c-$FRAMAC_VERSION-"* < "$ROOT/$FRAMAC_PATCH"
+    touch "$src/.patched"
+  fi
+  framac_dir="$(echo "$src/frama-c-$FRAMAC_VERSION-"*)"
+  [ -f "$framac_dir/opam" ] || { echo "ERROR: no Frama-C source in $framac_dir" >&2; exit 1; }
+fi
+
+# pin_framac: pin frama-c to the patched source (if any) in $SWITCH.
+pin_framac() {
+  if [ -n "$FRAMAC_PATCH" ]; then
+    opam pin add --switch="$SWITCH" --kind=path --no-action \
+      "frama-c.$FRAMAC_VERSION" "$framac_dir"
+  fi
+}
+
 if ! opam switch list --short | grep -qx "$SWITCH"; then
   log "Creating opam switch '$SWITCH' with Frama-C $FRAMAC_VERSION"
-  # One solve: opam picks an OCaml version compatible with everything.
-  opam switch create "$SWITCH" --packages="ocaml-base-compiler,frama-c.$FRAMAC_VERSION,alt-ergo-free"
+  # A pin needs a switch, so create it empty, pin, and then install in
+  # one solve (opam picks an OCaml version compatible with everything).
+  opam switch create "$SWITCH" --empty
+  pin_framac
+  opam install --switch="$SWITCH" ocaml-base-compiler "frama-c.$FRAMAC_VERSION" alt-ergo-free
+  opam switch set-invariant --switch="$SWITCH" \
+    ocaml-base-compiler "frama-c.$FRAMAC_VERSION" alt-ergo-free
 else
   log "Ensuring Frama-C $FRAMAC_VERSION and Alt-Ergo (free) in switch '$SWITCH'"
-  opam install --switch="$SWITCH" "frama-c.$FRAMAC_VERSION" alt-ergo-free
+  pin_framac
+  # --update-invariant: a switch made by older versions of this script
+  # requires frama-c = 33.0. Check the plan with --dry-run first if the
+  # switch has other packages you care about.
+  opam install --switch="$SWITCH" --update-invariant "frama-c.$FRAMAC_VERSION" alt-ergo-free
 fi
 # Fail loudly if the non-OSS Alt-Ergo got in anyway.
 for pkg in alt-ergo alt-ergo-lib alt-ergo-parsers; do
