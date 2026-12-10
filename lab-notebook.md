@@ -127,14 +127,25 @@ Whether AI helps with concurrent proofs themselves is untested here.
 
 | Tool | Version | Source | License |
 |------|---------|--------|---------|
-| Frama-C (with WP plugin) | 33.0 (Arsenic), pinned | opam | LGPL-2.1 |
-| Why3 | 1.8.2 (Frama-C 33 needs ≥1.8.2, <1.9) | opam | LGPL-2.1 |
+| Frama-C (with WP plugin) | 34.0~beta (Selenium) plus our `void *` patch, pinned; 33.0 (Arsenic) until 2026-12-09 | opam (34.0~beta: release tarball, patched) | LGPL-2.1 |
+| Why3 | 1.8.2 (Frama-C 33 and 34 need ≥1.8.2, <1.9) | opam | LGPL-2.1 |
 | Alt-Ergo (free version) | 2.4.3 (opam `alt-ergo-free`) | opam | CeCILL-C |
 | Z3 | 4.13.3 | Ubuntu apt | MIT |
 | CVC5 | 1.3.2 | Ubuntu apt | BSD-3-Clause |
 | Coq (via `why3-coq` 1.8.2) | 8.20.1 (`coq-core`, `coq-stdlib`; Why3 1.8.2 needs Coq < 9.1) | opam | LGPL-2.1 |
 | OCaml compiler | 5.4.1 (chosen by opam's solver) | opam | LGPL-2.1 |
 | opam | 2.5.0 | Ubuntu apt | LGPL-2.1 |
+
+**Frama-C version.** Experiments A, B, and C (2026-12-01 to 12-05) and
+everything logged through 2026-12-09 used Frama-C 33.0. On 2026-12-09
+we moved to 34.0~beta with our fix for WP's `void *` arithmetic
+(`bytes-model/void-arith/`), because 34.0 fixes two Bytes-model
+problems 33.0 has (`bytes-model/hunt/`). All our proofs pass on it, with
+small changes to our Rocq files; see the 2026-12-09 entries. Goal
+counts differ (e.g., `hex2bin` 97 on 33.0, 145 on 34.0~beta) because
+34.0 copies `assigns` into each behavior, giving extra goals that WP's
+simplifier proves. Results in the log are for the version in use when
+they were logged.
 
 Frama-C isn't packaged in Ubuntu 26.04, so it and its OCaml dependencies come
 from opam, in a private opam root (`.opam/`) inside this directory. The SMT

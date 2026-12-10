@@ -14,6 +14,12 @@ For two functions, it did:
 | `hex_to_bin`, `hex2bin` | `lib/hexdump.c` | 97 of 97 | 2 small goals |
 | `int_sqrt` | `lib/math/int_sqrt.c` | 50 of 50 | 3 small goals |
 
+These results are from Frama-C 33.0. We've since moved to Frama-C
+34.0~beta (with [our fix](bytes-model/void-arith/README.md) for a WP
+bug), where the same proofs pass; WP 34 makes more goals (e.g., 145 for
+`hex2bin`), but the extras are duplicates its simplifier proves. See the
+notebook's 2026-12-09 entries.
+
 The human (me) reviewed and froze the specifications and gave process
 direction; the AI wrote the loop invariants, assertions, helper lemmas,
 and the few Rocq proofs. It took about 2.5 hours. Two functions are a tiny
@@ -63,7 +69,8 @@ candidates" sections. To build an HTML version, run `make survey`.
 ## Tools
 
 Frama-C 34.0~beta with WP (plus our fix for `void *` arithmetic in
-WP's Bytes model, which `install.sh` applies), Why3 1.8.2, Alt-Ergo (free version) 2.4.3, Z3,
+WP's Bytes model, which `install.sh` applies; experiments A to C used
+33.0), Why3 1.8.2, Alt-Ergo (free version) 2.4.3, Z3,
 CVC5, and Rocq (Coq) 8.20.1. Why3 is the core; Frama-C/WP is its C front
 end (Creusot is the Rust one). All are OSS. For other options, see
 [formal-methods-tools.md](formal-methods-tools.md).
