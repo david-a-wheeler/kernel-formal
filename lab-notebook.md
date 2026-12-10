@@ -3092,3 +3092,24 @@ on !73, not a competing merge request (reasons in
 `frama-c-upstream.md`). Their catalog also lists a Bytes `memcpy` bug
 still in `master` (S12 in `other-potential-problems.md`; confirmed by
 reading `membytes_le.mlw`), but none of our other Bytes findings.
+
+### 2026-12-10: added Anneal to the tool survey
+
+David asked for [Anneal](https://github.com/google/anneal), Google's
+formal verifier for Rust on Lean 4, in `formal-methods-tools.md`; it
+wasn't there. As of 2026-12-10: public since 2026-11-24, 3,550 stars,
+1,136 commits on `main`, 4 contributors, latest release
+v0.2.0-alpha.17 (2026-12-09). Its README calls it **alpha quality
+software in rapid development**, "not yet a trustworthy oracle for
+program correctness", so I left it out of the top candidates. I added
+a full entry under the Rust proof-assistant based tools (next to
+Aeneas, also Rust to Lean), plus its mentions in the TOC, the "what
+kind of tool" taxonomy, the "Promising and maintained, but younger or
+narrower" maturity list, and the activity snapshot (its row is from
+2026-12-10; the rest of that table is from 2026-12-06). Its design
+matches the survey's "smallest trusted base" row: four components
+under `trusted/`, kernel-checked refinement proofs of its MIR
+semantics against pinned lean-miri and MiniRust, and differential
+testing against real rustc and Miri, all in CI; the universal
+refinement proofs currently cover only the pointer-free scalar
+profile (its "Profile v1").

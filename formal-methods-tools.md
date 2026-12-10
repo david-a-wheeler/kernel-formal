@@ -75,8 +75,8 @@ checked.
     [Creusot](#creusot), [Verus](#verus), [Prusti](#prusti),
     [Flux](#flux)
   - [Proof-assistant based](#rust-proof-assistant-based):
-    [Aeneas](#aeneas), [hax](#hax), [RefinedRust and
-    rocq-of-rust](#refinedrust-and-rocq-of-rust)
+    [Aeneas](#aeneas), [Anneal](#anneal), [hax](#hax),
+    [RefinedRust and rocq-of-rust](#refinedrust-and-rocq-of-rust)
   - [Model checkers](#rust-model-checkers): [Kani](#kani)
   - [Other Rust tools](#other-rust-tools)
 - [Back ends](#back-ends)
@@ -187,8 +187,9 @@ evidence.
 - **Tools have bugs, and specs have mistakes.** Proof tools, even proof
   assistant kernels, have had *soundness* bugs (bugs that let them
   "prove" something false), yet in the studies I found, verified code
-  held up far better than unverified code; see [tool bugs and how to
-  counter them](#tool-bugs-and-how-to-counter-them). Plan for
+  held up far better than unverified code; see [not a perfect
+  guarantee](#not-a-perfect-guarantee) and [tool bugs and how to counter
+  them](#tool-bugs-and-how-to-counter-them). Plan for
   independent rechecking ([proof certificates](#proof-certificates),
   records of every proof step that a separate, simpler program can
   check; with [cvc5](#cvc5) and [Ethos](#ethos) this was already cheap
@@ -467,7 +468,7 @@ answer") of code with loops:
   repository is testing.
 - **Translation to a proof assistant** ([VST](#vst),
   [RefinedC](#refinedc), [AutoCorres2](#autocorres2), [CLean](#clean),
-  [Aeneas](#aeneas), [hax](#hax),
+  [Aeneas](#aeneas), [Anneal](#anneal), [hax](#hax),
   [RefinedRust and rocq-of-rust](#refinedrust-and-rocq-of-rust)). The code
   becomes a model in a proof assistant ([Rocq](#rocq), [Lean](#lean),
   [Isabelle](#isabelle), [HOL4](#hol4-and-hol-light), or [F\*](#f)),
@@ -641,6 +642,12 @@ less of the language, or have smaller communities:
   back end as Frama-C/WP, but it has a smaller user base.
 - **[Aeneas](#aeneas)**: very active, and the only tool with a Linux
   kernel Rust proof I found, but it covers only a subset of safe Rust.
+- **[Anneal](#anneal)**: Google's Rust verifier on [Lean](#lean), with
+  a small audited trusted base and continuous semantic grounding
+  (refinement proofs against lean-miri and MiniRust, differential
+  testing against rustc and Miri), but alpha quality, the public
+  repository is two weeks old, and its refinement proofs currently
+  cover only a pointer-free subset.
 - **[ESBMC](#esbmc)**: active, with frequent releases; bounded, and its
   optional solver licensing needs care.
 - **[CPAchecker and Klever](#cpachecker-and-klever)**: CPAchecker is
@@ -691,8 +698,9 @@ stand, but I wouldn't start new work with them:
 
 ### Activity snapshot
 
-From the GitHub API on 2026-12-06. "Contributors" counts GitHub accounts
-plus anonymous committers; "Releases, 12 months" includes prereleases
+From the GitHub API on 2026-12-06 (Anneal on 2026-12-10). "Contributors"
+counts GitHub accounts plus anonymous committers; "Releases, 12 months"
+includes prereleases
 (e.g., nightly builds). Several repositories are mirrors or were moved, so
 GitHub's numbers understate their age, and CPAchecker and Frama-C release
 outside GitHub. Treat these as rough signals. Each tool's repository has
@@ -719,6 +727,7 @@ CBMC, <https://github.com/diffblue/cbmc/graphs/contributors> and
 | [Kani](#kani) | 95 | 2 | 0.68.0 (2026-09-16) |
 | [Prusti](#prusti) | 74 | 5 (prereleases) | 2024-02-28 (full release) |
 | [Aeneas](#aeneas) | 56 | 326 (nightlies) | nightly builds only |
+| [Anneal](#anneal) | 4 | 6 (3 alpha, 3 toolchain) | v0.2.0-alpha.17 (2026-12-09) |
 | [Flux](#flux) | 39 | 5 (nightlies) | nightly builds only |
 
 ## C tools
@@ -1708,6 +1717,45 @@ AI-assisted) proof.
   [coverage
   map](https://github.com/runtimeverification/kernel-rust-coverage-map).
   This is the most direct starting point I found for kernel Rust.
+
+#### Anneal
+
+- **Links and status:** <https://github.com/google/anneal> (project
+  site <https://anneal.rs>). BSD-2-Clause OR Apache-2.0 OR MIT. Active
+  (3,550 GitHub stars, 1,136 commits on `main`, 4 contributors, and a
+  public history since 2026-11-24, as of 2026-12-10), with alpha
+  releases (v0.2.0-alpha.17, 2026-12-09). Its README calls it **alpha
+  quality software in rapid development**, "not yet a trustworthy
+  oracle for program correctness" but "a useful oracle for program
+  bugginess".
+- **What it does:** a formal verifier for Rust built on
+  [Lean](#lean). You supply the program, a specification of intended
+  behavior (out-of-line in Lean modules in the current alpha; first-class
+  inline Rust specification syntax is roadmap work), and a proof that
+  the program conforms, and Anneal validates them against each other
+  and emits a human-readable receipt of what has been proven, what is
+  assumed, and what isn't. It captures rustc's MIR (recording the exact
+  compilation flags and target layout), states the verification
+  obligations in Lean, and lets untrusted tactics do the proof work
+  while Lean's small kernel checks the proof terms. Its stated goal is
+  to extend Rust's compile-time promise beyond safe Rust (to `unsafe`
+  code) and beyond memory safety to developer-defined contracts.
+- **Pros:** a small, audited trusted base: the soundness-critical code
+  is four components under `trusted/` (MIR capture, boundary and
+  specification auditing, receipt integrity, and mechanized MIR
+  semantics); it grounds that MIR semantics in CI with kernel-checked
+  refinement and fault-equivalence proofs against a pinned lean-miri
+  model, correspondence proofs against a pinned MiniRust specification,
+  and differential testing and fuzzing against real rustc and Miri;
+  permissive OSS license; it bundles AI agent skills for spec authoring
+  and proof work.
+- **Cons:** alpha quality, and its own README says so; in the current
+  alpha, the universal refinement proofs cover only the default
+  pointer-free scalar profile (its "Profile v1"), with raw pointers and
+  aliasing (Profile v2) still active work; code outside the Rust
+  Abstract Machine (FFI, inline asm) is unchecked and must be
+  axiomatized; and its guarantee is conditional on the TCB audit log,
+  the stated assumptions, and an uncompromised environment.
 
 #### hax
 
