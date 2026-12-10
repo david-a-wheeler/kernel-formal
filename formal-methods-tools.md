@@ -97,6 +97,7 @@ checked.
 - [Generating verified code](#generating-verified-code)
 - [Asking an AI for specs that capture intent](#asking-an-ai-for-specs-that-capture-intent)
 - [Trusting proofs](#trusting-proofs):
+  [not a perfect guarantee](#not-a-perfect-guarantee),
   [tool bugs and how to counter them](#tool-bugs-and-how-to-counter-them),
   [certificates](#proof-certificates) ([CPC](#cpc), [Alethe](#alethe),
   [LFSC](#lfsc), [Z3 proofs](#z3-proofs), [DRAT and LRAT](#drat-and-lrat);
@@ -2464,6 +2465,62 @@ fail and how to recheck their proofs independently, including with
 proof certificates. For keeping proofs working as code changes, see
 [Maintaining proofs](#maintaining-proofs); for which records serve
 which purpose, see [why keep proof records](#why-keep-proof-records).
+
+### Not a perfect guarantee
+
+Formal methods in practice are not a perfect guarantee. Three kinds of
+things can go wrong, and this document has evidence for each:
+
+- *Tools fail.* Every proof tool I know of has had bugs, and some are
+  soundness bugs, meaning the tool can "prove" something false (see
+  [tool bugs and how to counter them](#tool-bugs-and-how-to-counter-them)).
+- *Specs are wrong.* The spec may be incomplete, or simply not what you
+  meant; a proof of the wrong spec proves nothing useful (see
+  [asking an AI for specs that capture
+  intent](#asking-an-ai-for-specs-that-capture-intent)).
+- *Assumptions are wrong.* Every proof assumes things about its
+  environment, e.g., that the hardware behaves the way the model says,
+  that nothing else breaks the memory model, and that each trusted
+  contract holds. If an assumption is wrong, the proof is right about
+  what it assumed and wrong about the world.
+
+None of this makes formal methods useless. A proof covers *every*
+execution within its stated scope, not just the ones a test tried, and
+in the studies I found, verified parts held up far better than
+comparable unverified code (see [tool bugs and how to counter
+them](#tool-bugs-and-how-to-counter-them)). The right claim, I think,
+is that they greatly improve correctness, but only within their
+constraints.
+
+[formalverification.fail](https://formalverification.fail/) is a
+timeline (2017 to 2026) of examples where formal verification went
+wrong: soundness bugs in solvers and proof kernels, wrong specs, broken
+assumptions, and proofs whose scope didn't cover what failed. The
+examples are real; I'd read the page as a list of the failure modes to
+plan for, and many of its incidents are already documented in this
+section's sources. They show where the method goes wrong, but they
+don't make it useless.
+
+Every approach has limits. Tests and fuzzing try a small fraction of
+the possible executions and miss what you didn't try; code review
+misses what the reviewer didn't think to look for; static analysis
+trades completeness for coverage. Formal methods counters those limits
+by checking every execution in its stated scope, and its own limits
+are countered the same way: tests and fuzzing for behavior a spec
+leaves out, a second tool or checker for tool bugs (see [tool bugs and
+how to counter them](#tool-bugs-and-how-to-counter-them)), and human
+review for the spec that isn't what you meant. Each approach's weakness
+is another's strength, so I think you combine approaches rather than
+pick one.
+
+A good analogy is bridge engineering. The math for bridges has the same
+failure modes: wrong load assumptions, material defects, errors in the
+design. Bridges still collapse even with math, but much more rarely,
+and we require the use of structural analysis for large bridges
+*because* it helps; in practice a bridge also gets inspections,
+material tests, and load checks. Formal methods is the same for
+software: it makes failure much rarer, and where the stakes are high,
+it may be worth using.
 
 ### Tool bugs and how to counter them
 

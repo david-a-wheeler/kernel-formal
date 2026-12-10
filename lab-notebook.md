@@ -1274,6 +1274,23 @@ tactic runner).
    bits; and the specs' preconditions (e.g., `dst` and `src` don't
    overlap). This is normal for formal verification, but a report
    should list it.
+5. *Formal methods in practice are not a perfect guarantee.* A proof
+   covers every execution within its spec, under its assumptions, with
+   the tools it was built with; in practice, tools have bugs, specs can
+   be wrong, and assumptions (e.g., that the hardware behaves as
+   modeled) can be wrong. That doesn't make formal methods useless;
+   they greatly improve correctness, but only within their constraints.
+   [formalverification.fail](https://formalverification.fail/) collects
+   real examples where verification went wrong (tool soundness bugs,
+   wrong specs, broken assumptions, and proofs whose scope didn't
+   cover what failed); I'd read it as a list of the failure modes to
+   plan for. Every approach has limits (tests miss what you didn't
+   try, review misses what you didn't think to look for), so the
+   solution is to combine approaches, since each one's weakness is
+   another's strength. The math for bridges has the same problems:
+   bridges still collapse even with math, but much more rarely, and we
+   require the use of structural analysis for large bridges *because*
+   it helps.
 
 **In one sentence:** for these kernel functions, AI turned partial
 automated proofs into complete machine-checked ones with zero human time
